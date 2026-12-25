@@ -76,6 +76,7 @@
 
             <p
               v-if="submitAttempted && manualFieldError(manualItem.itemKey, field.key)"
+              data-field-error
               class="text-xs text-destructive"
             >
               {{ manualFieldError(manualItem.itemKey, field.key) }}

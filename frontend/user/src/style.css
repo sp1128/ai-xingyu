@@ -39,7 +39,7 @@
   --color-hairline-strong: var(--ui-border-strong);
 
   /*
-   * shadcn-vue 兼容 token —— 映射到本站 --ui-* 调色板(Apple 蓝 + 灰),
+   * shadcn-vue 兼容 token —— 映射到本站 --ui-* 调色板(海青 + 冷灰),
    * 暗色随 .dark 自动翻转。仅供分销控制台的 components/ui/* 使用,
    * 不改任何既有 storefront 变量。--color-primary 已在上方定义,此处不重复。
    */
@@ -78,25 +78,25 @@
 }
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: Inter, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
-  --ui-bg-page: #f5f5f7;
+  --ui-bg-page: #f3f7f8;
   --ui-bg-elevated: #ffffff;
-  --ui-bg-soft: #f2f2f4;
-  --ui-bg-muted: #ececf0;
+  --ui-bg-soft: #eaf1f2;
+  --ui-bg-muted: #e0e9eb;
   --ui-bg-overlay: rgba(255, 255, 255, 0.8);
   --ui-bg-overlay-strong: rgba(255, 255, 255, 0.92);
-  --ui-text-primary: #1d1d1f;
-  --ui-text-secondary: #424245;
-  --ui-text-muted: #6e6e73;
+  --ui-text-primary: #10262d;
+  --ui-text-secondary: #374e56;
+  --ui-text-muted: #566c74;
   --ui-text-on-accent: #ffffff;
-  --ui-border: rgba(0, 0, 0, 0.12);
-  --ui-border-strong: rgba(0, 0, 0, 0.2);
-  --ui-accent: #0071e3;
-  --ui-accent-hover: #0067d2;
-  --ui-accent-soft: rgba(0, 113, 227, 0.14);
+  --ui-border: rgba(16, 38, 45, 0.13);
+  --ui-border-strong: rgba(16, 38, 45, 0.24);
+  --ui-accent: #0b6873;
+  --ui-accent-hover: #08525b;
+  --ui-accent-soft: rgba(11, 104, 115, 0.1);
   --ui-success: #2f8f6f;
   --ui-success-soft: rgba(47, 143, 111, 0.14);
   --ui-warning: #b06b00;
@@ -105,7 +105,7 @@
   --ui-danger-soft: rgba(201, 52, 47, 0.15);
   --ui-info: #0a84ff;
   --ui-info-soft: rgba(10, 132, 255, 0.14);
-  --ui-focus-ring: rgba(0, 113, 227, 0.22);
+  --ui-focus-ring: rgba(11, 104, 115, 0.24);
   --ui-radius-sm: 0.5rem;
   --ui-radius-md: 0.75rem;
   --ui-radius-lg: 1rem;
@@ -118,6 +118,10 @@
   --ui-leading-display: 1.1;
   --ui-leading-title: 1.2;
   --ui-leading-body: 1.62;
+
+  /* 首屏横幅：夜海底色与星光点缀，亮暗模式共用 */
+  --ui-sea: #0a3740;
+  --ui-star: #f7c04a;
 
   /* Warm accent colors */
   --ui-accent-warm: #d97706;
@@ -163,21 +167,21 @@
 }
 
 .dark {
-  --ui-bg-page: #000000;
-  --ui-bg-elevated: #1c1c1e;
-  --ui-bg-soft: #2c2c2e;
-  --ui-bg-muted: #242426;
-  --ui-bg-overlay: rgba(28, 28, 30, 0.78);
-  --ui-bg-overlay-strong: rgba(28, 28, 30, 0.9);
-  --ui-text-primary: #f5f5f7;
-  --ui-text-secondary: #d2d2d7;
-  --ui-text-muted: #8e8e93;
-  --ui-text-on-accent: #f5f5f7;
-  --ui-border: rgba(255, 255, 255, 0.14);
-  --ui-border-strong: rgba(255, 255, 255, 0.24);
-  --ui-accent: #0a84ff;
-  --ui-accent-hover: #409cff;
-  --ui-accent-soft: rgba(10, 132, 255, 0.24);
+  --ui-bg-page: #0a1519;
+  --ui-bg-elevated: #122127;
+  --ui-bg-soft: #1b2d34;
+  --ui-bg-muted: #182830;
+  --ui-bg-overlay: rgba(18, 33, 39, 0.8);
+  --ui-bg-overlay-strong: rgba(18, 33, 39, 0.92);
+  --ui-text-primary: #e9f1f3;
+  --ui-text-secondary: #c3d1d5;
+  --ui-text-muted: #8fa4ab;
+  --ui-text-on-accent: #05262a;
+  --ui-border: rgba(214, 236, 242, 0.13);
+  --ui-border-strong: rgba(214, 236, 242, 0.24);
+  --ui-accent: #62c9d0;
+  --ui-accent-hover: #86d9de;
+  --ui-accent-soft: rgba(98, 201, 208, 0.16);
   --ui-success: #30d158;
   --ui-success-soft: rgba(48, 209, 88, 0.22);
   --ui-warning: #ffd60a;
@@ -186,7 +190,7 @@
   --ui-danger-soft: rgba(255, 69, 58, 0.24);
   --ui-info: #64d2ff;
   --ui-info-soft: rgba(100, 210, 255, 0.24);
-  --ui-focus-ring: rgba(10, 132, 255, 0.32);
+  --ui-focus-ring: rgba(98, 201, 208, 0.32);
   --ui-shadow-1: 0 14px 30px -22px rgba(0, 0, 0, 0.72);
   --ui-shadow-2: 0 24px 48px -28px rgba(0, 0, 0, 0.78);
   --ui-shadow-3: 0 36px 76px -34px rgba(0, 0, 0, 0.84);
@@ -279,34 +283,24 @@ html[data-telegram-mini-app="true"] body {
   }
 
   .theme-wordmark {
-    @apply inline-flex items-center rounded-xl border px-3.5 sm:px-4;
+    @apply inline-flex items-center rounded-lg;
     min-height: 2.5rem;
     max-width: min(56vw, 20rem);
-    background-color: color-mix(in oklab, var(--ui-bg-elevated) 90%, var(--ui-accent-soft) 10%);
-    border-color: color-mix(in oklab, var(--ui-accent) 22%, var(--ui-border));
-    box-shadow: var(--ui-shadow-1);
     color: var(--ui-text-primary);
-    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .theme-wordmark:hover {
-    color: var(--ui-accent-hover);
-    border-color: color-mix(in oklab, var(--ui-accent) 42%, transparent);
-    background-color: color-mix(in oklab, var(--ui-accent-soft) 72%, var(--ui-bg-elevated));
   }
 
   .theme-wordmark:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--ui-focus-ring);
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 4px;
   }
 
   .theme-wordmark-text {
     @apply block;
     min-width: 0;
-    font-size: 1rem;
+    font-size: 1.1875rem;
     font-weight: 700;
-    letter-spacing: -0.018em;
-    line-height: 1;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -400,18 +394,14 @@ html[data-telegram-mini-app="true"] body {
   }
 
   /* Animation classes */
-  /* 无边框浮起的表面：亮色靠柔和阴影，暗色靠一圈细描边 */
+  /* 内容面板：细描边区分层级，不靠大阴影 */
   .theme-float {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 0 0 1px var(--ui-border);
   }
 
-  .dark .theme-float {
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
-  }
-
-  /* 次级跳转（查看全部、博客…）：灰底胶囊，悬停反转成墨色 */
+  /* 次级跳转（查看全部、返回列表…） */
   .theme-pill-link {
-    @apply inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full bg-secondary pl-3.5 pr-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+    @apply inline-flex h-8 shrink-0 items-center gap-0.5 rounded-md text-[13px] font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
   }
 
   .theme-slide-up {
@@ -715,81 +705,24 @@ html[data-telegram-mini-app="true"] body {
   margin-top: 0;
 }
 
-/* Unlayered: 默认模板的个人中心面板和挂到 body 的弹窗（确认框 / 公告 / 邀请码 / 快速购买）与 vault / atelier 共用组件，
-   这里把主色改指向墨色，弹窗再换成浮起卡片的外形；vault / atelier 生效时 body 带 .vault-tokens / .atelier-tokens，不受影响 */
-.pc-panels,
-.reseller-console,
-body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
-  /* @theme inline 下工具类直接引用 --ui-*，所以覆盖的是这一层 */
-  --ui-accent: var(--ui-text-primary);
-  --ui-accent-hover: var(--ui-text-primary);
-  --ui-accent-soft: color-mix(in srgb, var(--ui-text-primary) 10%, transparent);
-  --ui-text-on-accent: var(--ui-bg-page);
-}
-body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) {
-  /* 上面 utilities 层用 !important 把 rounded-2xl/3xl 钉在这两个变量上，只能改变量 */
-  --ui-radius-lg: 28px;
-  --ui-radius-xl: 28px;
-  border-width: 0;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-}
-/* 快速购买在手机上是贴底抽屉，底边不圆 */
-body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']):not(.rounded-t-2xl) {
-  border-radius: 28px;
-}
-@media (min-width: 768px) {
-  body:not(.vault-tokens):not(.atelier-tokens) [role='dialog'].rounded-t-2xl {
-    border-radius: 28px;
-  }
-}
-/* 外壳的圆角变量不往里传，值与 :root 保持一致 */
-body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) > * {
-  --ui-radius-lg: 1rem;
-  --ui-radius-xl: 1.5rem;
-}
-body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) [data-slot='button'] {
-  --ui-radius-sm: 9999px;
-  --ui-radius-md: 9999px;
-  border-radius: 9999px;
+/* 默认模板的控件不用大阴影；vault / atelier 沿用原值 */
+body:not(.vault-tokens):not(.atelier-tokens) {
+  --ui-shadow-1: none;
+  --ui-shadow-2: none;
 }
 
-/* 个人中心面板里的提示色（API 审核通过提示框）跟着改墨色；实心块上的白字换成页面底色，暗色下才看得见 */
-.pc-panels {
-  --ui-info: var(--ui-text-primary);
-  --ui-info-soft: color-mix(in srgb, var(--ui-text-primary) 10%, transparent);
-}
-.pc-panels .bg-info {
-  color: var(--ui-bg-page);
-}
-/* 弹窗内的键盘焦点环不用浏览器默认蓝 */
+/* Unlayered: 弹窗（确认框 / 公告 / 邀请码 / 快速购买）挂在 body 上，与 vault / atelier 共用组件；
+   只调整默认模板的外形，vault / atelier 生效时 body 带 .vault-tokens / .atelier-tokens，不受影响 */
 body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdialog']) :focus-visible {
-  outline: 2px solid var(--ui-text-primary);
+  outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
-/* Toast：胶囊形、无描边；普通提示用墨色，成功 / 失败保留语义色 */
+/* Toast：普通提示用深色底，成功 / 失败保留语义色 */
 body:not(.vault-tokens):not(.atelier-tokens) .toast-item {
   border-width: 0;
-  border-radius: 9999px;
-  padding-inline: 1.125rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 28px -12px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.35);
 }
 body:not(.vault-tokens):not(.atelier-tokens) .toast-item.bg-card {
   background-color: var(--ui-text-primary);
   color: var(--ui-bg-page);
-}
-
-/* 默认模板的勾选框、开关选中态跟主按钮一样用墨色 */
-body:not(.vault-tokens):not(.atelier-tokens) :is([data-slot='checkbox'], [data-slot='switch']) {
-  --ui-accent: var(--ui-text-primary);
-  --ui-text-on-accent: var(--ui-bg-page);
-}
-
-/* 默认模板的主按钮统一为墨色胶囊，兜住没有单独写墨色类的 Button */
-body:not(.vault-tokens):not(.atelier-tokens) [data-slot='button'].bg-primary {
-  --ui-accent: var(--ui-text-primary);
-  --ui-text-on-accent: var(--ui-bg-page);
-  --ui-radius-sm: 9999px;
-  --ui-radius-md: 9999px;
-  border-radius: 9999px;
 }

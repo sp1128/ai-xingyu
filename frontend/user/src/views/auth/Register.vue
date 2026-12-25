@@ -2,12 +2,12 @@
   <div class="relative flex min-h-screen items-center justify-center bg-background text-foreground px-4 py-16 sm:px-6">
     <div class="relative z-10 w-full max-w-lg">
       <div class="mb-4">
-        <router-link to="/" class="theme-pill-link pl-2.5 pr-3.5">
+        <router-link to="/" class="theme-pill-link">
           <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ t('auth.login.backHome') }}
         </router-link>
       </div>
 
-      <div class="theme-float rounded-[22px] bg-card p-6 sm:rounded-[28px] sm:p-9">
+      <div class="theme-float rounded-2xl bg-card p-6 sm:p-9">
         <div v-if="!registrationEnabled" class="py-8 text-center">
           <p class="text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
           <router-link to="/auth/login" class="mt-4 inline-block text-primary hover:underline text-sm font-semibold">
@@ -187,7 +187,7 @@
           <Button
             type="submit"
             :disabled="userAuthStore.loading || !agreed"
-            class="h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85"
+            class="h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover"
           >
             <UserPlus v-if="!userAuthStore.loading" class="h-4 w-4" />
             {{ userAuthStore.loading ? t('auth.register.creating') : t('auth.register.create') }}

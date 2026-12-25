@@ -6,13 +6,13 @@
         <p class="mt-1 text-sm text-muted-foreground">{{ t('notice.subtitle') }}</p>
       </div>
 
-      <div v-if="loading" class="theme-float flex flex-col gap-1.5 rounded-[22px] bg-card p-2 md:p-3">
+      <div v-if="loading" class="theme-float flex flex-col gap-1.5 rounded-2xl bg-card p-2 md:p-3">
         <div v-for="i in 6" :key="i" class="theme-skeleton h-[72px] rounded-2xl"></div>
       </div>
 
       <!-- 一张面板里逐行排开：日期列在左，标题摘要在右 -->
       <div v-else-if="notices.length > 0">
-        <div class="theme-float flex flex-col gap-1.5 rounded-[22px] bg-card p-2 md:p-3">
+        <div class="theme-float flex flex-col gap-1.5 rounded-2xl bg-card p-2 md:p-3">
           <router-link
             v-for="notice in notices"
             :key="notice.id"

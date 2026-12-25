@@ -166,6 +166,19 @@
     "latest": {
       "title": "最新动态",
       "description": "随时掌握我们的最新消息和公告"
+    },
+    "intro": {
+      "title": "ChatGPT、Claude 会员代充",
+      "lede": "人工代充，付款后由客服处理，进度在订单页查看。",
+      "stepsLabel": "购买流程",
+      "steps": {
+        "choose": "选择套餐",
+        "chooseDesc": "下单时按提示填写充值所需信息",
+        "pay": "完成付款",
+        "payDesc": "可用的支付方式会在结算页列出",
+        "track": "客服人工处理",
+        "trackDesc": "处理进度和结果会更新到订单页"
+      }
     }
   },
   "products": {
@@ -257,7 +270,10 @@
     "guestOrders": "游客查单",
     "logout": "退出",
     "selectLanguage": "选择语言",
-    "more": "更多"
+    "more": "更多",
+    "toggleTheme": "切换深浅色",
+    "openMenu": "打开菜单",
+    "closeMenu": "关闭菜单"
   },
   "toast": {
     "addedToCart": "已加入购物车"
@@ -266,7 +282,8 @@
     "home": "首页",
     "products": "商品",
     "cart": "购物车",
-    "me": "我的"
+    "me": "我的",
+    "orders": "订单"
   },
   "personalCenter": {
     "title": "个人中心",
@@ -1216,7 +1233,9 @@
       "submitFailed": "提交失败，请稍后重试",
       "manualFormInvalid": "请完善交付信息后再提交",
       "selectPayment": "请选择支付方式"
-    }
+    },
+    "guestEmailLabel": "邮箱",
+    "guestPasswordLabel": "订单密码"
   },
   "payment": {
     "title": "发起支付",
@@ -1773,7 +1792,10 @@
     "addCartStockExceeded": "该规格库存不足，最多可购买 {count} 件",
     "addCartStockExceededWithCart": "该规格库存不足，最多可购买 {count} 件（购物车中已有 {cartCount} 件）",
     "addCartLimitExceeded": "当前商品单次最多可购买 {count} 件",
-    "addCartLimitExceededWithCart": "当前商品单次最多可购买 {count} 件（购物车中已有 {cartCount} 件）"
+    "addCartLimitExceededWithCart": "当前商品单次最多可购买 {count} 件（购物车中已有 {cartCount} 件）",
+    "subtotal": "小计",
+    "decrease": "减少数量",
+    "increase": "增加数量"
   },
   "quickBuy": {
     "title": "快速购买",

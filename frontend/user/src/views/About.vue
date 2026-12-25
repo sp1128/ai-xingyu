@@ -10,7 +10,7 @@
         </p>
       </div>
 
-      <div v-if="hasIntroduction || hasServices || hasContact" class="theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-10">
+      <div v-if="hasIntroduction || hasServices || hasContact" class="theme-float rounded-2xl bg-card p-5 md:p-10">
 
         <div v-if="hasIntroduction" class="mb-10">
           <p class="text-muted-foreground text-lg leading-relaxed whitespace-pre-line">

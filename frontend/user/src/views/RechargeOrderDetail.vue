@@ -9,7 +9,7 @@
         <router-link to="/me/orders" class="text-muted-foreground transition-colors hover:text-foreground text-sm">{{ t('rechargeOrder.backList') }}</router-link>
       </div>
 
-      <div v-if="loading" class="theme-skeleton h-40 rounded-[22px]"></div>
+      <div v-if="loading" class="theme-skeleton h-40 rounded-2xl"></div>
 
       <EmptyState
         v-else-if="!recharge"
@@ -21,7 +21,7 @@
 
       <div v-else class="space-y-6">
         <!-- 头部信息 -->
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div class="text-xs text-muted-foreground">{{ t('personalCenter.wallet.rechargeNoLabel') }}</div>
@@ -41,7 +41,7 @@
         </div>
 
         <!-- 金额明细 -->
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('rechargeOrder.amountTitle') }}</h2>
           <div class="grid grid-cols-1 gap-4 text-sm" :class="customerFeeApplied ? 'md:grid-cols-3' : 'md:grid-cols-2'">
             <div class="rounded-2xl bg-secondary/60 p-4">
@@ -64,7 +64,7 @@
         </div>
 
         <!-- 时间信息 -->
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('rechargeOrder.timeTitle') }}</h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div class="rounded-2xl bg-secondary/60 p-4">
@@ -83,13 +83,13 @@
         </div>
 
         <!-- 备注 -->
-        <div v-if="recharge.remark" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div v-if="recharge.remark" class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="text-lg font-bold mb-2">{{ t('rechargeOrder.remarkLabel') }}</h2>
           <p class="text-sm text-muted-foreground">{{ recharge.remark }}</p>
         </div>
 
         <!-- 支付区域（仅待支付状态） -->
-        <div v-if="isPending" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div v-if="isPending" class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('rechargeOrder.paymentTitle') }}</h2>
           <div v-if="isPending" class="mb-3 text-xs text-muted-foreground">
             {{ t('personalCenter.wallet.pendingHint') }}
@@ -141,7 +141,7 @@
         </div>
 
         <!-- 支付成功提示 -->
-        <div v-if="recharge.status === 'success'" class="theme-float rounded-[22px] bg-card p-5 md:p-6 border-l-4 border-green-500">
+        <div v-if="recharge.status === 'success'" class="theme-float rounded-2xl bg-card p-5 md:p-6 border-l-4 border-green-500">
           <p class="text-sm font-semibold text-foreground">{{ t('personalCenter.wallet.rechargeSuccess') }}</p>
         </div>
       </div>

@@ -26,9 +26,9 @@
           <article
             v-for="item in cartItems"
             :key="cartItemKey(item)"
-            class="theme-float flex gap-3 rounded-[22px] bg-card p-3 md:gap-5 md:p-4"
+            class="theme-float flex gap-3 rounded-2xl bg-card p-4 md:gap-5 md:p-5"
           >
-            <router-link :to="`/products/${item.slug}`" class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-secondary md:h-24 md:w-24" tabindex="-1" aria-hidden="true">
+            <router-link v-if="cartItemImage(item)" :to="`/products/${item.slug}`" class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-secondary md:h-24 md:w-24" tabindex="-1" aria-hidden="true">
               <SmartImage :src="cartItemImage(item)" alt="" img-class="h-full w-full object-cover" />
             </router-link>
 
@@ -63,11 +63,12 @@
               </div>
 
               <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
-                <div class="flex items-center rounded-full bg-secondary p-1">
+                <div class="flex items-center rounded-xl bg-secondary p-1">
                   <button
                     type="button"
-                    class="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-card disabled:opacity-30"
+                    class="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-card disabled:opacity-30"
                     :disabled="item.quantity <= itemPurchaseMin(item)"
+                    :aria-label="t('productDetail.decrease')"
                     @click="updateQty(item, item.quantity - 1)"
                   >
                     <Minus class="h-4 w-4" :stroke-width="2.5" />
@@ -85,8 +86,9 @@
                   />
                   <button
                     type="button"
-                    class="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-card disabled:opacity-30"
+                    class="flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-card disabled:opacity-30"
                     :disabled="item.quantity >= itemMaxQuantity(item)"
+                    :aria-label="t('productDetail.increase')"
                     @click="updateQty(item, item.quantity + 1)"
                   >
                     <Plus class="h-4 w-4" :stroke-width="2.5" />
@@ -105,7 +107,7 @@
           </article>
         </div>
 
-        <aside class="theme-float h-fit rounded-[22px] bg-card p-6 md:rounded-[28px] lg:sticky lg:top-24 lg:col-span-4">
+        <aside class="theme-float h-fit rounded-2xl bg-card p-6 lg:sticky lg:top-24 lg:col-span-4">
           <h2 class="text-[17px] font-bold">{{ t('cart.summaryTitle') }}</h2>
           <div class="mt-4 flex items-center justify-between text-sm text-muted-foreground">
             <span>{{ t('cart.itemsCount') }}</span>
@@ -119,10 +121,10 @@
           </div>
 
           <div class="mt-6 space-y-2">
-            <Button as-child class="h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+            <Button as-child class="h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover">
               <router-link to="/checkout">{{ t('cart.checkout') }}</router-link>
             </Button>
-            <Button as-child variant="secondary" class="h-12 w-full rounded-full font-semibold">
+            <Button as-child variant="secondary" class="h-12 w-full rounded-xl font-semibold">
               <router-link to="/products">{{ t('cart.emptyAction') }}</router-link>
             </Button>
           </div>

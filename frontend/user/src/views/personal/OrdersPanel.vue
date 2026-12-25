@@ -5,7 +5,7 @@
         <Badge variant="neutral" size="sm" class="rounded-full">
           {{ t('orders.pageInfo', { page: activePagination.page, total: activePagination.total_page }) }}
         </Badge>
-        <Button as-child variant="ghost" size="sm" class="rounded-full">
+        <Button as-child variant="ghost" size="sm" class="rounded-xl">
           <router-link to="/products">{{ t('orders.continueShopping') }}</router-link>
         </Button>
       </template>

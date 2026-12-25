@@ -67,18 +67,15 @@
             <div class="flex gap-3.5 mb-4">
               <!-- Image -->
               <div
+                v-if="productImage"
                 class="w-[90px] h-[90px] md:w-[100px] md:h-[100px] rounded-xl md:rounded-2xl overflow-hidden shrink-0 border cursor-pointer"
                 @click="goToDetail"
               >
                 <img
-                  v-if="productImage"
                   :src="productImage"
                   :alt="productTitle"
                   class="w-full h-full object-cover"
                 />
-                <div v-else class="w-full h-full flex items-center justify-center bg-muted">
-                  <ImageIcon class="w-7 h-7 text-muted-foreground" :stroke-width="1.5" />
-                </div>
               </div>
 
               <!-- Info -->
@@ -341,7 +338,7 @@ import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { toast } from '../composables/useToast'
-import { X, Image as ImageIcon, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
+import { X, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 

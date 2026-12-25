@@ -1,28 +1,24 @@
 <template>
-  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/90 backdrop-blur-xl border-t theme-safe-bottom">
-    <div class="flex items-stretch h-14">
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card border-t theme-safe-bottom">
+    <div class="flex h-14 items-stretch">
       <router-link
         v-for="item in navItems"
         :key="item.path"
         :to="item.path"
-        class="flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors min-h-[44px]"
-        :class="isActive(item.path) ? 'text-foreground font-semibold' : 'text-muted-foreground'"
+        class="flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        :class="item.active ? 'font-semibold text-primary' : 'text-muted-foreground'"
+        :aria-current="item.active ? 'page' : undefined"
       >
-        <!-- Home -->
-        <Home v-if="item.icon === 'home'" class="w-5 h-5" />
-        <!-- Products -->
-        <LayoutGrid v-else-if="item.icon === 'products'" class="w-5 h-5" />
-        <!-- Cart -->
-        <div v-else-if="item.icon === 'cart'" class="relative">
-          <ShoppingCart class="w-5 h-5" />
-          <span v-if="cartCount > 0"
-            class="absolute -top-1.5 -right-2.5 bg-foreground text-background font-bold text-[10px] min-w-[16px] h-4 flex items-center justify-center rounded-full px-1">
-            {{ cartCount > 99 ? '99+' : cartCount }}
+        <span class="relative">
+          <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
+          <span
+            v-if="item.count"
+            class="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+          >
+            {{ item.count > 99 ? '99+' : item.count }}
           </span>
-        </div>
-        <!-- Me -->
-        <User v-else-if="item.icon === 'me'" class="w-5 h-5" />
-        <span>{{ t(item.label) }}</span>
+        </span>
+        <span>{{ item.label }}</span>
       </router-link>
     </div>
   </nav>
@@ -32,32 +28,25 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Home, LayoutGrid, ShoppingCart, User } from 'lucide-vue-next'
+import { ClipboardList, Home, ShoppingCart, User } from 'lucide-vue-next'
 import { useCartStore } from '../stores/cart'
 import { useUserAuthStore } from '../stores/userAuth'
-import { useAppStore } from '../stores/app'
 
 const route = useRoute()
 const { t } = useI18n()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
-const appStore = useAppStore()
 
-const cartCount = computed(() => cartStore.totalItems)
-const isListMode = computed(() => appStore.config?.template_mode === 'list')
-
+// 首页就是商品列表，浏览商品时都算在首页下；空出来的位置给订单，游客不用进菜单也能查单
 const navItems = computed(() => {
-  const items = [
-    { path: '/', icon: 'home', label: 'bottomNav.home' },
-    ...(!isListMode.value ? [{ path: '/products', icon: 'products', label: 'bottomNav.products' }] : []),
-    { path: '/cart', icon: 'cart', label: 'bottomNav.cart' },
-    { path: userAuthStore.isAuthenticated ? '/me' : '/auth/login', icon: 'me', label: 'bottomNav.me' },
+  const loggedIn = userAuthStore.isAuthenticated
+  const path = route.path
+  const onOrders = ['/me/orders', '/orders', '/guest/orders'].some((prefix) => path.startsWith(prefix))
+  return [
+    { path: '/', icon: Home, label: t('bottomNav.home'), active: path === '/' || /^\/(products|categories)(\/|$)/.test(path), count: 0 },
+    { path: '/cart', icon: ShoppingCart, label: t('bottomNav.cart'), active: path.startsWith('/cart'), count: cartStore.totalItems },
+    { path: loggedIn ? '/me/orders' : '/guest/orders', icon: ClipboardList, label: t('bottomNav.orders'), active: onOrders, count: 0 },
+    { path: loggedIn ? '/me' : '/auth/login', icon: User, label: t('bottomNav.me'), active: !onOrders && /^\/(me|auth)(\/|$)/.test(path), count: 0 },
   ]
-  return items
 })
-
-const isActive = (path: string) => {
-  if (path === '/') return route.path === '/'
-  return route.path.startsWith(path)
-}
 </script>

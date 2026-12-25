@@ -2,7 +2,7 @@
   <div>
     <!-- 与商品卡同一套语言：同图虚化做底，原图浮在上面；无图时用首字母占位 -->
     <div
-      class="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[22px] p-6 md:rounded-[28px] md:p-12"
+      class="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl p-6 md:p-12"
       :class="shownImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]'"
       :style="{ '--h': hue }"
       @touchstart.passive="onTouchStart"

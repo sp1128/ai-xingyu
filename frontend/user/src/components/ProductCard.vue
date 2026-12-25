@@ -17,7 +17,7 @@
       >
         <template v-if="hasImage">
           <img :src="displayImageSrc" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full scale-150 object-cover opacity-60 blur-lg saturate-150" />
-          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async" class="pcard-tile relative h-9 w-9 rounded-lg object-cover md:h-10 md:w-10" @error="handleImageError" />
+          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async" class="relative h-9 w-9 rounded-lg object-cover md:h-10 md:w-10" @error="handleImageError" />
         </template>
         <span v-else aria-hidden="true" class="text-xl font-extrabold text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_55%_76%)]">{{ monogram }}</span>
       </div>
@@ -70,7 +70,7 @@
 
     <button
       type="button"
-      class="prow-buy inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground text-[13px] font-semibold text-background disabled:pointer-events-none disabled:bg-secondary disabled:text-muted-foreground max-md:w-9"
+      class="prow-buy inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground hover:bg-primary-hover disabled:pointer-events-none disabled:bg-secondary disabled:text-muted-foreground max-md:w-9"
       :aria-label="t('products.quickBuyAria')"
       :disabled="soldOut"
       @click.stop="$emit('quickBuy', product)"
@@ -81,101 +81,59 @@
     </button>
   </article>
 
-  <!-- 无边框卡片：浅色托盘上浮着一块封面。lead 为分类首位的大卡 -->
+  <!-- 卡片：先套餐名，再地区 / 质保等差异，最后价格。小屏压成一行，一屏能多看几个 -->
   <article
     v-else
-    class="pcard theme-float group relative flex h-full cursor-pointer flex-col rounded-[22px] bg-card p-1.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    :class="[lead && 'col-span-2 max-md:flex-row md:row-span-2 md:p-2', soldOut && 'opacity-60']"
-    :style="{ '--h': hue }"
+    class="pcard theme-float relative flex h-full cursor-pointer items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-col sm:items-stretch sm:gap-0 sm:p-5"
+    :class="soldOut && 'pcard-soldout'"
     role="link"
     tabindex="0"
     @click="$emit('click', product.slug)"
     @keydown.enter="$emit('click', product.slug)"
   >
-    <div
-      class="relative grid shrink-0 place-items-center overflow-hidden rounded-2xl"
-      :class="[
-        lead ? 'max-md:aspect-square max-md:w-[42%] md:min-h-32 md:flex-1' : 'aspect-[16/10]',
-        hasImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]',
-        soldOut && 'grayscale',
-      ]"
-    >
-      <template v-if="hasImage">
-        <!-- 同一张图放大模糊，给托盘染上商品自己的色调 -->
-        <img :src="displayImageSrc" alt="" aria-hidden="true" loading="lazy" decoding="async"
-          class="absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-2xl saturate-150" />
-        <!-- 绝对定位：不让图片的原始尺寸撑高卡片 -->
-        <div class="absolute inset-0 flex items-center justify-center">
-          <img :src="displayImageSrc" :alt="title" loading="lazy" decoding="async"
-            class="pcard-tile h-[62%] w-auto max-w-[80%] rounded-xl object-cover"
-            :class="lead && 'md:h-[56%] md:rounded-2xl'"
-            @error="handleImageError" />
-        </div>
-      </template>
-      <span v-else role="img" :aria-label="title"
-        class="font-extrabold tracking-tighter text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_55%_76%)]"
-        :class="lead ? 'text-6xl md:text-8xl' : 'text-[44px]'">
-        {{ monogram }}
-      </span>
-
-      <span v-if="flag" class="pcard-flag absolute left-2 top-2" :class="flag.class">{{ flag.label }}</span>
+    <div class="flex min-w-0 flex-1 items-start gap-3">
+      <img
+        v-if="hasImage"
+        :src="displayImageSrc"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="h-12 w-12 shrink-0 rounded-xl object-cover sm:h-14 sm:w-14"
+        :class="soldOut && 'grayscale'"
+        @error="handleImageError"
+      />
+      <div class="min-w-0 flex-1">
+        <h3 class="text-[15px] font-semibold leading-snug sm:text-[17px]">{{ titleParts.name }}</h3>
+        <p v-if="chips.length || flag || lowStock" class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+          <span v-if="flag" class="pcard-chip font-semibold" :class="flag.class">{{ flag.label }}</span>
+          <span v-for="chip in chips" :key="chip" class="pcard-chip bg-secondary text-ink-secondary">{{ chip }}</span>
+          <span v-if="lowStock" class="font-medium text-warning">{{ getStockStatusLabel(product) }}</span>
+        </p>
+        <p v-if="description" class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground max-sm:hidden">{{ description }}</p>
+      </div>
     </div>
 
-    <div class="flex min-w-0 flex-1 flex-col px-2.5 pb-2 pt-3" :class="lead && 'md:flex-none md:px-3.5 md:pb-3 md:pt-4'">
-      <h3 class="line-clamp-2 text-sm font-semibold leading-snug" :class="lead && 'max-md:text-base md:line-clamp-1 md:text-xl md:tracking-tight'">
-        {{ title }}
-      </h3>
-      <p v-if="lead && description" class="mt-1 hidden truncate text-[13px] text-muted-foreground md:block">
-        {{ description }}
-      </p>
-      <div class="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
-        <span class="inline-flex min-w-0 items-center gap-1">
-          <Zap v-if="product.fulfillment_type === 'auto'" class="h-3 w-3 shrink-0 fill-current text-info" aria-hidden="true" />
-          <Clock v-else class="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
-          <span class="shrink-0">{{ getFulfillmentTypeLabel(product.fulfillment_type) }}</span>
-          <span v-for="(tag, tagIndex) in (product.tags ?? []).slice(0, maxTags)" :key="tagIndex"
-            class="min-w-0 truncate rounded bg-secondary px-1.5 leading-5">
-            {{ tag }}
-          </span>
+    <div class="flex shrink-0 flex-col items-end gap-2 sm:mt-5 sm:flex-row sm:items-end sm:justify-between">
+      <div class="flex flex-col tabular-nums max-sm:items-end">
+        <span v-if="price.discounted" class="theme-price-original text-xs leading-tight"
+          :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
+          {{ formatPrice(product.price_amount, siteCurrency) }}
         </span>
-        <span v-if="product.stock_status === 'low_stock'" class="shrink-0 font-medium text-warning">
-          {{ getStockStatusLabel(product) }}
+        <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
+          <b class="text-lg font-bold leading-tight tracking-tight sm:text-2xl">{{ formatPrice(price.amount, '') }}</b>
+          <span v-if="siteCurrency" class="text-xs font-medium text-muted-foreground">{{ siteCurrency }}</span>
         </span>
       </div>
-
-      <div class="mt-auto flex items-end justify-between gap-2 pt-3">
-        <div class="flex min-w-0 flex-col tabular-nums">
-          <span v-if="price.discounted" class="theme-price-original truncate text-[11px] leading-tight"
-            :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
-            {{ formatPrice(product.price_amount, siteCurrency) }}
-          </span>
-          <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
-            <b class="text-[19px] font-bold leading-tight tracking-tight" :class="lead && 'md:text-[28px]'">{{ formatPrice(price.amount, '') }}</b>
-            <span v-if="siteCurrency" class="text-[11px] font-semibold text-muted-foreground" :class="lead && 'md:text-[13px]'">{{ siteCurrency }}</span>
-          </span>
-        </div>
-        <button
-          v-if="lead"
-          type="button"
-          class="h-8 shrink-0 whitespace-nowrap rounded-full bg-foreground px-3 text-[13px] font-semibold text-background transition-opacity hover:opacity-85 disabled:opacity-40 md:h-10 md:px-5 md:text-sm"
-          :disabled="soldOut"
-          @click.stop="$emit('quickBuy', product)"
-          @keydown.enter.stop
-        >
-          {{ t('quickBuy.buyNow') }}
-        </button>
-        <button
-          v-else
-          type="button"
-          class="pcard-cart grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-secondary text-foreground transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none"
-          :aria-label="t('products.quickBuyAria')"
-          :disabled="soldOut"
-          @click.stop="$emit('quickBuy', product)"
-          @keydown.enter.stop
-        >
-          <ShoppingCart class="h-4 w-4" />
-        </button>
-      </div>
+      <button
+        type="button"
+        class="pcard-buy h-9 shrink-0 whitespace-nowrap rounded-lg bg-primary-soft px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:bg-secondary disabled:text-muted-foreground"
+        :aria-label="soldOut ? undefined : `${t('products.quickBuy')} ${title}`"
+        :disabled="soldOut"
+        @click.stop="$emit('quickBuy', product)"
+        @keydown.enter.stop
+      >
+        {{ soldOut ? t('quickBuy.soldOut') : t('products.quickBuy') }}
+      </button>
     </div>
   </article>
 </template>
@@ -190,18 +148,16 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { Clock, ShoppingCart, Zap } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../utils/image'
+import { splitProductTitle } from '../utils/productTitle'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 
 const props = withDefaults(defineProps<{
   product: any
   maxTags?: number
-  /** 分类首位的大卡：占 2 列 2 行，带描述和购买按钮 */
-  lead?: boolean
   /** 列表模式的表格行，需放在使用 rowColsClass 表头的容器里 */
   row?: boolean
 }>(), {
   maxTags: 2,
-  lead: false,
   row: false,
 })
 
@@ -216,6 +172,9 @@ const { getFulfillmentTypeLabel, getStockStatusLabel, isSoldOut, hasPromotionPri
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 
 const title = computed(() => getLocalizedText(props.product.title))
+const titleParts = computed(() => splitProductTitle(title.value))
+const chips = computed(() => [...new Set([...titleParts.value.notes, ...(props.product.tags ?? []).slice(0, props.maxTags)])])
+const lowStock = computed(() => props.product?.stock_status === 'low_stock')
 const soldOut = computed(() => isSoldOut(props.product))
 const description = computed(() => getLocalizedText(props.product.description))
 
@@ -241,7 +200,7 @@ const deal = computed(() => {
   return null
 })
 
-const flag = computed(() => soldOut.value
+const flag = computed(() => soldOut.value && props.row
   ? { label: t('products.stockStatus.outOfStock'), class: 'bg-foreground text-background' }
   : deal.value)
 
@@ -288,54 +247,34 @@ const handleImageError = () => {
 
 <style scoped>
 .pcard {
-  transition: transform 250ms var(--ui-ease-out), box-shadow 250ms;
+  transition: box-shadow 200ms;
 }
-
-.pcard-tile {
-  box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.4);
-  transition: transform 350ms var(--ui-ease-out);
+.pcard-soldout h3,
+.pcard-soldout b {
+  color: var(--ui-text-muted);
+}
+.pcard-chip {
+  border-radius: 6px;
+  padding: 0 0.4375rem;
+  line-height: 22px;
 }
 
 @media (hover: hover) {
-  .pcard:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 24px 44px -18px rgba(0, 0, 0, 0.26);
+  .pcard:not(.pcard-soldout):hover {
+    box-shadow: 0 0 0 1.5px var(--ui-accent);
   }
-  .dark .pcard:hover {
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 24px 44px -18px rgba(0, 0, 0, 0.8);
-  }
-  .pcard:hover .pcard-tile {
-    transform: scale(1.06) rotate(-2deg);
-  }
-  .pcard:hover .pcard-cart:not(:disabled) {
-    background: var(--ui-text-primary);
-    color: var(--ui-bg-page);
+  .pcard:not(.pcard-soldout):hover .pcard-buy {
+    background: var(--ui-accent);
+    color: var(--ui-text-on-accent);
   }
 }
 
 .prow {
-  transition: background-color 200ms, box-shadow 200ms, transform 200ms var(--ui-ease-out);
+  transition: background-color 200ms;
 }
 @media (hover: hover) {
   .prow:hover {
-    background: var(--color-card);
-    transform: translateY(-1px);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 14px 28px -16px rgba(0, 0, 0, 0.22);
-  }
-  .dark .prow:hover {
-    background: var(--color-secondary);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
-  }
-}
-.prow-buy {
-  transition: transform 200ms var(--ui-ease-out);
-}
-@media (hover: hover) {
-  .prow:hover .prow-buy:not(:disabled) {
-    transform: scale(1.06);
-  }
-  .prow:hover .pcard-tile {
-    transform: scale(1.1) rotate(-3deg);
+    background: var(--ui-bg-muted);
   }
 }
 
@@ -347,10 +286,4 @@ const handleImageError = () => {
   line-height: 22px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pcard,
-  .pcard-tile {
-    transition: none;
-  }
-}
 </style>

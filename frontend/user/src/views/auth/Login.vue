@@ -2,12 +2,12 @@
   <div class="relative flex min-h-screen items-center justify-center bg-background text-foreground px-4 py-16 sm:px-6">
     <div class="relative z-10 w-full max-w-lg">
       <div class="mb-4">
-        <router-link to="/" class="theme-pill-link pl-2.5 pr-3.5">
+        <router-link to="/" class="theme-pill-link">
           <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ t('auth.login.backHome') }}
         </router-link>
       </div>
 
-      <div class="theme-float rounded-[22px] bg-card p-6 sm:rounded-[28px] sm:p-9">
+      <div class="theme-float rounded-2xl bg-card p-6 sm:p-9">
         <div class="mb-7">
           <p class="text-[13px] font-semibold text-muted-foreground">{{ brandSiteName }}</p>
           <h1 class="mt-2 text-[28px] font-bold leading-tight tracking-tight">
@@ -74,7 +74,7 @@
             <AlertDescription>{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+          <Button type="submit" :disabled="userAuthStore.loading" class="h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover">
             {{ userAuthStore.loading ? t('auth.login.totp.verifying') : t('auth.login.totp.submit') }}
           </Button>
 
@@ -194,7 +194,7 @@
             <AlertDescription>{{ error }}</AlertDescription>
           </Alert>
 
-          <Button type="submit" :disabled="userAuthStore.loading" class="h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+          <Button type="submit" :disabled="userAuthStore.loading" class="h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover">
             <LogIn v-if="!userAuthStore.loading" class="h-4 w-4" />
             {{ userAuthStore.loading ? t('auth.login.submitting') : t('auth.login.submit') }}
           </Button>
@@ -213,7 +213,7 @@
                 </p>
               </div>
               <div v-else-if="showTelegramOidc" class="space-y-2">
-                <Button type="button" variant="secondary" class="h-11 w-full rounded-full font-semibold" @click="startTelegramOidc">
+                <Button type="button" variant="secondary" class="h-11 w-full rounded-xl font-semibold" @click="startTelegramOidc">
                   {{ t('auth.login.telegramOidcButton') }}
                 </Button>
                 <p class="text-center text-xs text-muted-foreground">
@@ -247,7 +247,7 @@
             <p class="text-center text-xs text-muted-foreground">
               {{ t('auth.login.telegramMiniAppEntryHint') }}
             </p>
-            <Button type="button" variant="secondary" class="h-11 w-full rounded-full font-semibold" @click="openTelegramMiniAppEntry">
+            <Button type="button" variant="secondary" class="h-11 w-full rounded-xl font-semibold" @click="openTelegramMiniAppEntry">
               {{ t('auth.login.telegramMiniAppEntryAction') }}
             </Button>
           </div>

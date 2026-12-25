@@ -5,8 +5,12 @@
       <div v-if="loading" class="space-y-6" aria-hidden="true">
         <div class="h-5 w-48 rounded theme-skeleton"></div>
         <div class="grid gap-5 lg:grid-cols-12 lg:gap-6">
-          <div class="aspect-[4/3] rounded-[28px] theme-skeleton lg:col-span-7"></div>
-          <div class="theme-float space-y-5 rounded-[28px] bg-card p-6 md:p-8 lg:col-span-5">
+          <div class="space-y-4 lg:col-span-7">
+            <div class="h-10 w-2/3 theme-skeleton"></div>
+            <div class="h-6 w-48 theme-skeleton"></div>
+            <div class="h-5 w-full theme-skeleton"></div>
+          </div>
+          <div class="theme-float space-y-5 rounded-2xl bg-card p-6 md:p-8 lg:col-span-5">
             <div class="h-3 w-24 rounded theme-skeleton"></div>
             <div class="h-8 w-3/4 rounded theme-skeleton"></div>
             <div class="h-4 w-full rounded theme-skeleton"></div>
@@ -27,47 +31,49 @@
           ]"
         />
 
-        <!-- 大屏：左列图片 + 详情，右列购买面板跟随滚动；小屏按 图片 → 购买 → 详情 顺序堆叠 -->
-        <div class="grid gap-5 lg:grid-cols-12 lg:gap-6">
-          <ProductStage
-            class="lg:col-span-7"
-            :images="images"
-            :current-image="currentImage"
-            :product-title="getLocalizedText(product.title)"
-            :product-id="product.id"
-            @update:current-image="currentImage = $event"
-          />
+        <!-- 大屏：左列商品信息 + 详情，右列购买面板跟随滚动；小屏按 信息 → 购买 → 详情 顺序堆叠 -->
+        <div class="grid gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8">
+          <div class="min-w-0 lg:col-span-7">
+            <!-- 没有图片就不占位，直接从商品信息开始 -->
+            <ProductStage
+              v-if="images.length"
+              class="mb-6"
+              :images="images"
+              :current-image="currentImage"
+              :product-title="getLocalizedText(product.title)"
+              :product-id="product.id"
+              @update:current-image="currentImage = $event"
+            />
 
-          <div class="buy-panel theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-8 lg:sticky lg:top-24 lg:col-span-5 lg:row-span-2 lg:self-start lg:overflow-y-auto">
-            <div v-if="categoryName" class="mb-2 line-clamp-1 text-[13px] text-muted-foreground">{{ categoryName }}</div>
+            <header>
+              <div v-if="categoryName" class="mb-1.5 text-sm text-muted-foreground">{{ categoryName }}</div>
+              <h1 class="text-balance text-[26px] font-bold leading-tight tracking-tight md:text-4xl">{{ titleParts.name }}</h1>
+              <div class="mt-4 flex flex-wrap items-center gap-1.5">
+                <Badge v-for="note in titleParts.notes" :key="note" variant="accent">{{ note }}</Badge>
+                <Badge variant="neutral">
+                  <UserPlus v-if="product.purchase_type === 'guest'" class="h-3 w-3" />
+                  <Lock v-else class="h-3 w-3" />
+                  {{ getPurchaseTypeLabel(product.purchase_type) }}
+                </Badge>
+                <Badge variant="neutral">
+                  <Zap v-if="product.fulfillment_type === 'auto'" class="h-3 w-3" />
+                  <Clock v-else class="h-3 w-3" aria-hidden="true" />
+                  {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
+                </Badge>
+                <Badge :variant="product.stock_status === 'in_stock' ? 'neutral' : getStockBadgeVariant(product.stock_status)">
+                  {{ getStockStatusLabel(product) }}
+                </Badge>
+                <Badge v-for="(tag, index) in product.tags || []" :key="index" variant="neutral">{{ tag }}</Badge>
+              </div>
+              <p v-if="getLocalizedText(product.description)" class="mt-4 max-w-[65ch] text-base leading-relaxed text-ink-secondary">
+                {{ getLocalizedText(product.description) }}
+              </p>
+            </header>
+          </div>
 
-            <h1 class="text-balance text-2xl font-bold leading-snug tracking-tight md:text-[28px]">
-              {{ getLocalizedText(product.title) }}
-            </h1>
-
-            <p v-if="getLocalizedText(product.description)" class="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-              {{ getLocalizedText(product.description) }}
-            </p>
-
-            <div class="mt-4 flex flex-wrap items-center gap-1.5">
-              <Badge :variant="product.purchase_type === 'guest' ? 'warning' : 'success'">
-                <UserPlus v-if="product.purchase_type === 'guest'" class="h-3 w-3" />
-                <Lock v-else class="h-3 w-3" />
-                {{ getPurchaseTypeLabel(product.purchase_type) }}
-              </Badge>
-              <Badge :variant="product.fulfillment_type === 'auto' ? 'info' : 'neutral'">
-                <Zap v-if="product.fulfillment_type === 'auto'" class="h-3 w-3" />
-                <Clock v-else class="h-3 w-3" aria-hidden="true" />
-                {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
-              </Badge>
-              <Badge :variant="getStockBadgeVariant(product.stock_status)">
-                {{ getStockStatusLabel(product) }}
-              </Badge>
-              <Badge v-for="(tag, index) in product.tags || []" :key="index" variant="neutral">{{ tag }}</Badge>
-            </div>
-
+          <div class="buy-panel theme-float rounded-2xl bg-card p-5 md:p-8 lg:sticky lg:top-24 lg:col-span-5 lg:row-span-2 lg:self-start lg:overflow-y-auto">
             <!-- 价格：数字大、币种小；有优惠时原价划线跟在后面，下面一行说明省了多少 -->
-            <div class="mt-6" :class="price.tone">
+            <div :class="price.tone">
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span class="text-[40px] font-bold leading-none tracking-tight tabular-nums" :class="!price.tone && 'text-foreground'">
                   {{ formatPrice(price.final, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ siteCurrency }}</span>
@@ -109,26 +115,26 @@
             </div>
 
 
-            <div v-if="activeSkus.length" class="mt-6">
+            <!-- 只有一个默认规格时没有可选项，只说明库存 -->
+            <p v-if="onlyDefaultSku" class="mt-3 text-sm text-muted-foreground">{{ skuStockText(activeSkus[0]) }}</p>
+            <div v-else-if="activeSkus.length" class="mt-6">
               <h2 class="mb-2.5 text-[13px] font-semibold text-muted-foreground">{{ t('productDetail.skuTitle') }}</h2>
               <div class="grid grid-cols-2 gap-2">
                 <button
                   v-for="sku in activeSkus"
                   :key="sku.id"
                   type="button"
-                  class="flex min-h-[44px] flex-col items-start rounded-2xl border-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  class="flex min-h-[44px] flex-col items-start rounded-xl border-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   :class="[
-                    normalizeSkuId(sku.id) === selectedSkuId ? 'border-foreground bg-card' : 'border-transparent bg-secondary',
-                    isSkuPurchasable(sku) ? 'hover:border-foreground/40' : 'cursor-not-allowed opacity-50',
+                    normalizeSkuId(sku.id) === selectedSkuId ? 'border-primary bg-primary-soft' : 'border-transparent bg-secondary',
+                    isSkuPurchasable(sku) ? 'hover:border-primary/50' : 'cursor-not-allowed opacity-50',
                   ]"
                   :disabled="!isSkuPurchasable(sku)"
                   :aria-pressed="normalizeSkuId(sku.id) === selectedSkuId"
                   @click="selectedSkuId = normalizeSkuId(sku.id)"
                 >
                   <span class="font-semibold leading-tight">{{ skuDisplayText(sku) }}</span>
-                  <span class="mt-1 rounded-full border px-2 py-0.5 text-[11px]" :class="skuStockBadgeClass(sku)">
-                    {{ skuStockText(sku) }}
-                  </span>
+                  <span class="mt-1 text-xs text-muted-foreground">{{ skuStockText(sku) }}</span>
                 </button>
               </div>
               <p v-if="requiresSKUSelection" class="mt-2 text-xs text-amber-500">{{ t('productDetail.skuRequired') }}</p>
@@ -136,10 +142,11 @@
 
             <div class="mt-6 flex items-center justify-between gap-4">
               <h2 class="text-[13px] font-semibold text-muted-foreground">{{ t('productDetail.quantity') }}</h2>
-              <div class="flex items-center rounded-full bg-secondary p-1">
+              <div class="flex items-center rounded-xl bg-secondary p-1">
                 <button
                   type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-card disabled:opacity-30"
+                  class="flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-card disabled:opacity-30"
+                  :aria-label="t('productDetail.decrease')"
                   :disabled="quantity <= quantityEffectiveMin"
                   @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
                 >
@@ -156,13 +163,19 @@
                 />
                 <button
                   type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-card disabled:opacity-30"
+                  class="flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-card disabled:opacity-30"
+                  :aria-label="t('productDetail.increase')"
                   :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
                   @click="quantity = quantity + 1"
                 >
                   <Plus class="h-4 w-4" :stroke-width="2.5" />
                 </button>
               </div>
+            </div>
+
+            <div v-if="subtotal" class="mt-4 flex items-baseline justify-between border-t pt-4 text-sm">
+              <span class="text-muted-foreground">{{ t('productDetail.subtotal') }}</span>
+              <span class="text-lg font-bold tabular-nums">{{ subtotal }}</span>
             </div>
 
             <!-- 购买按钮：小屏滚出视野后由底部固定条接管 -->
@@ -174,18 +187,19 @@
                 <AlertDescription class="font-semibold text-warning">{{ purchaseWarning }}</AlertDescription>
               </Alert>
 
-              <Button v-if="requiresLogin" :class="[inkButton, 'w-full']" @click="goLogin">
+              <Button v-if="requiresLogin" :class="[buyButton, 'w-full']" @click="goLogin">
                 {{ t('productDetail.loginToBuy') }}
               </Button>
               <div v-else class="grid grid-cols-2 gap-3">
-                <Button variant="secondary" class="h-12 rounded-full font-semibold" :disabled="!canPurchase" @click="addToCart">
+                <Button variant="secondary" class="h-12 rounded-xl font-semibold" :disabled="!canPurchase" @click="addToCart">
                   <ShoppingCart />
                   {{ t('productDetail.addToCart') }}
                 </Button>
-                <Button :class="inkButton" :disabled="!canPurchase" @click="buyNow">
+                <Button :class="buyButton" :disabled="!canPurchase" @click="buyNow">
                   {{ t('productDetail.buyNow') }}
                 </Button>
               </div>
+              <p v-if="product.fulfillment_type !== 'auto'" class="text-[13px] leading-relaxed text-muted-foreground">{{ t('productDetail.deliveryReassuranceManual') }}</p>
               <div v-if="canShareAffiliateLink" class="space-y-1">
                 <Button variant="ghost" class="w-full" @click="copyAffiliateLink">
                   <Link2 class="h-4 w-4" /> {{ t('productDetail.copyAffiliateLink') }}
@@ -195,11 +209,11 @@
             </div>
           </div>
 
-          <div v-if="product.content || relatedPosts.length" class="min-w-0 space-y-5 lg:col-span-7 lg:space-y-6">
-            <section v-if="product.content" class="theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-8">
+          <div v-if="contentHtml || relatedPosts.length" class="min-w-0 space-y-5 lg:col-span-7 lg:space-y-6">
+            <section v-if="contentHtml" class="theme-float rounded-2xl bg-card p-5 md:p-8">
               <h2 class="mb-5 text-[19px] font-bold tracking-tight md:text-[22px]">{{ t('productDetail.details') }}</h2>
               <div
-                v-html="processHtmlForDisplay(getLocalizedText(product.content))"
+                v-html="contentHtml"
                 class="prose prose-gray max-w-none theme-prose dark:prose-invert"
               ></div>
             </section>
@@ -211,7 +225,7 @@
                   v-for="rp in relatedPosts"
                   :key="rp.id"
                   :to="`/blog/${rp.slug}`"
-                  class="theme-float group flex flex-col overflow-hidden rounded-[22px] bg-card p-1.5"
+                  class="theme-float group flex flex-col overflow-hidden rounded-2xl bg-card p-1.5"
                 >
                   <div v-if="rp.thumbnail" class="h-32 overflow-hidden rounded-2xl">
                     <img :src="getImageUrl(rp.thumbnail)" :alt="getLocalizedText(rp.title)" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
@@ -230,7 +244,7 @@
         </div>
 
         <div class="mt-8">
-          <router-link :to="backToListTo" class="theme-pill-link gap-1 pl-2.5 pr-3.5">
+          <router-link :to="backToListTo" class="theme-pill-link gap-1">
             <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
             {{ t('productDetail.backToProducts') }}
           </router-link>
@@ -264,11 +278,11 @@
         :title="t('productDetail.notFound')"
       >
         <template #action>
-          <Button class="rounded-full h-10" @click="loadProduct">
+          <Button class="rounded-xl h-10" @click="loadProduct">
             <RotateCw />
             {{ t('errorBoundary.retry') }}
           </Button>
-          <Button variant="secondary" as-child class="rounded-full h-10">
+          <Button variant="secondary" as-child class="rounded-xl h-10">
             <router-link :to="backToListTo">{{ t('productDetail.backToProducts') }}</router-link>
           </Button>
         </template>
@@ -285,6 +299,8 @@ import { getImageUrl } from '../utils/image'
 import { processHtmlForDisplay } from '../utils/content'
 import { useProductDetail } from '../composables/useProductDetail'
 import ProductStage from '../components/product/ProductStage.vue'
+import { amountToCents, centsToAmount } from '../utils/money'
+import { splitProductTitle } from '../utils/productTitle'
 import { resolveDetailPrice } from '../utils/detailPrice'
 import ProductMobileBar from '../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../components/BreadcrumbNav.vue'
@@ -330,7 +346,7 @@ const {
   selectedSkuWholesaleRules,
   selectedSkuPromotionPrice, selectedSkuPromotionFinalIsMember, selectedSkuPromotionFinalPrice,
   showSelectedSkuMemberBadge,
-  isSkuPurchasable, skuDisplayText, skuStockText, skuStockBadgeClass,
+  isSkuPurchasable, skuDisplayText, skuStockText,
   quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
@@ -343,14 +359,23 @@ const {
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
 } = useProductDetail({ onLoaded: () => setupMobileBarObserver() })
 
-// 主操作用墨色，与首页一致；蓝色只留给链接
-const inkButton = 'h-12 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85'
+const buyButton = 'h-12 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover'
 
 const TONE = {
   member: 'text-amber-600 dark:text-amber-300',
   wholesale: 'text-emerald-600 dark:text-emerald-300',
   promotion: 'text-rose-600 dark:text-rose-300',
 }
+
+const titleParts = computed(() => splitProductTitle(getLocalizedText(product.value?.title)))
+const contentHtml = computed(() => processHtmlForDisplay(getLocalizedText(product.value?.content)))
+const onlyDefaultSku = computed(() => activeSkus.value.length === 1 && skuDisplayText(activeSkus.value[0]) === t('productDetail.skuFallback'))
+// 买多件时才需要小计，买一件时和单价重复
+const subtotal = computed(() => {
+  const cents = amountToCents(price.value.final)
+  if (cents === null || quantity.value <= 1) return ''
+  return formatPrice(centsToAmount(cents * quantity.value), siteCurrency.value)
+})
 
 // 当前要展示的价格：成交价、划线原价、优惠说明、强调色。取舍规则见 resolveDetailPrice
 const price = computed(() => {

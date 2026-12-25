@@ -48,7 +48,7 @@
           </div>
         </div>
 
-        <aside v-if="showNewsPanel && leadPost" class="theme-float hidden flex-col overflow-hidden rounded-[28px] bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-80">
+        <aside v-if="showNewsPanel && leadPost" class="theme-float hidden flex-col overflow-hidden rounded-2xl bg-card p-5 pb-3 lg:col-span-4 lg:flex lg:h-80">
           <h2 class="flex items-center justify-between gap-3 px-1 text-[17px] font-bold">
             {{ t('home.latest.title') }}
             <span class="flex gap-1.5">
@@ -91,10 +91,11 @@
         </aside>
       </div>
     </section>
+    <!-- 没有配置横幅时，用站点介绍和购买流程作首屏 -->
+    <HomeIntro v-else />
 
     <ProductCatalog
-      class="pb-14"
-      :class="showHeroSection ? 'pt-5 lg:pt-6' : 'pt-24'"
+      class="pb-14 pt-5 lg:pt-6"
       :layout="isListMode ? 'list' : 'grid'"
       @category-name="seoCategoryName = $event"
     />
@@ -117,21 +118,18 @@
           </div>
         </div>
 
-        <div v-if="posts.length > 0" class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           <article
             v-for="post in posts"
             :key="post.id"
-            class="theme-float group flex cursor-pointer flex-col rounded-[22px] bg-card p-5"
+            class="theme-float group flex cursor-pointer flex-col rounded-2xl bg-card p-5"
             @click="goToPost(post.slug)"
           >
             <div class="mb-2 text-xs text-muted-foreground">{{ formatDate(post.published_at) }}</div>
             <h3 class="line-clamp-2 text-base font-semibold">{{ getLocalizedText(post.title) }}</h3>
             <p class="mt-2 line-clamp-2 text-sm text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
-            <div class="mt-auto pt-4"><span class="theme-pill-link group-hover:bg-foreground group-hover:text-background">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span></div>
+            <div class="mt-auto pt-4"><span class="theme-pill-link">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span></div>
           </article>
-        </div>
-        <div v-else class="rounded-2xl border border-dashed py-12 text-center text-muted-foreground">
-          {{ t('blog.empty') }}
         </div>
       </div>
     </section>
@@ -159,6 +157,7 @@ import { useBannerCarousel } from '../composables/useBannerCarousel'
 import { usePageSeo } from '../composables/usePageSeo'
 import { useAppStore } from '../stores/app'
 import ProductCatalog from '../components/ProductCatalog.vue'
+import HomeIntro from '../components/HomeIntro.vue'
 import AnnouncementModal from '../components/AnnouncementModal.vue'
 import { useAnnouncement, type HomeAnnouncement } from '../composables/useAnnouncement'
 
@@ -171,11 +170,13 @@ const templateMode = computed(() => appStore.config?.template_mode || 'card')
 const navBuiltin = computed(() => (appStore.config?.nav_config as { builtin?: Record<string, boolean> } | undefined)?.builtin)
 const blogEnabled = computed(() => navBuiltin.value?.blog !== false)
 const noticeEnabled = computed(() => navBuiltin.value?.notice !== false)
-const latestSectionVisible = computed(() => blogEnabled.value || noticeEnabled.value)
+const latestEnabled = computed(() => blogEnabled.value || noticeEnabled.value)
 const isListMode = computed(() => templateMode.value === 'list')
 
 // ==================== Shared State ====================
 const posts = ref<any[]>([])
+// 没有文章时整块不显示，不留一个空的“最新动态”
+const latestSectionVisible = computed(() => latestEnabled.value && posts.value.length > 0)
 
 const { shouldShow } = useAnnouncement()
 const activeAnnouncement = ref<HomeAnnouncement | null>(null)
@@ -200,11 +201,11 @@ const {
   stopHeroAutoPlay,
 } = useBannerCarousel()
 
-const showNewsPanel = computed(() => latestSectionVisible.value && posts.value.length > 0)
+const showNewsPanel = latestSectionVisible
 const leadPost = computed(() => posts.value[0])
 const postTypeIcon = (post: { type?: string }) => (post.type === 'notice' ? Bell : Newspaper)
 const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
-const bannerSizeClass = 'h-48 rounded-[22px] md:h-64 md:rounded-[28px] lg:h-80'
+const bannerSizeClass = 'h-48 rounded-2xl md:h-64 lg:h-80'
 
 // ==================== SEO ====================
 const route = useRoute()
@@ -231,7 +232,7 @@ const goToPost = (slug: string) => {
 }
 
 const loadLatestPosts = async () => {
-  if (!latestSectionVisible.value) return
+  if (!latestEnabled.value) return
   try {
     const params: Record<string, unknown> = { page: 1, page_size: 4 }
     if (blogEnabled.value && !noticeEnabled.value) params.type = 'blog'

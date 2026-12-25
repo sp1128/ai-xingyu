@@ -23,7 +23,7 @@
     <ResellerPageState v-if="loading" loading :title="t('resellerConsole.common.loading')" />
 
     <template v-else>
-      <section class="theme-float overflow-hidden rounded-[22px] bg-card">
+      <section class="theme-float overflow-hidden rounded-2xl bg-card">
         <div class="border-b border-border px-5 py-4 sm:px-6">
           <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div class="flex min-w-0 items-start gap-3">

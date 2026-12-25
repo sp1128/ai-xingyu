@@ -28,7 +28,7 @@
       </div>
 
       <div v-if="loading" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[22px]"></div>
+        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-2xl"></div>
       </div>
 
       <div v-else-if="posts.length > 0">
@@ -37,7 +37,7 @@
           <article
             v-for="(post, index) in posts"
             :key="post.id"
-            class="post-card theme-float group flex cursor-pointer flex-col rounded-[22px] bg-card p-2"
+            class="post-card theme-float group flex cursor-pointer flex-col rounded-2xl bg-card p-2"
             :class="index === 0 && 'md:col-span-2 md:flex-row'"
             @click="goToPost(post.slug)"
           >
@@ -74,7 +74,7 @@
               </h2>
               <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
               <div class="mt-auto pt-4">
-                <span class="theme-pill-link group-hover:bg-foreground group-hover:text-background">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span>
+                <span class="theme-pill-link">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span>
               </div>
             </div>
           </article>

@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
     <div class="container mx-auto px-4">
-      <div class="theme-float mx-auto max-w-2xl rounded-[22px] bg-card p-6 text-center md:rounded-[28px] md:p-12">
+      <div class="theme-float mx-auto max-w-2xl rounded-2xl bg-card p-6 text-center md:p-12">
         <p class="text-7xl font-bold tracking-tighter tabular-nums md:text-8xl">404</p>
         <h1 class="mt-4 text-2xl font-bold tracking-tight md:text-[28px]">
           {{ t('notFoundPage.title') }}
@@ -37,13 +37,13 @@
         </div>
 
         <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button as-child class="h-12 min-w-[180px] rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+          <Button as-child class="h-12 min-w-[180px] rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover">
             <RouterLink to="/">
               <Home />
               {{ t('notFoundPage.backHome') }}
             </RouterLink>
           </Button>
-          <Button type="button" variant="secondary" class="h-12 min-w-[180px] rounded-full font-semibold" @click="goBack">
+          <Button type="button" variant="secondary" class="h-12 min-w-[180px] rounded-xl font-semibold" @click="goBack">
             <ArrowLeft />
             {{ t('notFoundPage.backPrevious') }}
           </Button>
