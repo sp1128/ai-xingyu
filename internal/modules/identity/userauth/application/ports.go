@@ -40,6 +40,11 @@ type AuthUnitOfWork interface {
 	WithinTransaction(ctx context.Context, fn func(AuthTransaction) error) error
 }
 
+// RegistrationNotifier 在新用户建号成功后通知运营人员。
+type RegistrationNotifier interface {
+	NotifyUserRegistered(user *userdomain.User, method string) error
+}
+
 // GoogleRedirectStore persists short-lived, single-use redirect state. Take
 // operations must atomically read and delete the value.
 type GoogleRedirectStore interface {

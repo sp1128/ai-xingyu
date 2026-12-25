@@ -165,6 +165,9 @@ func (s *Service) loginVerifiedGoogle(ctx context.Context, verified *googleautha
 			return nil, txErr
 		}
 
+		if createdUser {
+			s.notifyUserRegistered(user, RegistrationMethodGoogle)
+		}
 		if createdUser && s.memberLevelSvc != nil {
 			_ = s.memberLevelSvc.AssignDefaultLevel(user.ID)
 			if refreshed, refreshErr := s.userRepo.GetByID(user.ID); refreshErr == nil && refreshed != nil {

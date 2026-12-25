@@ -51,6 +51,7 @@ type Service struct {
 	memberLevelSvc        MemberLevelAssigner
 	authUnitOfWork        AuthUnitOfWork
 	inviteCodes           InviteCodeChecker
+	registrationNotifier  RegistrationNotifier
 }
 
 type MemberLevelAssigner interface {
@@ -342,6 +343,7 @@ func (s *Service) Register(email, password, code, inviteCode string, agreementAc
 	if err := s.createUserInTransaction(context.Background(), user, policy); err != nil {
 		return nil, "", time.Time{}, err
 	}
+	s.notifyUserRegistered(user, RegistrationMethodEmail)
 
 	token, expiresAt, err := s.GenerateUserJWT(user, 0)
 	if err != nil {

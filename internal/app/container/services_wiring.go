@@ -1,8 +1,13 @@
 package container
 
+import (
+	userauthnotification "github.com/dujiao-next/internal/modules/identity/userauth/infrastructure/notificationadapter"
+)
+
 // wireServiceDependencies 收口构造后才能建立的双向或延迟依赖。
 func (c *Container) wireServiceDependencies() {
 	c.UserAuthService.SetMemberLevelService(c.MemberLevelService)
+	c.UserAuthService.SetRegistrationNotifier(userauthnotification.New(c.NotificationService, c.SettingService, c.Config.Web.AdminPath))
 	c.OrderRefundService.SetResellerAccounting(c.ResellerAccountingLedger)
 	c.PaymentService.SetMemberLevelService(c.MemberLevelService)
 	c.PaymentService.SetProcurementService(c.ProcurementOrderService)
