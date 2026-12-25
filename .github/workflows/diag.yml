@@ -1,0 +1,9 @@
+name: diag
+on:
+  push:
+    branches: [main]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello-from-runner
