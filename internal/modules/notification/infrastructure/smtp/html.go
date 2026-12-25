@@ -113,9 +113,9 @@ func buildOrderStatusHTMLWithCustomBody(input notificationcontract.OrderStatusEm
 	message := "感谢您的购买。"
 	switch status {
 	case constants.OrderStatusPaid:
-		message = "我们已收到您的付款，客服将人工处理代充，通常 24 小时内到账。订单备注请填写账号邮箱，切勿填写密码。"
+		message = "我们已收到您的付款，客服将人工处理，通常 24 小时内把卡密和自助充值地址通过邮件发到您的收货邮箱，请按邮件说明自助完成充值。无需提供账号密码。"
 	case constants.OrderStatusDelivered, constants.OrderStatusCompleted:
-		message = "交付已完成，感谢您的购买。如有问题请联系客服。"
+		message = "卡密已发送，请按交付内容中的自助充值地址完成充值。感谢您的购买，如有问题请联系客服。"
 	case constants.OrderStatusRefunded:
 		message = "订单已退款，如有疑问请联系客服。"
 	case constants.OrderStatusPartiallyRefunded:

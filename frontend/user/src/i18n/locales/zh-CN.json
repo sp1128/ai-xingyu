@@ -54,13 +54,13 @@
   },
   "vault": {
     "hero": {
-      "badge": "即时发货 · 数字商品",
-      "titleLead": "买卡密、充值、会员，",
-      "titleHl": "秒到账。",
-      "lede": "游戏点卡、流媒体会员、软件授权、礼品卡、AI 工具 —— 付款后自动发货，凭证立即送达。",
+      "badge": "人工发卡密 · 邮件交付",
+      "titleLead": "买会员卡密，",
+      "titleHl": "自助充值。",
+      "lede": "ChatGPT、Claude 会员卡密 —— 付款后人工处理，通常24小时内把卡密和自助充值地址发到收货邮箱。",
       "searchButton": "搜索",
       "hot": "热门：",
-      "trustFast": "极速自动发货",
+      "trustFast": "人工发卡密到邮箱",
       "trustSecure": "加密结算 · 凭证仅你可见",
       "trustRefund": "问题订单及时处理"
     },
@@ -70,14 +70,14 @@
       "shop": "商城",
       "support": "支持",
       "legal": "条款",
-      "tagline": "数字商品自动发货平台。卡密、授权、充值，付款即交付。",
+      "tagline": "ChatGPT、Claude 会员卡密，人工发卡密到收货邮箱，客户自助充值。",
       "faq": "常见问题",
       "payAlipay": "支付宝",
       "payWechat": "微信"
     }
   },
   "atelier": {
-    "trustAuto": "人工处理 · 通常24小时内到账",
+    "trustAuto": "人工发卡密 · 通常24小时内发到邮箱",
     "autoShort": "自动交付",
     "manualShort": "人工交付",
     "buyShort": "选购",
@@ -100,7 +100,7 @@
     "changelogTag": "UPDATES",
     "assurance": {
       "autoDesc": "交付方式以商品页标注为准",
-      "manualDesc": "付款后客服人工处理，通常24小时内到账"
+      "manualDesc": "付款后人工处理，通常24小时内把卡密和自助充值地址发到收货邮箱"
     }
   },
   "breadcrumb": {
@@ -124,7 +124,7 @@
     "label": "购买流程进度"
   },
   "footer": {
-    "description": "ChatGPT、Claude 会员人工代充，付款后客服处理，通常24小时内到账。",
+    "description": "ChatGPT、Claude 会员卡密，付款后人工处理，通常24小时内把卡密和自助充值地址发到收货邮箱，客户自助充值。",
     "quickLinks": "快速链接",
     "contact": "联系我们",
     "rights": "保留所有权利",
@@ -143,9 +143,9 @@
   "home": {
     "hero": {
       "title": "星屿AI",
-      "subtitle": "ChatGPT、Claude 会员人工代充",
+      "subtitle": "ChatGPT、Claude 会员卡密 · 自助充值",
       "cta": "浏览商品",
-      "badge": "人工处理 · 通常24小时内到账"
+      "badge": "人工发卡密 · 通常24小时内发到邮箱"
     },
     "stats": {
       "activeUsers": "活跃用户",
@@ -168,16 +168,16 @@
       "description": "随时掌握我们的最新消息和公告"
     },
     "intro": {
-      "title": "ChatGPT、Claude 会员代充",
-      "lede": "人工代充：付款后由客服人工处理，通常24小时内到账，进度在订单页查看。",
+      "title": "ChatGPT、Claude 会员卡密",
+      "lede": "人工发卡密：付款后由客服人工处理，通常24小时内把卡密和自助充值地址通过邮件发到你的收货邮箱，你自助完成充值；进度在订单页查看。",
       "stepsLabel": "购买流程",
       "steps": {
         "choose": "选择套餐",
-        "chooseDesc": "下单备注填写账号邮箱，切勿填写密码",
+        "chooseDesc": "下单填写收货邮箱（接收卡密用），无需提供账号密码",
         "pay": "完成付款",
         "payDesc": "可用的支付方式会在结算页列出",
-        "track": "人工代充到账",
-        "trackDesc": "通常24小时内完成，结果更新到订单页"
+        "track": "邮箱收卡密，自助充值",
+        "trackDesc": "通常24小时内把卡密和自助充值地址发到收货邮箱，按邮件说明自助充值"
       }
     }
   },
@@ -254,7 +254,7 @@
   "about": {
     "title": "关于我们",
     "subtitle": "了解星屿AI",
-    "introduction": "星屿AI提供 ChatGPT、Claude 会员人工代充服务：付款后由客服人工处理，通常24小时内到账，处理进度和结果可在订单页查看。下单时请在备注填写账号邮箱，切勿填写账号密码。",
+    "introduction": "星屿AI提供 ChatGPT、Claude 会员卡密：付款后由客服人工处理，通常24小时内把卡密和自助充值地址通过邮件发到你的收货邮箱，由你自助完成充值，处理进度可在订单页查看。下单时请填写收货邮箱，无需提供账号密码。",
     "ourServices": "我们的服务",
     "service1": "优质商品推荐与销售",
     "service2": "专业的售前咨询服务",
@@ -1185,11 +1185,11 @@
     "modeTitle": "购买方式",
     "guestPurchase": "游客购买",
     "memberPurchase": "登录会员购买",
-    "guestEmailPlaceholder": "邮箱（用于查询订单）",
+    "guestEmailPlaceholder": "收货邮箱（接收卡密和自助充值地址）",
     "guestPasswordPlaceholder": "订单密码",
     "guestInstructions": {
       "title": "填写说明：",
-      "email": "邮箱：请填写一个可接收邮件的邮箱，您在付款后我们可通过该邮箱向您发送商品信息并可通过该邮箱联系您",
+      "email": "收货邮箱：付款后我们会把卡密和自助充值地址通过邮件发到该邮箱，也可通过该邮箱查询订单，请务必填对",
       "password": "订单密码：请自行设置一个复杂密码并妥善保管，该密码用于您在购买之后，通过“游客查单”菜单，查询您所购买的商品"
     },
     "manualFormTitle": "交付信息填写",
@@ -1234,7 +1234,7 @@
       "manualFormInvalid": "请完善交付信息后再提交",
       "selectPayment": "请选择支付方式"
     },
-    "guestEmailLabel": "邮箱",
+    "guestEmailLabel": "收货邮箱（接收卡密）",
     "guestPasswordLabel": "订单密码"
   },
   "payment": {
@@ -1767,7 +1767,7 @@
     "backToProducts": "返回商品列表",
     "relatedPosts": "相关文章",
     "deliveryReassurance": "付款成功后，兑换码即时送达订单页与邮箱，凭证仅你本人可见。",
-    "deliveryReassuranceManual": "付款成功后由人工为你处理，处理进度与结果会同步到订单页与邮箱。",
+    "deliveryReassuranceManual": "付款后人工处理，通常24小时内把卡密和自助充值地址发到你的收货邮箱，请按邮件说明自助充值。",
     "loginToBuy": "登录后购买",
     "addToCart": "加入购物车",
     "copyAffiliateLink": "复制推广链接",

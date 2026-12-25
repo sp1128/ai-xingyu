@@ -54,13 +54,13 @@
   },
   "vault": {
     "hero": {
-      "badge": "Instant delivery · Digital goods",
-      "titleLead": "Top-ups, keys, memberships — ",
-      "titleHl": "delivered in seconds.",
-      "lede": "Game cards, streaming memberships, software licenses, gift cards and AI tools — auto-delivered the moment you pay.",
+      "badge": "Manual key delivery · By email",
+      "titleLead": "Membership keys — ",
+      "titleHl": "redeem it yourself.",
+      "lede": "ChatGPT and Claude membership keys — processed by hand after payment; the key and self-service redemption link are emailed to you, usually within 24 hours.",
       "searchButton": "Search",
       "hot": "Popular:",
-      "trustFast": "Lightning-fast auto delivery",
+      "trustFast": "Key emailed to you",
       "trustSecure": "Encrypted checkout · vouchers stay private",
       "trustRefund": "Issues handled promptly"
     },
@@ -70,14 +70,14 @@
       "shop": "Shop",
       "support": "Support",
       "legal": "Legal",
-      "tagline": "Digital goods, auto-delivered. Keys, licenses and top-ups delivered on payment.",
+      "tagline": "ChatGPT and Claude membership keys, emailed to you for self-service redemption.",
       "faq": "FAQ",
       "payAlipay": "Alipay",
       "payWechat": "WeChat"
     }
   },
   "atelier": {
-    "trustAuto": "Manual processing · usually within 24 hours",
+    "trustAuto": "Key emailed · usually within 24 hours",
     "autoShort": "Auto Delivery",
     "manualShort": "Manual Delivery",
     "buyShort": "Buy",
@@ -100,7 +100,7 @@
     "changelogTag": "UPDATES",
     "assurance": {
       "autoDesc": "Delivery method as stated on the product page",
-      "manualDesc": "Processed by hand after payment, usually within 24 hours"
+      "manualDesc": "Processed by hand after payment; key and redemption link emailed usually within 24 hours"
     }
   },
   "breadcrumb": {
@@ -124,7 +124,7 @@
     "label": "Checkout progress"
   },
   "footer": {
-    "description": "ChatGPT and Claude plan top-ups, processed by hand after payment, usually within 24 hours.",
+    "description": "ChatGPT and Claude membership keys, processed by hand after payment; the key and self-service redemption link are emailed to you, usually within 24 hours.",
     "quickLinks": "Quick Links",
     "contact": "Contact Us",
     "rights": "All rights reserved",
@@ -143,9 +143,9 @@
   "home": {
     "hero": {
       "title": "星屿AI",
-      "subtitle": "ChatGPT and Claude plan top-ups, handled by hand",
+      "subtitle": "ChatGPT and Claude membership keys · self-service redemption",
       "cta": "Browse Products",
-      "badge": "Manual processing · usually within 24 hours"
+      "badge": "Key emailed · usually within 24 hours"
     },
     "stats": {
       "activeUsers": "Active Users",
@@ -168,16 +168,16 @@
       "description": "Stay updated with our latest news and announcements"
     },
     "intro": {
-      "title": "ChatGPT and Claude plan top-ups",
-      "lede": "Manual top-up: after payment our support team processes your order by hand, usually within 24 hours. Follow progress on your order page.",
+      "title": "ChatGPT and Claude membership keys",
+      "lede": "Manual key delivery: after payment our support team processes your order by hand and emails the key and self-service redemption link to your delivery email, usually within 24 hours. Follow progress on your order page.",
       "stepsLabel": "How it works",
       "steps": {
         "choose": "Pick a plan",
-        "chooseDesc": "Leave your account email in the order notes — never your password",
+        "chooseDesc": "Enter your delivery email (where the key is sent) — no account password needed",
         "pay": "Pay",
         "payDesc": "Available payment methods are listed at checkout",
-        "track": "Manual top-up delivered",
-        "trackDesc": "Usually completed within 24 hours; results appear on your order page"
+        "track": "Key by email, redeem yourself",
+        "trackDesc": "Key and redemption link emailed usually within 24 hours; follow the email to redeem"
       }
     }
   },
@@ -236,7 +236,7 @@
     "backToProducts": "Back to Products",
     "relatedPosts": "Related Articles",
     "deliveryReassurance": "After payment, your code is delivered instantly to the order page and your email — visible only to you.",
-    "deliveryReassuranceManual": "After payment, your order is handled manually. Progress and results are posted to the order page and your email.",
+    "deliveryReassuranceManual": "After payment, your order is handled manually; the key and self-service redemption link are emailed to your delivery email, usually within 24 hours.",
     "loginToBuy": "Login to buy",
     "addToCart": "Add to cart",
     "copyAffiliateLink": "Copy affiliate link",
@@ -309,7 +309,7 @@
   "about": {
     "title": "About Us",
     "subtitle": "About 星屿AI",
-    "introduction": "星屿AI provides manual ChatGPT and Claude plan top-ups: after payment our support team processes your order by hand, usually within 24 hours, and progress and results are shown on your order page. Please leave your account email in the order notes — never your password.",
+    "introduction": "星屿AI provides ChatGPT and Claude membership keys: after payment our support team processes your order by hand and emails the key and self-service redemption link to your delivery email, usually within 24 hours, for you to redeem yourself. Please enter your delivery email at checkout — no account password is needed.",
     "ourServices": "Our Services",
     "service1": "Premium Product Recommendations & Sales",
     "service2": "Professional Pre-sales Consulting",
@@ -1240,11 +1240,11 @@
     "modeTitle": "Purchase Mode",
     "guestPurchase": "Guest checkout",
     "memberPurchase": "Login to buy",
-    "guestEmailPlaceholder": "Email (for order lookup)",
+    "guestEmailPlaceholder": "Delivery email (key and redemption link)",
     "guestPasswordPlaceholder": "Order password",
     "guestInstructions": {
       "title": "Fill Instructions:",
-      "email": "Email: Please provide an email address that can receive emails. After payment, we could send product information and contact you through this email.",
+      "email": "Delivery email: after payment we email the key and self-service redemption link to this address; it is also used for order lookup. Please double-check it.",
       "password": "Order Password: Please set a complex password and keep it safe. This password is used for you to query your purchased products through the \"Guest Order Lookup\" menu after purchase."
     },
     "manualFormTitle": "Required information",
@@ -1289,7 +1289,7 @@
       "manualFormInvalid": "Please complete required information before submitting",
       "selectPayment": "Please select a payment method"
     },
-    "guestEmailLabel": "Email",
+    "guestEmailLabel": "Delivery email (for the key)",
     "guestPasswordLabel": "Order password"
   },
   "payment": {

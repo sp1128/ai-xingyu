@@ -49,7 +49,7 @@ const removeDeliveryEntry = (index: number) => {
   fulfillmentForm.entries.splice(index, 1)
 }
 
-// 代充类商品每单回复基本相同，一键填入后仍可修改
+// 卡密类商品每单回复基本相同，一键填入后仍可修改
 const fillQuickNote = () => {
   fulfillmentForm.note = t('admin.orders.fulfillmentQuickNote')
 }

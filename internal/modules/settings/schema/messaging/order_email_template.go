@@ -124,15 +124,15 @@ func DefaultOrderEmailTemplateSetting() OrderEmailTemplateSetting {
 			Paid: OrderEmailSceneTemplate{
 				ZHCN: OrderEmailLocalizedTemplate{
 					Subject: "订单状态更新：{{status}}",
-					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n我们已收到您的付款，将尽快完成交付。\n\n{{site_name}} 的网址：{{site_url}}",
+					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n我们已收到您的付款，客服将人工处理，通常 24 小时内把卡密和自助充值地址通过邮件发到您的收货邮箱，请按邮件说明自助完成充值。无需提供账号密码。\n\n{{site_name}} 的网址：{{site_url}}",
 				},
 				ZHTW: OrderEmailLocalizedTemplate{
 					Subject: "訂單狀態更新：{{status}}",
-					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n已收到付款，將盡快完成交付。\n\n{{site_name}} 的網址：{{site_url}}",
+					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n已收到付款，客服將人工處理，通常 24 小時內把卡密和自助儲值地址透過郵件發到您的收貨信箱，請依郵件說明自助完成儲值。無需提供帳號密碼。\n\n{{site_name}} 的網址：{{site_url}}",
 				},
 				ENUS: OrderEmailLocalizedTemplate{
 					Subject: "Order status updated: {{status}}",
-					Body:    "Order No: {{order_no}}\nStatus: {{status}}\nAmount: {{amount}} {{currency}}\n\nWe have received your payment and will deliver soon.\n\n{{site_name}}'s Site URL: {{site_url}}",
+					Body:    "Order No: {{order_no}}\nStatus: {{status}}\nAmount: {{amount}} {{currency}}\n\nWe have received your payment. Our team will process it by hand and email the key and self-service redemption link to your delivery email, usually within 24 hours. No account password is needed.\n\n{{site_name}}'s Site URL: {{site_url}}",
 				},
 			},
 			Delivered: OrderEmailSceneTemplate{

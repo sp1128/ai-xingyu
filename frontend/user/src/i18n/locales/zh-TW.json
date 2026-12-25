@@ -54,13 +54,13 @@
   },
   "vault": {
     "hero": {
-      "badge": "即時發貨 · 數位商品",
-      "titleLead": "買卡密、儲值、會員，",
-      "titleHl": "秒到帳。",
-      "lede": "遊戲點卡、串流會員、軟體授權、禮品卡、AI 工具 —— 付款後自動發貨，憑證立即送達。",
+      "badge": "人工發卡密 · 郵件交付",
+      "titleLead": "買會員卡密，",
+      "titleHl": "自助儲值。",
+      "lede": "ChatGPT、Claude 會員卡密 —— 付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱。",
       "searchButton": "搜尋",
       "hot": "熱門：",
-      "trustFast": "極速自動發貨",
+      "trustFast": "人工發卡密到信箱",
       "trustSecure": "加密結算 · 憑證僅你可見",
       "trustRefund": "問題訂單及時處理"
     },
@@ -70,14 +70,14 @@
       "shop": "商城",
       "support": "支援",
       "legal": "條款",
-      "tagline": "數位商品自動發貨平台。卡密、授權、儲值，付款即交付。",
+      "tagline": "ChatGPT、Claude 會員卡密，人工發卡密到收貨信箱，客戶自助儲值。",
       "faq": "常見問題",
       "payAlipay": "支付寶",
       "payWechat": "微信"
     }
   },
   "atelier": {
-    "trustAuto": "人工處理 · 通常24小時內到帳",
+    "trustAuto": "人工發卡密 · 通常24小時內發到信箱",
     "autoShort": "自動交付",
     "manualShort": "人工交付",
     "buyShort": "選購",
@@ -100,7 +100,7 @@
     "changelogTag": "UPDATES",
     "assurance": {
       "autoDesc": "交付方式以商品頁標註為準",
-      "manualDesc": "付款後客服人工處理，通常24小時內到帳"
+      "manualDesc": "付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱"
     }
   },
   "breadcrumb": {
@@ -124,7 +124,7 @@
     "label": "購買流程進度"
   },
   "footer": {
-    "description": "ChatGPT、Claude 會員人工代充，付款後客服處理，通常24小時內到帳。",
+    "description": "ChatGPT、Claude 會員卡密，付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱，客戶自助儲值。",
     "quickLinks": "快速連結",
     "contact": "聯絡我們",
     "rights": "保留所有權利",
@@ -143,9 +143,9 @@
   "home": {
     "hero": {
       "title": "星屿AI",
-      "subtitle": "ChatGPT、Claude 會員人工代充",
+      "subtitle": "ChatGPT、Claude 會員卡密 · 自助儲值",
       "cta": "瀏覽商品",
-      "badge": "人工處理 · 通常24小時內到帳"
+      "badge": "人工發卡密 · 通常24小時內發到信箱"
     },
     "stats": {
       "activeUsers": "活躍用戶",
@@ -168,16 +168,16 @@
       "description": "隨時掌握我們的最新消息和公告"
     },
     "intro": {
-      "title": "ChatGPT、Claude 會員代充",
-      "lede": "人工代充：付款後由客服人工處理，通常24小時內到帳，進度在訂單頁查看。",
+      "title": "ChatGPT、Claude 會員卡密",
+      "lede": "人工發卡密：付款後由客服人工處理，通常24小時內把卡密和自助儲值地址透過郵件發到你的收貨信箱，你自助完成儲值；進度在訂單頁查看。",
       "stepsLabel": "購買流程",
       "steps": {
         "choose": "選擇方案",
-        "chooseDesc": "下單備註填寫帳號信箱，切勿填寫密碼",
+        "chooseDesc": "下單填寫收貨信箱（接收卡密用），無需提供帳號密碼",
         "pay": "完成付款",
         "payDesc": "可用的付款方式會在結算頁列出",
-        "track": "人工代充到帳",
-        "trackDesc": "通常24小時內完成，結果更新到訂單頁"
+        "track": "信箱收卡密，自助儲值",
+        "trackDesc": "通常24小時內把卡密和自助儲值地址發到收貨信箱，依郵件說明自助儲值"
       }
     }
   },
@@ -236,7 +236,7 @@
     "backToProducts": "返回商品列表",
     "relatedPosts": "相關文章",
     "deliveryReassurance": "付款成功後，兌換碼即時送達訂單頁與郵箱，憑證僅你本人可見。",
-    "deliveryReassuranceManual": "付款成功後由人工為你處理，處理進度與結果會同步到訂單頁與郵箱。",
+    "deliveryReassuranceManual": "付款後人工處理，通常24小時內把卡密和自助儲值地址發到你的收貨信箱，請依郵件說明自助儲值。",
     "loginToBuy": "登入後購買",
     "addToCart": "加入購物車",
     "copyAffiliateLink": "複製推廣連結",
@@ -309,7 +309,7 @@
   "about": {
     "title": "關於我們",
     "subtitle": "了解星屿AI",
-    "introduction": "星屿AI提供 ChatGPT、Claude 會員人工代充服務：付款後由客服人工處理，通常24小時內到帳，處理進度和結果可在訂單頁查看。下單時請在備註填寫帳號信箱，切勿填寫帳號密碼。",
+    "introduction": "星屿AI提供 ChatGPT、Claude 會員卡密：付款後由客服人工處理，通常24小時內把卡密和自助儲值地址透過郵件發到你的收貨信箱，由你自助完成儲值，處理進度可在訂單頁查看。下單時請填寫收貨信箱，無需提供帳號密碼。",
     "ourServices": "我們的服務",
     "service1": "優質商品推薦與銷售",
     "service2": "專業的售前諮詢服務",
@@ -1240,11 +1240,11 @@
     "modeTitle": "購買方式",
     "guestPurchase": "遊客購買",
     "memberPurchase": "登入會員購買",
-    "guestEmailPlaceholder": "信箱（用於查詢訂單）",
+    "guestEmailPlaceholder": "收貨信箱（接收卡密和自助儲值地址）",
     "guestPasswordPlaceholder": "訂單密碼",
     "guestInstructions": {
       "title": "填寫說明：",
-      "email": "信箱：請填寫一個可接收郵件的信箱，您在付款後我們可通過該信箱向您發送商品資訊並可通過該信箱聯絡您",
+      "email": "收貨信箱：付款後我們會把卡密和自助儲值地址透過郵件發到該信箱，也可通過該信箱查詢訂單，請務必填對",
       "password": "訂單密碼：請自行設置一個複雜密碼並妥善保管，該密碼用於您在購買之後，通過“遊客查單”菜單，查詢您所購買的商品"
     },
     "manualFormTitle": "交付資訊填寫",
@@ -1289,7 +1289,7 @@
       "manualFormInvalid": "請先完善交付資訊再提交",
       "selectPayment": "請選擇支付方式"
     },
-    "guestEmailLabel": "信箱",
+    "guestEmailLabel": "收貨信箱（接收卡密）",
     "guestPasswordLabel": "訂單密碼"
   },
   "payment": {
