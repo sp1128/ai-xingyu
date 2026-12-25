@@ -63,6 +63,7 @@ type PaymentService struct {
 	expireMinutes           int
 	affiliateSvc            AffiliatePaymentLifecycle
 	notificationSvc         notificationcontract.NotificationEnqueuer
+	adminPath               string
 	procurementSvc          ProcurementCreator
 	downstreamCallbackSvc   DownstreamCallbackEnqueuer
 	memberLevelSvc          MemberLevelProgressor
@@ -125,6 +126,7 @@ type PaymentServiceOptions struct {
 	ExpireMinutes           int
 	AffiliateService        AffiliatePaymentLifecycle
 	NotificationService     notificationcontract.NotificationEnqueuer
+	AdminPath               string
 	PaymentProviderRegistry paymentcontract.GatewayRegistry
 	ResellerAccounting      resellerAccountingTransactions
 }
@@ -147,6 +149,7 @@ func NewPaymentService(opts PaymentServiceOptions) *PaymentService {
 		expireMinutes:           opts.ExpireMinutes,
 		affiliateSvc:            opts.AffiliateService,
 		notificationSvc:         opts.NotificationService,
+		adminPath:               opts.AdminPath,
 		paymentProviderRegistry: opts.PaymentProviderRegistry,
 		resellerAccounting:      opts.ResellerAccounting,
 	}

@@ -112,6 +112,7 @@ func (c *Container) initIntegrationServices() {
 		ExpireMinutes:           c.Config.Order.PaymentExpireMinutes,
 		AffiliateService:        c.AffiliateService,
 		NotificationService:     c.NotificationService,
+		AdminPath:               c.Config.Web.AdminPath,
 		PaymentProviderRegistry: c.PaymentProviderRegistry,
 		ResellerAccounting:      c.ResellerAccountingLedger,
 	})

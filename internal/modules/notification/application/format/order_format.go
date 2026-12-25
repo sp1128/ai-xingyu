@@ -2,6 +2,7 @@ package format
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
@@ -156,5 +157,124 @@ func localizedNotificationText(locale, zhCN, zhTW, enUS string) string {
 		return enUS
 	default:
 		return zhCN
+	}
+}
+
+// BuildOrderRemarkSummary 汇总订单项人工交付表单提交值（如客户另填的收货邮箱），
+// 供通知模板 {{order_remark}} 使用。无提交值时返回 "-"。
+// 单个字段只返回值本身（模板已有「收货邮箱：」标签）；多个字段逐行「标签: 值」。
+func BuildOrderRemarkSummary(items []orderdomain.OrderItem, locale string) string {
+	type entry struct{ label, value string }
+	entries := make([]entry, 0)
+	seen := make(map[string]struct{})
+	add := func(label, value string) {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return
+		}
+		key := label + "\x00" + value
+		if _, ok := seen[key]; ok {
+			return
+		}
+		seen[key] = struct{}{}
+		entries = append(entries, entry{label: label, value: value})
+	}
+	for _, item := range items {
+		if len(item.ManualFormSubmissionJSON) == 0 {
+			continue
+		}
+		fields := manualFormSchemaFields(item.ManualFormSchemaSnapshotJSON)
+		if len(fields) == 0 {
+			// 无 schema 快照时按 key 排序兜底，避免漏掉提交值。
+			keys := make([]string, 0, len(item.ManualFormSubmissionJSON))
+			for k := range item.ManualFormSubmissionJSON {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				add(k, formatManualFormValue(item.ManualFormSubmissionJSON[k], locale))
+			}
+			continue
+		}
+		for _, field := range fields {
+			label := resolveNotificationLocalizedJSON(field.label, locale, constants.LocaleZhCN)
+			if label == "" {
+				label = field.key
+			}
+			add(label, formatManualFormValue(item.ManualFormSubmissionJSON[field.key], locale))
+		}
+	}
+	if len(entries) == 0 {
+		return "-"
+	}
+	if len(entries) == 1 {
+		return entries[0].value
+	}
+	lines := make([]string, 0, len(entries))
+	for _, e := range entries {
+		lines = append(lines, e.label+": "+e.value)
+	}
+	return strings.Join(lines, "\n")
+}
+
+type manualFormFieldSnapshot struct {
+	key   string
+	label jsonmap.JSON
+}
+
+func manualFormSchemaFields(schema jsonmap.JSON) []manualFormFieldSnapshot {
+	raw, ok := schema["fields"].([]interface{})
+	if !ok {
+		return nil
+	}
+	fields := make([]manualFormFieldSnapshot, 0, len(raw))
+	for _, item := range raw {
+		m, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		key := strings.TrimSpace(fmt.Sprintf("%v", m["key"]))
+		if key == "" || key == "<nil>" {
+			continue
+		}
+		var label jsonmap.JSON
+		switch typed := m["label"].(type) {
+		case map[string]interface{}:
+			label = jsonmap.JSON(typed)
+		case jsonmap.JSON:
+			label = typed
+		}
+		fields = append(fields, manualFormFieldSnapshot{key: key, label: label})
+	}
+	return fields
+}
+
+func formatManualFormValue(value interface{}, locale string) string {
+	switch typed := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return strings.TrimSpace(typed)
+	case bool:
+		if typed {
+			return localizedNotificationText(locale, "是", "是", "Yes")
+		}
+		return localizedNotificationText(locale, "否", "否", "No")
+	case []interface{}:
+		parts := make([]string, 0, len(typed))
+		for _, v := range typed {
+			if s := formatManualFormValue(v, locale); s != "" {
+				parts = append(parts, s)
+			}
+		}
+		return strings.Join(parts, ", ")
+	case []string:
+		return strings.Join(typed, ", ")
+	default:
+		text := strings.TrimSpace(fmt.Sprintf("%v", typed))
+		if text == "<nil>" {
+			return ""
+		}
+		return text
 	}
 }

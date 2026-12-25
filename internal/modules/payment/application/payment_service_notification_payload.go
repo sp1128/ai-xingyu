@@ -46,6 +46,8 @@ func (s *PaymentService) buildOrderNotificationPayload(order *orderdomain.Order,
 		"manual_item_count":         fmt.Sprintf("%d", counts.Manual),
 		"upstream_item_count":       fmt.Sprintf("%d", counts.Upstream),
 		"payment_channel":           paymentChannel,
+		"order_remark":              orderRemarkOrCustomerEmail(order, customerEmail, locale),
+		"admin_order_url":           s.adminURL(fmt.Sprintf("/orders?order_id=%d", order.ID)),
 	}
 	if payment != nil {
 		payload["payment_id"] = fmt.Sprintf("%d", payment.ID)
@@ -71,16 +73,17 @@ func (s *PaymentService) buildWalletRechargeNotificationPayload(recharge *wallet
 	}
 
 	payload := jsonmap.JSON{
-		"user_id":         fmt.Sprintf("%d", recharge.UserID),
-		"recharge_id":     fmt.Sprintf("%d", recharge.ID),
-		"recharge_no":     strings.TrimSpace(recharge.RechargeNo),
-		"amount":          recharge.Amount.String(),
-		"currency":        strings.ToUpper(strings.TrimSpace(recharge.Currency)),
-		"provider_type":   providerType,
-		"channel_type":    channelType,
-		"payment_channel": paymentChannel,
-		"customer_email":  customerEmail,
-		"customer_label":  customerLabel,
+		"user_id":            fmt.Sprintf("%d", recharge.UserID),
+		"recharge_id":        fmt.Sprintf("%d", recharge.ID),
+		"recharge_no":        strings.TrimSpace(recharge.RechargeNo),
+		"amount":             recharge.Amount.String(),
+		"currency":           strings.ToUpper(strings.TrimSpace(recharge.Currency)),
+		"provider_type":      providerType,
+		"channel_type":       channelType,
+		"payment_channel":    paymentChannel,
+		"customer_email":     customerEmail,
+		"customer_label":     customerLabel,
+		"admin_recharge_url": s.adminURL("/wallet-recharges"),
 	}
 	if payment != nil {
 		payload["payment_id"] = fmt.Sprintf("%d", payment.ID)
@@ -189,4 +192,34 @@ func notificationPayloadString(payload map[string]interface{}, key string) strin
 		return ""
 	}
 	return strings.TrimSpace(fmt.Sprint(value))
+}
+
+// adminURL 拼后台页面链接：站点网址（brand.site_url）+ 后台路径（web.admin_path 配置）+ 页面路径。
+// 站点网址未配置时退化为相对路径，保证变量非空。
+func (s *PaymentService) adminURL(pagePath string) string {
+	adminPath := "/admin"
+	if s != nil && strings.TrimSpace(s.adminPath) != "" {
+		adminPath = "/" + strings.Trim(strings.TrimSpace(s.adminPath), "/")
+	}
+	siteURL := ""
+	if s != nil && s.settingService != nil {
+		if brand, err := s.settingService.GetSiteBrand(); err == nil {
+			siteURL = strings.TrimRight(strings.TrimSpace(brand.SiteURL), "/")
+		}
+	}
+	return siteURL + adminPath + pagePath
+}
+
+// orderRemarkOrCustomerEmail 收货邮箱：优先人工交付表单提交值（如客户另填的收货邮箱），
+// 无提交时用下单邮箱（卡密与自助充值地址发到该邮箱），都没有显示 "-"。
+func orderRemarkOrCustomerEmail(order *orderdomain.Order, customerEmail, locale string) string {
+	if order != nil {
+		if remark := notificationformat.BuildOrderRemarkSummary(order.Items, locale); remark != "-" {
+			return remark
+		}
+	}
+	if email := strings.TrimSpace(customerEmail); email != "" {
+		return email
+	}
+	return "-"
 }

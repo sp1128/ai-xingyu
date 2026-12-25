@@ -32,12 +32,13 @@ func BuildTestVariables(scene, locale string) map[string]interface{} {
 	switch strings.ToLower(strings.TrimSpace(scene)) {
 	case constants.NotificationEventWalletRechargeSuccess:
 		return map[string]interface{}{
-			"customer_label":  localizedNotificationText(locale, "张三 <zhangsan@example.com>", "張三 <zhangsan@example.com>", "Alex Zhang <zhangsan@example.com>"),
-			"customer_email":  "zhangsan@example.com",
-			"recharge_no":     "RC202603230001",
-			"amount":          "100.00",
-			"currency":        "USD",
-			"payment_channel": "epay/alipay",
+			"customer_label":     localizedNotificationText(locale, "张三 <zhangsan@example.com>", "張三 <zhangsan@example.com>", "Alex Zhang <zhangsan@example.com>"),
+			"customer_email":     "zhangsan@example.com",
+			"recharge_no":        "RC202603230001",
+			"amount":             "100.00",
+			"currency":           "USD",
+			"payment_channel":    "epay/alipay",
+			"admin_recharge_url": "https://example.com/admin/wallet-recharges",
 		}
 	case constants.NotificationEventOrderPaidSuccess:
 		return map[string]interface{}{
@@ -50,6 +51,8 @@ func BuildTestVariables(scene, locale string) map[string]interface{} {
 			"items_summary":             buildNotificationTestOrderItems(locale),
 			"fulfillment_items_summary": buildNotificationTestFulfillmentItems(locale),
 			"delivery_summary":          BuildDeliverySummary(locale, OrderItemCounts{Total: 2, Auto: 1, Manual: 1}),
+			"order_remark":              "account@example.com",
+			"admin_order_url":           "https://example.com/admin/orders?order_id=1001",
 		}
 	case constants.NotificationEventManualFulfillmentPending:
 		return map[string]interface{}{
@@ -59,6 +62,8 @@ func BuildTestVariables(scene, locale string) map[string]interface{} {
 			"order_status":              constants.OrderStatusPaid,
 			"fulfillment_items_summary": buildNotificationTestFulfillmentItems(locale),
 			"delivery_summary":          BuildDeliverySummary(locale, OrderItemCounts{Total: 2, Auto: 1, Manual: 1}),
+			"order_remark":              "account@example.com",
+			"admin_order_url":           "https://example.com/admin/orders?order_id=1001",
 		}
 	default:
 		return map[string]interface{}{
