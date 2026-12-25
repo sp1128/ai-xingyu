@@ -166,6 +166,19 @@
     "latest": {
       "title": "最新動態",
       "description": "隨時掌握我們的最新消息和公告"
+    },
+    "intro": {
+      "title": "ChatGPT、Claude 會員代充",
+      "lede": "人工代充，付款後由客服處理，進度在訂單頁查看。",
+      "stepsLabel": "購買流程",
+      "steps": {
+        "choose": "選擇方案",
+        "chooseDesc": "下單時依提示填寫儲值所需資訊",
+        "pay": "完成付款",
+        "payDesc": "可用的付款方式會在結算頁列出",
+        "track": "客服人工處理",
+        "trackDesc": "處理進度和結果會更新到訂單頁"
+      }
     }
   },
   "products": {
@@ -249,7 +262,10 @@
     "addCartStockExceeded": "該規格庫存不足，最多可購買 {count} 件",
     "addCartStockExceededWithCart": "該規格庫存不足，最多可購買 {count} 件（購物車中已有 {cartCount} 件）",
     "addCartLimitExceeded": "當前商品單次最多可購買 {count} 件",
-    "addCartLimitExceededWithCart": "當前商品單次最多可購買 {count} 件（購物車中已有 {cartCount} 件）"
+    "addCartLimitExceededWithCart": "當前商品單次最多可購買 {count} 件（購物車中已有 {cartCount} 件）",
+    "subtotal": "小計",
+    "decrease": "減少數量",
+    "increase": "增加數量"
   },
   "quickBuy": {
     "title": "快速購買",
@@ -309,7 +325,10 @@
     "guestOrders": "遊客查單",
     "logout": "退出",
     "selectLanguage": "選擇語言",
-    "more": "更多"
+    "more": "更多",
+    "toggleTheme": "切換深淺色",
+    "openMenu": "開啟選單",
+    "closeMenu": "關閉選單"
   },
   "toast": {
     "addedToCart": "已加入購物車"
@@ -318,7 +337,8 @@
     "home": "首頁",
     "products": "商品",
     "cart": "購物車",
-    "me": "我的"
+    "me": "我的",
+    "orders": "訂單"
   },
   "personalCenter": {
     "title": "個人中心",
@@ -1268,7 +1288,9 @@
       "submitFailed": "提交失敗，請稍後重試",
       "manualFormInvalid": "請先完善交付資訊再提交",
       "selectPayment": "請選擇支付方式"
-    }
+    },
+    "guestEmailLabel": "信箱",
+    "guestPasswordLabel": "訂單密碼"
   },
   "payment": {
     "title": "發起支付",

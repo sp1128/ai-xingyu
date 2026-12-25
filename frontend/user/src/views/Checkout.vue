@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
+  <div class="checkout-page min-h-screen bg-background pb-16 pt-24 text-foreground">
     <div class="container mx-auto px-4">
       <div class="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
@@ -30,10 +30,10 @@
               <div
                 v-for="item in cartItems"
                 :key="cartItemKey(item)"
-                class="flex items-center gap-3 rounded-2xl p-2 pr-3 md:pr-4"
+                class="flex items-center gap-3 rounded-xl px-4 py-3"
                 :class="itemStockExceeded(item) ? 'bg-warning/10' : 'bg-secondary/60'"
               >
-                <div class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-secondary md:h-16 md:w-16">
+                <div v-if="checkoutItemImage(item)" class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-secondary md:h-16 md:w-16">
                   <SmartImage :src="checkoutItemImage(item)" alt="" img-class="h-full w-full object-cover" />
                 </div>
                 <div class="min-w-0 flex-1">
@@ -64,7 +64,7 @@
           </section>
 
           <CheckoutManualForm
-            class="theme-float rounded-[22px]! border-0!"
+            class="theme-float rounded-2xl! border-0!"
             :manual-form-products="manualFormProducts"
             v-model="manualFormData"
             :submit-attempted="submitAttempted"
@@ -76,17 +76,17 @@
           <section v-if="!userAuthStore.isAuthenticated" :class="panel">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 :class="panelTitle">{{ t('checkout.modeTitle') }}</h2>
-              <div class="flex rounded-full bg-secondary p-1 text-sm font-semibold">
+              <div class="flex rounded-xl bg-secondary p-1 text-sm font-semibold">
                 <button
                   type="button"
-                  class="h-9 rounded-full px-4 transition-colors"
-                  :class="checkoutMode === 'guest' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'"
+                  class="h-9 rounded-lg px-4 transition-colors"
+                  :class="checkoutMode === 'guest' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
                   :aria-pressed="checkoutMode === 'guest'"
                   @click="checkoutMode = 'guest'"
                 >
                   {{ t('checkout.guestPurchase') }}
                 </button>
-                <router-link to="/auth/login" class="flex h-9 items-center rounded-full px-4 text-muted-foreground transition-colors hover:text-foreground">
+                <router-link to="/auth/login" class="flex h-9 items-center rounded-lg px-4 text-muted-foreground transition-colors hover:text-foreground">
                   {{ t('checkout.memberPurchase') }}
                 </router-link>
               </div>
@@ -94,10 +94,33 @@
 
             <template v-if="checkoutMode === 'guest'">
               <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                <Input v-model="guestEmail" type="email" class="h-11 rounded-xl" :placeholder="t('checkout.guestEmailPlaceholder')" />
-                <Input v-model="guestPassword" type="password" class="h-11 rounded-xl" :placeholder="t('checkout.guestPasswordPlaceholder')" />
+                <div>
+                  <label for="checkout-guest-email" class="mb-1.5 block text-sm font-medium">{{ t('checkout.guestEmailLabel') }}</label>
+                  <Input
+                    id="checkout-guest-email"
+                    v-model="guestEmail"
+                    type="email"
+                    autocomplete="email"
+                    class="h-11 rounded-xl text-base md:text-sm"
+                    :placeholder="t('checkout.guestEmailPlaceholder')"
+                    :aria-invalid="showEmailError"
+                    aria-describedby="checkout-guest-email-error"
+                    @blur="emailTouched = true"
+                  />
+                  <p v-if="showEmailError" id="checkout-guest-email-error" class="mt-1.5 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
+                </div>
+                <div>
+                  <label for="checkout-guest-password" class="mb-1.5 block text-sm font-medium">{{ t('checkout.guestPasswordLabel') }}</label>
+                  <Input
+                    id="checkout-guest-password"
+                    v-model="guestPassword"
+                    type="password"
+                    autocomplete="new-password"
+                    class="h-11 rounded-xl text-base md:text-sm"
+                    :placeholder="t('checkout.errors.guestPasswordTooShort')"
+                  />
+                </div>
               </div>
-              <p v-if="guestEmail && !guestEmailValid" class="mt-2 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
 
               <div v-if="guestCaptchaEnabled" class="mt-4 space-y-2">
                 <p class="text-[13px] font-semibold text-muted-foreground">{{ t('auth.common.captchaLabel') }}</p>
@@ -132,7 +155,7 @@
           </section>
         </div>
 
-        <aside class="theme-float h-fit rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-6 lg:sticky lg:top-24 lg:col-span-5">
+        <aside class="theme-float h-fit rounded-2xl bg-card p-5 md:p-6 lg:sticky lg:top-24 lg:col-span-5">
           <h2 :class="panelTitle">{{ t('checkout.submitTitle') }}</h2>
 
           <!-- 没有金额的优惠行不占位 -->
@@ -173,11 +196,13 @@
           <p v-if="previewLoading || couponRefreshing" class="mt-2 text-right text-xs text-muted-foreground">{{ previewStatusText }}</p>
 
           <Alert
-            v-if="checkoutAlert"
-            :variant="pageAlertVariant(checkoutAlert.level)"
-            :class="['mt-4', pageAlertToneClass(checkoutAlert.level)]"
+            v-if="visibleAlert"
+            ref="alertRef"
+            role="alert"
+            :variant="pageAlertVariant(visibleAlert.level)"
+            :class="['mt-4', pageAlertToneClass(visibleAlert.level)]"
           >
-            <AlertDescription>{{ checkoutAlert.message }}</AlertDescription>
+            <AlertDescription>{{ visibleAlert.message }}</AlertDescription>
           </Alert>
 
           <!-- Payment Channel Selection -->
@@ -219,8 +244,8 @@
                   :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
                   :aria-pressed="selectedChannelId === channel.id"
                   @click="handleSelectChannel(channel)"
-                  class="min-h-[48px] rounded-2xl border-2 px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'border-foreground bg-card' : 'border-transparent bg-secondary hover:border-foreground/40'">
+                  class="min-h-[48px] rounded-xl border-2 px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'border-primary bg-primary-soft' : 'border-transparent bg-secondary hover:border-primary/50'">
                   <div class="flex items-center gap-2">
                     <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
                     <div class="truncate text-sm font-semibold">{{ channel.name }}</div>
@@ -244,9 +269,9 @@
           </div>
 
           <Button
-            class="mt-6 h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85"
-            :disabled="!canSubmit"
-            @click="handleSubmit"
+            class="mt-6 h-12 w-full max-lg:hidden rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover"
+            :disabled="submitting"
+            @click="submitOrder"
           >
             {{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}
           </Button>
@@ -254,10 +279,24 @@
         </aside>
       </div>
     </div>
+
+    <!-- 小屏：应付金额和提交按钮固定在底部，盖住底部导航 -->
+    <div v-if="cartItems.length" class="theme-safe-bottom fixed inset-x-0 bottom-0 z-[45] border-t bg-card lg:hidden">
+      <div class="flex items-center justify-between gap-4 px-4 py-3">
+        <div class="min-w-0">
+          <p class="text-xs text-muted-foreground">{{ t('checkout.previewTotal') }}</p>
+          <p class="truncate text-xl font-bold leading-tight tabular-nums">{{ formatPrice(previewTotal, previewCurrency) }}</p>
+        </div>
+        <Button class="h-11 shrink-0 rounded-xl px-5 font-semibold" :disabled="submitting" @click="submitOrder">
+          {{ submitting ? t('checkout.submitting') : t('checkout.submitButton') }}
+        </Button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
@@ -274,7 +313,7 @@ import { useCheckout } from '../composables/useCheckout'
 
 const { t } = useI18n()
 
-const panel = 'theme-float rounded-[22px] bg-card p-5 md:p-6'
+const panel = 'theme-float rounded-2xl bg-card p-5 md:p-6'
 const panelTitle = 'text-[17px] font-bold'
 
 const {
@@ -293,8 +332,24 @@ const {
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
   handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
-  submitting, canSubmit, handleSubmit,
+  submitting, handleSubmit,
 } = useCheckout()
+
+const emailTouched = ref(false)
+const showEmailError = computed(() => (emailTouched.value || submitAttempted.value) && !!guestEmail.value && !guestEmailValid.value)
+
+// 还没点过提交时，不提前提示哪些没填；真正的错误始终显示
+const visibleAlert = computed(() => (submitAttempted.value || checkoutAlert.value?.level === 'error' ? checkoutAlert.value : null))
+const alertRef = ref<{ $el: HTMLElement } | null>(null)
+
+// 按钮保持可点：信息不全时由 handleSubmit 给出原因，这里把第一处问题带到眼前
+const submitOrder = async () => {
+  await handleSubmit()
+  await nextTick()
+  if (!visibleAlert.value) return
+  const target = document.querySelector<HTMLElement>('.checkout-page [data-field-error]') ?? alertRef.value?.$el
+  target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 // 这两个引用仅通过模板字符串 ref 绑定（刷新/重置逻辑在 composable 内），
 // vue-tsc 不将字符串模板 ref 计为使用，这里显式标记避免 noUnusedLocals 误报。

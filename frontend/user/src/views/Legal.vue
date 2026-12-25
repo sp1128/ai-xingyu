@@ -8,7 +8,7 @@
         <Loader2 class="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
 
-      <div v-else class="theme-float rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-10">
+      <div v-else class="theme-float rounded-2xl bg-card p-5 md:p-10">
         <h1 class="mb-8 border-b pb-6 text-[28px] font-bold leading-tight tracking-tight md:text-[40px]">
           {{ title }}
         </h1>

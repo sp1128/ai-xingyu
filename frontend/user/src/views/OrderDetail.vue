@@ -16,7 +16,7 @@
 
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-6">
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 space-y-4">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6 space-y-4">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div class="space-y-2">
               <div class="h-3 w-20 rounded theme-skeleton"></div>
@@ -31,7 +31,7 @@
             </div>
           </div>
         </div>
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 space-y-4">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6 space-y-4">
           <div class="h-5 w-28 rounded theme-skeleton"></div>
           <div v-for="i in 2" :key="i" class="flex gap-4">
             <div class="w-16 h-16 rounded-xl theme-skeleton shrink-0"></div>
@@ -53,7 +53,7 @@
       />
 
       <div v-else class="space-y-6">
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div class="text-xs text-muted-foreground">{{ t('orders.orderNo') }}</div>
@@ -69,7 +69,7 @@
               <Badge :variant="statusVariant(order.status)" size="sm">
                 {{ statusLabel(order.status) }}
               </Badge>
-              <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
+              <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover">
                 <router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orderDetail.payNow') }}</router-link>
               </Button>
               <Button v-if="order.status === 'pending_payment'" variant="destructive" size="sm" @click="cancelOrder">
@@ -80,7 +80,7 @@
         </div>
 
         <div v-if="order.children && order.children.length > 0"
-          class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+          class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('orderDetail.childOrdersTitle') }}</h2>
           <div class="space-y-4">
             <div v-for="child in order.children" :key="child.id"
@@ -214,7 +214,7 @@
         </div>
 
         <div v-if="order.fulfillment"
-          class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+          class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-[17px] font-bold">{{ t('orderDetail.fulfillmentTitle') }}</h2>
             <div class="flex items-center gap-2">
@@ -264,7 +264,7 @@
           </div>
         </div>
 
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('orderDetail.itemsTitle') }}</h2>
           <div v-if="order.items && order.items.length > 0" class="space-y-4">
             <div v-for="(item, idx) in order.items" :key="idx"
@@ -327,7 +327,7 @@
           <div v-else class="text-sm text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
         </div>
 
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('orderDetail.amountTitle') }}</h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div class="rounded-2xl bg-secondary/60 p-4">
@@ -377,7 +377,7 @@
           </div>
         </div>
 
-        <div v-if="showRefundRecordsCard" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div v-if="showRefundRecordsCard" class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('orderDetail.refundRecordsTitle') }}</h2>
           <div v-if="refundRecords.length > 0" class="overflow-x-auto rounded-xl border">
             <Table>
@@ -403,7 +403,7 @@
           <div v-else class="text-sm text-muted-foreground">{{ t('orderDetail.refundRecordsEmpty') }}</div>
         </div>
 
-        <div v-if="showTimeCard" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div v-if="showTimeCard" class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('orderDetail.timeTitle') }}</h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div class="rounded-2xl bg-secondary/60 p-4">

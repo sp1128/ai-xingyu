@@ -14,7 +14,7 @@
 
       <!-- Loading Skeleton -->
       <div v-if="loading" class="space-y-6">
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 space-y-4">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6 space-y-4">
           <div class="flex items-center justify-between gap-4">
             <div class="space-y-2">
               <div class="h-5 w-40 rounded theme-skeleton"></div>
@@ -37,7 +37,7 @@
       </div>
 
       <div v-else-if="showGuestAuthForm"
-        class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        class="theme-float rounded-2xl bg-card p-5 md:p-6">
         <h2 class="mb-2 text-[17px] font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -51,7 +51,7 @@
         <Alert v-if="guestAuthError" variant="destructive" class="mt-4">
           <AlertDescription>{{ guestAuthError }}</AlertDescription>
         </Alert>
-        <Button class="mt-4 h-11 px-6 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85" @click="handleGuestAuthSubmit">
+        <Button class="mt-4 h-11 px-6 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover" @click="handleGuestAuthSubmit">
           {{ t('payment.guestAuthSubmit') }}
         </Button>
       </div>
@@ -65,7 +65,7 @@
       />
 
       <div v-else-if="showResultView" class="space-y-6">
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h2 class="text-xl font-bold text-foreground">{{ paymentResultTitle }}</h2>
@@ -75,10 +75,10 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" class="rounded-full font-semibold" :disabled="loading" @click="handleRefresh">
+              <Button variant="secondary" class="rounded-xl font-semibold" :disabled="loading" @click="handleRefresh">
                 {{ t('payment.refreshStatus') }}
               </Button>
-              <Button variant="secondary" class="rounded-full font-semibold" @click="handleChangePaymentMethod">
+              <Button variant="secondary" class="rounded-xl font-semibold" @click="handleChangePaymentMethod">
                 {{ t('payment.changeMethod') }}
               </Button>
             </div>
@@ -108,7 +108,7 @@
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                    <Button variant="secondary" size="sm" class="rounded-full font-semibold" @click="handleCopyWalletAddress">
+                    <Button variant="secondary" size="sm" class="rounded-xl font-semibold" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
@@ -118,7 +118,7 @@
 
               <div v-else class="rounded-2xl bg-secondary/60 p-6">
                 <div class="text-sm text-muted-foreground mb-3">{{ t('payment.openPayLink') }}</div>
-                <Button type="button" variant="default" class="h-11 px-5 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85" @click="handleOpenPayLink">
+                <Button type="button" variant="default" class="h-11 px-5 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover" @click="handleOpenPayLink">
                   <ExternalLink class="h-4 w-4" aria-hidden="true" />
                   {{ t('payment.openPayLink') }}
                 </Button>
@@ -129,7 +129,7 @@
                   {{ t('payment.telegramExternalHint') }}
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" class="rounded-full font-semibold" @click="handleCopyPayLink">
+                  <Button type="button" variant="outline" size="sm" class="rounded-xl font-semibold" @click="handleCopyPayLink">
                     <Copy class="h-4 w-4" aria-hidden="true" />
                     {{ t('payment.copyPayLink') }}
                   </Button>
@@ -173,7 +173,7 @@
       </div>
 
       <div v-else-if="orderExpired || orderCanceled" class="space-y-6">
-        <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h2 class="text-xl font-bold text-foreground">
@@ -182,7 +182,7 @@
               <p class="text-sm text-muted-foreground mt-1">{{ order.order_no }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <Button as-child variant="secondary" class="rounded-full font-semibold">
+              <Button as-child variant="secondary" class="rounded-xl font-semibold">
                 <router-link :to="backLink">
                   {{ t('payment.backToOrders') }}
                 </router-link>
@@ -208,7 +208,7 @@
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6">
         <div class="lg:col-span-2 space-y-5">
-          <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+          <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.orderInfo') }}</h2>
             <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
               <div>
@@ -288,7 +288,7 @@
           </div>
 
           <div v-if="orderItems.length"
-            class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+            class="theme-float rounded-2xl bg-card p-5 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.itemsTitle') }}</h2>
             <div class="space-y-3 text-sm text-muted-foreground">
               <div v-for="(item, idx) in orderItems" :key="idx"
@@ -310,7 +310,7 @@
             </div>
           </div>
 
-          <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+          <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.channelTitle') }}</h2>
             <div v-if="!configReady" class="text-sm text-muted-foreground">
               {{ t('common.loading') }}
@@ -352,7 +352,7 @@
                   }) }}
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <Button variant="secondary" size="sm" class="rounded-full font-semibold" @click="restoreCachedPayment">
+                  <Button variant="secondary" size="sm" class="rounded-xl font-semibold" @click="restoreCachedPayment">
                     {{ t('payment.useCached') }}
                   </Button>
                   <span class="text-xs opacity-80">
@@ -374,7 +374,7 @@
           </div>
 
           <div v-if="paymentResult"
-            class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+            class="theme-float rounded-2xl bg-card p-5 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.infoTitle') }}</h2>
             <div class="text-sm text-muted-foreground space-y-2">
               <div>{{ t('payment.methodLabel') }}：{{ resultChannelName }}</div>
@@ -407,14 +407,14 @@
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center gap-2 pt-1">
-                    <Button variant="secondary" size="sm" class="rounded-full font-semibold" @click="handleCopyWalletAddress">
+                    <Button variant="secondary" size="sm" class="rounded-xl font-semibold" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
                   </div>
                 </div>
                 <div v-if="paymentResult.pay_url" class="pt-2 flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" class="rounded-full font-semibold" @click="handleCopyPayLink">
+                  <Button type="button" variant="outline" size="sm" class="rounded-xl font-semibold" @click="handleCopyPayLink">
                     <Copy class="h-4 w-4" aria-hidden="true" />
                     {{ t('payment.copyPayLink') }}
                   </Button>
@@ -424,11 +424,11 @@
             </div>
 
             <div v-if="showPayLink" class="mt-6 flex flex-col md:flex-row md:items-center gap-3">
-              <Button type="button" variant="default" class="h-11 px-5 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85" @click="handleOpenPayLink">
+              <Button type="button" variant="default" class="h-11 px-5 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover" @click="handleOpenPayLink">
                 <ExternalLink class="h-4 w-4" aria-hidden="true" />
                 {{ t('payment.openPayLink') }}
               </Button>
-              <Button type="button" variant="outline" class="rounded-full font-semibold" @click="handleCopyPayLink">
+              <Button type="button" variant="outline" class="rounded-xl font-semibold" @click="handleCopyPayLink">
                 <Copy class="h-4 w-4" aria-hidden="true" />
                 {{ t('payment.copyPayLink') }}
               </Button>
@@ -439,7 +439,7 @@
           </div>
         </div>
 
-        <div class="theme-float h-fit rounded-[22px] bg-card p-5 md:rounded-[28px] md:p-6 lg:sticky lg:top-24">
+        <div class="theme-float h-fit rounded-2xl bg-card p-5 md:p-6 lg:sticky lg:top-24">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.actionTitle') }}</h2>
           <div v-if="showCountdown" class="text-xs text-muted-foreground mb-3">
             {{ t('payment.countdownLabel') }}：<span class="tabular-nums">{{ countdownText }}</span>
@@ -477,10 +477,10 @@
             {{ t('payment.selectChannelError') }}
           </div>
 
-          <Button class="h-12 w-full rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85" :disabled="!canSubmitPayment" @click="handlePayment">
+          <Button class="h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover" :disabled="!canSubmitPayment" @click="handlePayment">
             {{ submitting ? t('payment.submitting') : t('payment.submitButton') }}
           </Button>
-          <Button variant="secondary" class="mt-2 h-12 w-full rounded-full font-semibold" :disabled="loading" @click="handleRefresh">
+          <Button variant="secondary" class="mt-2 h-12 w-full rounded-xl font-semibold" :disabled="loading" @click="handleRefresh">
             {{ t('payment.refreshStatus') }}
           </Button>
         </div>

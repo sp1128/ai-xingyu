@@ -4,7 +4,7 @@
 
     <div class="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-0 lg:px-6 lg:py-6">
       <aside class="hidden w-60 shrink-0 lg:block">
-        <div class="theme-float sticky top-20 rounded-[28px] bg-card p-2">
+        <div class="theme-float sticky top-20 rounded-2xl bg-card p-2">
           <nav class="space-y-2">
             <div v-for="group in navGroups" :key="group.key">
               <p class="px-4 pb-1 pt-2 text-xs font-medium text-muted-foreground">

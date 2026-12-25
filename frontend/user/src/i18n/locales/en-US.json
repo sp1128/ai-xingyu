@@ -166,6 +166,19 @@
     "latest": {
       "title": "Latest Updates",
       "description": "Stay updated with our latest news and announcements"
+    },
+    "intro": {
+      "title": "ChatGPT and Claude plan top-ups",
+      "lede": "Handled by our support team after payment. Follow progress on your order page.",
+      "stepsLabel": "How it works",
+      "steps": {
+        "choose": "Pick a plan",
+        "chooseDesc": "Fill in the top-up details we ask for at checkout",
+        "pay": "Pay",
+        "payDesc": "Available payment methods are listed at checkout",
+        "track": "We process it by hand",
+        "trackDesc": "Progress and results appear on your order page"
+      }
     }
   },
   "products": {
@@ -249,7 +262,10 @@
     "addCartStockExceeded": "Insufficient stock for this SKU. You can purchase up to {count}",
     "addCartStockExceededWithCart": "Insufficient stock for this SKU. You can purchase up to {count} ({cartCount} already in cart)",
     "addCartLimitExceeded": "This product can be purchased up to {count} per order",
-    "addCartLimitExceededWithCart": "This product can be purchased up to {count} per order ({cartCount} already in cart)"
+    "addCartLimitExceededWithCart": "This product can be purchased up to {count} per order ({cartCount} already in cart)",
+    "subtotal": "Subtotal",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
   },
   "quickBuy": {
     "title": "Quick Buy",
@@ -309,7 +325,10 @@
     "guestOrders": "Guest Lookup",
     "logout": "Logout",
     "selectLanguage": "Select Language",
-    "more": "More"
+    "more": "More",
+    "toggleTheme": "Toggle light or dark theme",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "toast": {
     "addedToCart": "Added to cart"
@@ -318,7 +337,8 @@
     "home": "Home",
     "products": "Products",
     "cart": "Cart",
-    "me": "Me"
+    "me": "Me",
+    "orders": "Orders"
   },
   "personalCenter": {
     "title": "Personal Center",
@@ -1268,7 +1288,9 @@
       "submitFailed": "Submit failed, please try again",
       "manualFormInvalid": "Please complete required information before submitting",
       "selectPayment": "Please select a payment method"
-    }
+    },
+    "guestEmailLabel": "Email",
+    "guestPasswordLabel": "Order password"
   },
   "payment": {
     "title": "Payment",

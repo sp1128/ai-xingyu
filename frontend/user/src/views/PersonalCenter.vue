@@ -1,10 +1,10 @@
 <template>
   <div class="relative min-h-screen overflow-hidden bg-background text-foreground pt-24 pb-16">
     <div class="container relative z-10 mx-auto px-4">
-      <header class="theme-float relative mb-5 overflow-hidden rounded-[22px] bg-card md:rounded-[28px] lg:mb-6">
+      <header class="theme-float relative mb-5 overflow-hidden rounded-2xl bg-card lg:mb-6">
         <div class="relative flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-8">
           <div class="flex min-w-0 items-center gap-4">
-            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-foreground text-2xl font-bold text-background">
+            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
               {{ displayInitial }}
             </div>
             <div class="min-w-0">
@@ -33,7 +33,7 @@
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
         <aside class="lg:col-span-3">
-          <div class="theme-float rounded-[22px] bg-card p-2 lg:sticky lg:top-24">
+          <div class="theme-float rounded-2xl bg-card p-2 lg:sticky lg:top-24">
             <div class="hidden flex-col gap-0.5 lg:flex">
               <button
                 v-for="item in visibleSectionItems"
@@ -42,7 +42,7 @@
                 @click="switchSection(item.key)"
                 class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary"
                 :class="currentSection === item.key
-                  ? 'bg-foreground text-background'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
                 :aria-current="currentSection === item.key ? 'page' : undefined"
               >
@@ -60,7 +60,7 @@
                   @click="switchSection(item.key)"
                   class="h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors"
                   :class="currentSection === item.key
-                    ? 'bg-foreground text-background'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
                 >
                   <span class="flex items-center gap-1.5">
@@ -118,7 +118,7 @@
             </div>
 
             <!-- Member level card -->
-            <div v-if="userProfileStore.memberLevels.length > 0" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+            <div v-if="userProfileStore.memberLevels.length > 0" class="theme-float rounded-2xl bg-card p-5 md:p-6">
               <!-- Current level header -->
               <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3.5">
@@ -181,9 +181,9 @@
                         {{ userProfileStore.upgradeProgress.rechargeThreshold.toFixed(2) }}
                       </span>
                     </div>
-                    <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
+                    <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
                       <div
-                        class="absolute inset-y-0 left-0 rounded-full bg-foreground transition-all duration-700 ease-out"
+                        class="absolute inset-y-0 left-0 rounded-full bg-primary transition-all duration-700 ease-out"
                         :style="{ width: userProfileStore.upgradeProgress.rechargePercent + '%' }"
                       ></div>
                     </div>
@@ -197,9 +197,9 @@
                         {{ userProfileStore.upgradeProgress.spendThreshold.toFixed(2) }}
                       </span>
                     </div>
-                    <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
+                    <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
                       <div
-                        class="absolute inset-y-0 left-0 rounded-full bg-foreground transition-all duration-700 ease-out"
+                        class="absolute inset-y-0 left-0 rounded-full bg-primary transition-all duration-700 ease-out"
                         :style="{ width: userProfileStore.upgradeProgress.spendPercent + '%' }"
                       ></div>
                     </div>
@@ -209,7 +209,7 @@
             </div>
 
             <!-- 我的专属价：独立于会员等级，没有专属价时不渲染 -->
-            <div v-if="exclusivePriceItems.length > 0" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+            <div v-if="exclusivePriceItems.length > 0" class="theme-float rounded-2xl bg-card p-5 md:p-6">
               <div class="mb-1 flex items-center gap-2">
                 <BadgePercent class="h-5 w-5 text-muted-foreground" />
                 <h3 class="text-[17px] font-bold">{{ t('personalCenter.exclusivePrice.title') }}</h3>
@@ -236,7 +236,7 @@
                 </div>
               </div>
               <div v-if="hasMoreExclusivePrices" class="mt-3 text-center">
-                <Button variant="ghost" size="sm" class="rounded-full" @click="toggleExclusivePrices">
+                <Button variant="ghost" size="sm" class="rounded-xl" @click="toggleExclusivePrices">
                   {{ exclusivePriceExpanded
                     ? t('personalCenter.exclusivePrice.collapse')
                     : t('personalCenter.exclusivePrice.showAll', { n: exclusivePriceItems.length }) }}
@@ -244,7 +244,7 @@
               </div>
             </div>
 
-            <div class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+            <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
               <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-[17px] font-bold">{{ t('personalCenter.overview.recentOrdersTitle') }}</h3>
                 <router-link to="/me/orders" class="theme-pill-link">{{ t('personalCenter.overview.viewAllOrders') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
@@ -296,7 +296,7 @@
           <OrdersPanel v-else-if="currentSection === 'orders'" />
           <WalletPanel v-else-if="currentSection === 'wallet'" />
           <AffiliatePanel v-else-if="currentSection === 'affiliate'" />
-          <div v-else-if="currentSection === 'reseller' && canAccessResellerConsole" class="theme-float rounded-[22px] bg-card p-5 md:p-6">
+          <div v-else-if="currentSection === 'reseller' && canAccessResellerConsole" class="theme-float rounded-2xl bg-card p-5 md:p-6">
             <h2 class="text-xl font-bold text-foreground">{{ t('resellerConsole.title') }}</h2>
             <p class="mt-2 text-sm text-muted-foreground">{{ t('resellerConsole.dashboard.description') }}</p>
             <Button as-child class="mt-5">
@@ -345,19 +345,12 @@ const {
 </script>
 
 <style scoped>
-/* shortcut: 面板与 vault 共用，这里在外壳作用域内把主题色改指向墨色，面板里的按钮、选项卡、图标底随之变墨色；
-   弹到 body 的弹窗不在作用域内，仍是主题蓝。 */
-/* 面板主色改墨色的变量覆盖在 style.css（.pc-panels 与弹窗共用一份） */
-/* shortcut: 各面板与 vault 模板共用，这里从外壳把它们的卡片改成浮起样式而不动面板文件；
+/* shortcut: 各面板与 vault 模板共用，这里从外壳把它们的卡片统一成默认模板的描边样式而不动面板文件；
    面板若改了卡片类名这里会失效，届时应给面板加样式开关。 */
 .pc-panels :deep(.rounded-2xl.border.bg-card),
 .pc-panels :deep(.rounded-xl.border.bg-card.shadow) {
   border-width: 0;
-  border-radius: 22px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.14);
-}
-:global(.dark) .pc-panels :deep(.rounded-2xl.border.bg-card),
-:global(.dark) .pc-panels :deep(.rounded-xl.border.bg-card.shadow) {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px var(--ui-border);
 }
 </style>
