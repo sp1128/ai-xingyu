@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "星屿AI",
     "loading": "載入中...",
     "error": "錯誤",
     "success": "成功",
@@ -77,7 +77,7 @@
     }
   },
   "atelier": {
-    "trustAuto": "7×24h 自動化秒級交付",
+    "trustAuto": "人工處理 · 通常24小時內到帳",
     "autoShort": "自動交付",
     "manualShort": "人工交付",
     "buyShort": "選購",
@@ -99,8 +99,8 @@
     "stepDetail": "商品詳情與說明",
     "changelogTag": "UPDATES",
     "assurance": {
-      "autoDesc": "支付完成後系統自動交付",
-      "manualDesc": "專人核驗快速交付"
+      "autoDesc": "交付方式以商品頁標註為準",
+      "manualDesc": "付款後客服人工處理，通常24小時內到帳"
     }
   },
   "breadcrumb": {
@@ -124,7 +124,7 @@
     "label": "購買流程進度"
   },
   "footer": {
-    "description": "專業的線上工作室，為您提供優質的產品和服務。",
+    "description": "ChatGPT、Claude 會員人工代充，付款後客服處理，通常24小時內到帳。",
     "quickLinks": "快速連結",
     "contact": "聯絡我們",
     "rights": "保留所有權利",
@@ -142,10 +142,10 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next · D&N",
-      "subtitle": "專業的產品與服務提供商",
+      "title": "星屿AI",
+      "subtitle": "ChatGPT、Claude 會員人工代充",
       "cta": "瀏覽商品",
-      "badge": "新一代數位商店"
+      "badge": "人工處理 · 通常24小時內到帳"
     },
     "stats": {
       "activeUsers": "活躍用戶",
@@ -169,15 +169,15 @@
     },
     "intro": {
       "title": "ChatGPT、Claude 會員代充",
-      "lede": "人工代充，付款後由客服處理，進度在訂單頁查看。",
+      "lede": "人工代充：付款後由客服人工處理，通常24小時內到帳，進度在訂單頁查看。",
       "stepsLabel": "購買流程",
       "steps": {
         "choose": "選擇方案",
-        "chooseDesc": "下單時依提示填寫儲值所需資訊",
+        "chooseDesc": "下單備註填寫帳號信箱，切勿填寫密碼",
         "pay": "完成付款",
         "payDesc": "可用的付款方式會在結算頁列出",
-        "track": "客服人工處理",
-        "trackDesc": "處理進度和結果會更新到訂單頁"
+        "track": "人工代充到帳",
+        "trackDesc": "通常24小時內完成，結果更新到訂單頁"
       }
     }
   },
@@ -308,8 +308,8 @@
   },
   "about": {
     "title": "關於我們",
-    "subtitle": "了解Dujiao-Next",
-    "introduction": "Dujiao-Next（D&N）是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
+    "subtitle": "了解星屿AI",
+    "introduction": "星屿AI提供 ChatGPT、Claude 會員人工代充服務：付款後由客服人工處理，通常24小時內到帳，處理進度和結果可在訂單頁查看。下單時請在備註填寫帳號信箱，切勿填寫帳號密碼。",
     "ourServices": "我們的服務",
     "service1": "優質商品推薦與銷售",
     "service2": "專業的售前諮詢服務",

@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "星屿AI",
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
@@ -77,7 +77,7 @@
     }
   },
   "atelier": {
-    "trustAuto": "24/7 automated instant delivery",
+    "trustAuto": "Manual processing · usually within 24 hours",
     "autoShort": "Auto Delivery",
     "manualShort": "Manual Delivery",
     "buyShort": "Buy",
@@ -99,8 +99,8 @@
     "stepDetail": "Specifications & Details",
     "changelogTag": "UPDATES",
     "assurance": {
-      "autoDesc": "Automatically delivered upon payment",
-      "manualDesc": "Verified & delivered promptly"
+      "autoDesc": "Delivery method as stated on the product page",
+      "manualDesc": "Processed by hand after payment, usually within 24 hours"
     }
   },
   "breadcrumb": {
@@ -124,7 +124,7 @@
     "label": "Checkout progress"
   },
   "footer": {
-    "description": "Professional online studio providing quality products and services.",
+    "description": "ChatGPT and Claude plan top-ups, processed by hand after payment, usually within 24 hours.",
     "quickLinks": "Quick Links",
     "contact": "Contact Us",
     "rights": "All rights reserved",
@@ -142,10 +142,10 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next",
-      "subtitle": "Professional Products and Services Provider",
+      "title": "星屿AI",
+      "subtitle": "ChatGPT and Claude plan top-ups, handled by hand",
       "cta": "Browse Products",
-      "badge": "Next Gen Digital Store"
+      "badge": "Manual processing · usually within 24 hours"
     },
     "stats": {
       "activeUsers": "Active Users",
@@ -169,15 +169,15 @@
     },
     "intro": {
       "title": "ChatGPT and Claude plan top-ups",
-      "lede": "Handled by our support team after payment. Follow progress on your order page.",
+      "lede": "Manual top-up: after payment our support team processes your order by hand, usually within 24 hours. Follow progress on your order page.",
       "stepsLabel": "How it works",
       "steps": {
         "choose": "Pick a plan",
-        "chooseDesc": "Fill in the top-up details we ask for at checkout",
+        "chooseDesc": "Leave your account email in the order notes — never your password",
         "pay": "Pay",
         "payDesc": "Available payment methods are listed at checkout",
-        "track": "We process it by hand",
-        "trackDesc": "Progress and results appear on your order page"
+        "track": "Manual top-up delivered",
+        "trackDesc": "Usually completed within 24 hours; results appear on your order page"
       }
     }
   },
@@ -308,8 +308,8 @@
   },
   "about": {
     "title": "About Us",
-    "subtitle": "Learn about Dujiao-Next",
-    "introduction": "Dujiao-Next is a professional online studio dedicated to providing high-quality products and services to our customers. Innovation, professionalism, and efficiency are our core values, and we constantly pursue excellence to create value for our customers.",
+    "subtitle": "About 星屿AI",
+    "introduction": "星屿AI provides manual ChatGPT and Claude plan top-ups: after payment our support team processes your order by hand, usually within 24 hours, and progress and results are shown on your order page. Please leave your account email in the order notes — never your password.",
     "ourServices": "Our Services",
     "service1": "Premium Product Recommendations & Sales",
     "service2": "Professional Pre-sales Consulting",

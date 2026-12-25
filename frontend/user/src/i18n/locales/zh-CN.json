@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "星屿AI",
     "loading": "加载中...",
     "error": "错误",
     "success": "成功",
@@ -77,7 +77,7 @@
     }
   },
   "atelier": {
-    "trustAuto": "7×24h 自动化秒级交付",
+    "trustAuto": "人工处理 · 通常24小时内到账",
     "autoShort": "自动交付",
     "manualShort": "人工交付",
     "buyShort": "选购",
@@ -99,8 +99,8 @@
     "stepDetail": "商品详情与说明",
     "changelogTag": "UPDATES",
     "assurance": {
-      "autoDesc": "支付完成后系统自动交付",
-      "manualDesc": "专人核验快速交付"
+      "autoDesc": "交付方式以商品页标注为准",
+      "manualDesc": "付款后客服人工处理，通常24小时内到账"
     }
   },
   "breadcrumb": {
@@ -124,7 +124,7 @@
     "label": "购买流程进度"
   },
   "footer": {
-    "description": "专业的在线工作室，为您提供优质的产品和服务。",
+    "description": "ChatGPT、Claude 会员人工代充，付款后客服处理，通常24小时内到账。",
     "quickLinks": "快速链接",
     "contact": "联系我们",
     "rights": "保留所有权利",
@@ -142,10 +142,10 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next · D&N",
-      "subtitle": "专业的产品与服务提供商",
+      "title": "星屿AI",
+      "subtitle": "ChatGPT、Claude 会员人工代充",
       "cta": "浏览商品",
-      "badge": "新一代数字商店"
+      "badge": "人工处理 · 通常24小时内到账"
     },
     "stats": {
       "activeUsers": "活跃用户",
@@ -169,15 +169,15 @@
     },
     "intro": {
       "title": "ChatGPT、Claude 会员代充",
-      "lede": "人工代充，付款后由客服处理，进度在订单页查看。",
+      "lede": "人工代充：付款后由客服人工处理，通常24小时内到账，进度在订单页查看。",
       "stepsLabel": "购买流程",
       "steps": {
         "choose": "选择套餐",
-        "chooseDesc": "下单时按提示填写充值所需信息",
+        "chooseDesc": "下单备注填写账号邮箱，切勿填写密码",
         "pay": "完成付款",
         "payDesc": "可用的支付方式会在结算页列出",
-        "track": "客服人工处理",
-        "trackDesc": "处理进度和结果会更新到订单页"
+        "track": "人工代充到账",
+        "trackDesc": "通常24小时内完成，结果更新到订单页"
       }
     }
   },
@@ -253,8 +253,8 @@
   },
   "about": {
     "title": "关于我们",
-    "subtitle": "了解Dujiao-Next",
-    "introduction": "Dujiao-Next（D&N）是一家专业的在线工作室，致力于为客户提供优质的产品和服务。我们以创新、专业、高效为核心价值观，不断追求卓越，为客户创造价值。",
+    "subtitle": "了解星屿AI",
+    "introduction": "星屿AI提供 ChatGPT、Claude 会员人工代充服务：付款后由客服人工处理，通常24小时内到账，处理进度和结果可在订单页查看。下单时请在备注填写账号邮箱，切勿填写账号密码。",
     "ourServices": "我们的服务",
     "service1": "优质商品推荐与销售",
     "service2": "专业的售前咨询服务",
