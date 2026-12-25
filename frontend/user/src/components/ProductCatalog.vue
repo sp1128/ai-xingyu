@@ -1,14 +1,14 @@
 <template>
   <div ref="rootRef">
     <div class="container mx-auto px-4">
-      <!-- 工具栏：大屏分类和搜索同一行并吸顶；小屏搜索随页面滚走，只有分类吸顶 -->
-      <div class="catalog-toolbar contents lg:sticky lg:top-16 lg:z-20 lg:flex lg:items-center lg:gap-8 lg:bg-background lg:py-3">
-        <div class="relative lg:order-2 lg:ml-auto lg:w-72 lg:shrink-0">
+      <!-- 工具栏：大屏分类胶囊在左、轻量搜索在右并吸顶；小屏分类吸顶 -->
+      <div class="catalog-toolbar contents lg:sticky lg:top-16 lg:z-20 lg:flex lg:items-center lg:gap-6 lg:bg-background/92 lg:py-3 lg:backdrop-blur-md">
+        <div class="relative lg:order-2 lg:ml-auto lg:w-64 lg:shrink-0">
           <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             v-model="searchQuery"
             type="search"
-            class="catalog-search theme-float h-11 w-full rounded-xl bg-card pl-10 pr-11 text-base text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-primary lg:h-10 lg:text-sm"
+            class="catalog-search theme-float h-10 w-full rounded-lg bg-card pl-9 pr-10 text-base text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-primary lg:h-9 lg:text-sm"
             :placeholder="t('products.searchPlaceholder')"
             :aria-label="t('products.searchPlaceholder')"
             @keydown.enter="onSearch"
@@ -16,7 +16,7 @@
           <button
             v-if="searchQuery"
             type="button"
-            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            class="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
             :aria-label="t('products.clearFilters')"
             @click="clearSearch"
           >
@@ -25,10 +25,10 @@
         </div>
 
         <nav
-          class="sticky top-16 z-20 -mx-4 mt-1 bg-background px-4 pb-3 pt-2 lg:static lg:mt-0 lg:mx-0 lg:min-w-0 lg:flex-1 lg:p-0"
+          class="sticky top-16 z-20 -mx-4 mt-1 bg-background/92 px-4 pb-2.5 pt-2 backdrop-blur-md lg:static lg:mt-0 lg:mx-0 lg:min-w-0 lg:flex-1 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
           :aria-label="t('products.categoryLabel')"
         >
-          <div ref="tabsRef" class="catalog-tabs flex gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible">
+          <div ref="tabsRef" class="catalog-tabs flex gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible">
             <button type="button" :class="tabClass(selectedCategory === null)" :aria-pressed="selectedCategory === null" @click="selectCategory(null)">
               {{ t('products.allCategories') }}
             </button>
@@ -40,7 +40,7 @@
               :aria-pressed="activeGroup?.id === group.id"
               @click="selectCategory(group.id)"
             >
-              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-cover" />
+              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-4 w-4 shrink-0 rounded object-cover" />
               {{ getLocalizedText(group.name) }}
             </button>
           </div>
@@ -50,8 +50,8 @@
               v-for="child in activeGroup.children"
               :key="child.id"
               type="button"
-              class="h-8 shrink-0 whitespace-nowrap text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-              :class="selectedCategory === child.id ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground'"
+              class="h-7 shrink-0 whitespace-nowrap text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :class="selectedCategory === child.id ? 'font-semibold text-primary underline underline-offset-4' : 'text-muted-foreground hover:text-foreground'"
               :aria-pressed="selectedCategory === child.id"
               @click="selectCategory(child.id)"
             >
@@ -64,18 +64,24 @@
       <div class="min-w-0 pt-2 lg:pt-4">
         <div v-if="loading" :class="isList ? 'theme-float rounded-2xl bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
           <template v-if="isList">
-            <div v-for="i in 8" :key="i" class="flex items-center gap-3 px-2 py-2 md:px-3">
+            <div v-for="i in 6" :key="i" class="flex items-center gap-3 px-2 py-2 md:px-3">
               <div class="h-12 w-12 shrink-0 rounded-xl theme-skeleton"></div>
               <div class="h-4 w-1/3 rounded theme-skeleton"></div>
               <div class="ml-auto h-5 w-20 rounded theme-skeleton"></div>
             </div>
           </template>
-          <div v-for="i in 8" v-else :key="i" class="theme-float rounded-2xl bg-card p-4 sm:p-5">
-            <div class="h-5 w-3/4 theme-skeleton"></div>
-            <div class="mt-3 h-5 w-20 theme-skeleton"></div>
-            <div class="mt-6 hidden items-end justify-between sm:flex">
+          <div v-for="i in 4" v-else :key="i" class="theme-float rounded-2xl bg-card p-5 sm:p-6">
+            <div class="flex items-center gap-3">
+              <div class="h-12 w-12 shrink-0 rounded-xl theme-skeleton"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-5 w-2/3 theme-skeleton"></div>
+                <div class="h-3.5 w-1/3 theme-skeleton"></div>
+              </div>
+            </div>
+            <div class="mt-4 h-4 w-full theme-skeleton"></div>
+            <div class="mt-5 flex items-end justify-between border-t pt-4">
               <div class="h-7 w-24 theme-skeleton"></div>
-              <div class="h-9 w-16 theme-skeleton"></div>
+              <div class="h-9 w-24 rounded-lg theme-skeleton"></div>
             </div>
           </div>
         </div>
@@ -85,8 +91,8 @@
           <template v-if="isList">
             <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="theme-float mb-5 rounded-2xl bg-card p-2 last:mb-0 md:p-3">
               <div class="flex items-center gap-3 px-2 pb-2 pt-1.5 md:px-3 md:pt-2">
-                <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-8 w-8 shrink-0 rounded-[10px] object-cover" />
-                <h2 class="min-w-0 truncate text-[17px] font-bold tracking-tight md:text-[19px]">{{ group.categoryName }}</h2>
+                <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-7 w-7 shrink-0 rounded-lg object-cover" />
+                <h2 class="min-w-0 truncate text-base font-bold tracking-tight md:text-lg">{{ group.categoryName }}</h2>
                 <span class="shrink-0 rounded-full bg-secondary px-2 text-xs font-semibold leading-[22px] tabular-nums text-muted-foreground">{{ group.products.length }}</span>
                 <button
                   v-if="group.categoryId && selectedCategory !== group.categoryId"
@@ -119,31 +125,31 @@
           </template>
 
           <template v-else>
-          <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="mb-9 last:mb-0">
-            <div class="mb-3 flex items-center gap-3 sm:mb-4">
-              <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-9 w-9 shrink-0 rounded-[11px] object-cover" />
-              <h2 class="min-w-0 truncate text-[19px] font-bold tracking-tight md:text-[22px]">{{ group.categoryName }}</h2>
-              <!-- 分页下一页里未必装得下整个分类，可点进去看全部 -->
-              <button
-                v-if="group.categoryId && selectedCategory !== group.categoryId"
-                type="button"
-                class="theme-pill-link ml-auto"
-                @click="selectCategory(group.categoryId)"
-              >
-                {{ t('home.featured.viewAll') }}
-                <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-            <div :class="gridClass">
-              <ProductCard
-                v-for="product in group.products"
-                :key="product.id"
-                :product="product"
-                @click="goToProduct"
-                @quick-buy="openQuickBuy"
-              />
-            </div>
-          </section>
+            <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="mb-9 last:mb-0">
+              <div v-if="groups.length > 1 || selectedCategory !== null" class="mb-3.5 flex items-center gap-2.5">
+                <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-7 w-7 shrink-0 rounded-lg object-cover" />
+                <h2 class="min-w-0 truncate text-lg font-bold tracking-tight md:text-xl">{{ group.categoryName }}</h2>
+                <span class="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">{{ group.products.length }}</span>
+                <button
+                  v-if="group.categoryId && selectedCategory !== group.categoryId"
+                  type="button"
+                  class="theme-pill-link ml-auto"
+                  @click="selectCategory(group.categoryId)"
+                >
+                  {{ t('home.featured.viewAll') }}
+                  <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <div :class="gridClass">
+                <ProductCard
+                  v-for="product in group.products"
+                  :key="product.id"
+                  :product="product"
+                  @click="goToProduct"
+                  @quick-buy="openQuickBuy"
+                />
+              </div>
+            </section>
           </template>
 
           <PaginationNav
@@ -174,6 +180,7 @@
     <ProductQuickBuy
       v-if="quickBuyProduct"
       :product="quickBuyProduct"
+      :initial-sku-id="quickBuyInitialSkuId"
       :visible="quickBuyVisible"
       @update:visible="quickBuyVisible = $event"
     />
@@ -233,16 +240,19 @@ const {
 } = useProductList({
   pageSize: 24,
   homeRouteName: props.homeRouteName,
-  // 首页商品区上面还有横幅，翻页后回到商品区顶部（留出固定导航栏的高度），而不是整页顶部
   getScrollTop: () => Math.max(0, (rootRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 96),
 })
 
 const groups = useProductListGroups(products, categoryMap)
 
 const isList = computed(() => props.layout === 'list')
-const gridClass = 'grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4'
+// 精选核心款（<=12 款）采用两列旗舰套餐大卡，充分展示规格价格对比；商品很多时自动扩展为三列
+const gridClass = computed(() =>
+  products.value.length > 12
+    ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+    : 'grid gap-4 md:grid-cols-2 lg:gap-5'
+)
 
-// 选中的是子分类时，高亮它所属的一级分类
 const activeGroup = computed(() => {
   const id = selectedCategory.value
   if (!id) return undefined
@@ -250,8 +260,10 @@ const activeGroup = computed(() => {
 })
 
 const tabClass = (active: boolean) => [
-  'inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[15px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
-  active ? 'bg-primary font-semibold text-primary-foreground' : 'bg-secondary text-ink-secondary hover:bg-muted hover:text-foreground',
+  'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+  active
+    ? 'bg-primary font-semibold text-primary-foreground'
+    : 'border bg-card font-medium text-ink-secondary hover:border-hairline-strong hover:text-foreground',
 ]
 
 const selectedName = computed(() => {
@@ -260,7 +272,6 @@ const selectedName = computed(() => {
 })
 watch(selectedName, (name) => emit('categoryName', name))
 
-// 分类多到需要横向滑动时，把选中的那个带进可视区
 const tabsRef = ref<HTMLElement | null>(null)
 watch(activeGroup, async () => {
   await nextTick()
@@ -270,9 +281,11 @@ watch(activeGroup, async () => {
 })
 
 const quickBuyProduct = ref<any>(null)
+const quickBuyInitialSkuId = ref<number>(0)
 const quickBuyVisible = ref(false)
-const openQuickBuy = (product: any) => {
+const openQuickBuy = (product: any, skuId?: number) => {
   quickBuyProduct.value = product
+  quickBuyInitialSkuId.value = skuId ? Number(skuId) : 0
   quickBuyVisible.value = true
 }
 

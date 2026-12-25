@@ -82,56 +82,56 @@
   line-height: 1.5;
   font-weight: 400;
 
-  --ui-bg-page: #f3f7f8;
+  --ui-bg-page: #fafafa;
   --ui-bg-elevated: #ffffff;
-  --ui-bg-soft: #eaf1f2;
-  --ui-bg-muted: #e0e9eb;
-  --ui-bg-overlay: rgba(255, 255, 255, 0.8);
-  --ui-bg-overlay-strong: rgba(255, 255, 255, 0.92);
-  --ui-text-primary: #10262d;
-  --ui-text-secondary: #374e56;
-  --ui-text-muted: #566c74;
+  --ui-bg-soft: #f4f4f5;
+  --ui-bg-muted: #e4e4e7;
+  --ui-bg-overlay: rgba(255, 255, 255, 0.88);
+  --ui-bg-overlay-strong: rgba(255, 255, 255, 0.96);
+  --ui-text-primary: #111111;
+  --ui-text-secondary: #404040;
+  --ui-text-muted: #737373;
   --ui-text-on-accent: #ffffff;
-  --ui-border: rgba(16, 38, 45, 0.13);
-  --ui-border-strong: rgba(16, 38, 45, 0.24);
-  --ui-accent: #0b6873;
-  --ui-accent-hover: #08525b;
-  --ui-accent-soft: rgba(11, 104, 115, 0.1);
-  --ui-success: #2f8f6f;
-  --ui-success-soft: rgba(47, 143, 111, 0.14);
-  --ui-warning: #b06b00;
-  --ui-warning-soft: rgba(176, 107, 0, 0.15);
-  --ui-danger: #c9342f;
-  --ui-danger-soft: rgba(201, 52, 47, 0.15);
-  --ui-info: #0a84ff;
-  --ui-info-soft: rgba(10, 132, 255, 0.14);
-  --ui-focus-ring: rgba(11, 104, 115, 0.24);
+  --ui-border: rgba(17, 17, 17, 0.09);
+  --ui-border-strong: rgba(17, 17, 17, 0.22);
+  --ui-accent: #111111;
+  --ui-accent-hover: #262626;
+  --ui-accent-soft: rgba(17, 17, 17, 0.06);
+  --ui-success: #059669;
+  --ui-success-soft: rgba(5, 150, 105, 0.1);
+  --ui-warning: #b45309;
+  --ui-warning-soft: rgba(180, 83, 9, 0.11);
+  --ui-danger: #dc2626;
+  --ui-danger-soft: rgba(220, 38, 38, 0.1);
+  --ui-info: #2563eb;
+  --ui-info-soft: rgba(37, 99, 235, 0.1);
+  --ui-focus-ring: rgba(17, 17, 17, 0.2);
   --ui-radius-sm: 0.5rem;
-  --ui-radius-md: 0.75rem;
-  --ui-radius-lg: 1rem;
-  --ui-radius-xl: 1.5rem;
-  --ui-shadow-1: 0 10px 24px -18px rgba(0, 0, 0, 0.26);
-  --ui-shadow-2: 0 18px 38px -24px rgba(0, 0, 0, 0.3);
-  --ui-shadow-3: 0 30px 64px -34px rgba(0, 0, 0, 0.36);
-  --ui-shadow-soft: 0 12px 30px -24px rgba(0, 0, 0, 0.28);
-  --ui-shadow-card: 0 24px 52px -32px rgba(0, 0, 0, 0.35);
+  --ui-radius-md: 0.6875rem;
+  --ui-radius-lg: 0.875rem;
+  --ui-radius-xl: 1.25rem;
+  --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --ui-shadow-2: 0 8px 24px -16px rgba(0, 0, 0, 0.1);
+  --ui-shadow-3: 0 24px 48px -20px rgba(0, 0, 0, 0.18);
+  --ui-shadow-soft: 0 6px 20px -14px rgba(0, 0, 0, 0.09);
+  --ui-shadow-card: 0 16px 36px -22px rgba(0, 0, 0, 0.14);
   --ui-leading-display: 1.1;
   --ui-leading-title: 1.2;
   --ui-leading-body: 1.62;
 
-  /* 首屏横幅：夜海底色与星光点缀，亮暗模式共用 */
-  --ui-sea: #0a3740;
-  --ui-star: #f7c04a;
+  /* 品牌徽标底色与星芒色 */
+  --ui-sea: #111111;
+  --ui-star: #ffffff;
 
   /* Warm accent colors */
-  --ui-accent-warm: #d97706;
-  --ui-accent-warm-hover: #b45309;
-  --ui-accent-warm-soft: rgba(217, 119, 6, 0.14);
+  --ui-accent-warm: #b45309;
+  --ui-accent-warm-hover: #92400e;
+  --ui-accent-warm-soft: rgba(180, 83, 9, 0.11);
 
   /* Price tokens */
-  --ui-price-primary: #1d1d1f;
+  --ui-price-primary: #111111;
   --ui-price-promotion: #dc2626;
-  --ui-price-original: #6e6e73;
+  --ui-price-original: #737373;
 
   /* Animation durations */
   --ui-duration-fast: 150ms;
@@ -167,45 +167,48 @@
 }
 
 .dark {
-  --ui-bg-page: #0a1519;
-  --ui-bg-elevated: #122127;
-  --ui-bg-soft: #1b2d34;
-  --ui-bg-muted: #182830;
-  --ui-bg-overlay: rgba(18, 33, 39, 0.8);
-  --ui-bg-overlay-strong: rgba(18, 33, 39, 0.92);
-  --ui-text-primary: #e9f1f3;
-  --ui-text-secondary: #c3d1d5;
-  --ui-text-muted: #8fa4ab;
-  --ui-text-on-accent: #05262a;
-  --ui-border: rgba(214, 236, 242, 0.13);
-  --ui-border-strong: rgba(214, 236, 242, 0.24);
-  --ui-accent: #62c9d0;
-  --ui-accent-hover: #86d9de;
-  --ui-accent-soft: rgba(98, 201, 208, 0.16);
-  --ui-success: #30d158;
-  --ui-success-soft: rgba(48, 209, 88, 0.22);
-  --ui-warning: #ffd60a;
-  --ui-warning-soft: rgba(255, 214, 10, 0.24);
-  --ui-danger: #ff453a;
-  --ui-danger-soft: rgba(255, 69, 58, 0.24);
-  --ui-info: #64d2ff;
-  --ui-info-soft: rgba(100, 210, 255, 0.24);
-  --ui-focus-ring: rgba(98, 201, 208, 0.32);
-  --ui-shadow-1: 0 14px 30px -22px rgba(0, 0, 0, 0.72);
-  --ui-shadow-2: 0 24px 48px -28px rgba(0, 0, 0, 0.78);
-  --ui-shadow-3: 0 36px 76px -34px rgba(0, 0, 0, 0.84);
-  --ui-shadow-soft: 0 22px 46px -30px rgba(0, 0, 0, 0.78);
-  --ui-shadow-card: 0 30px 70px -34px rgba(0, 0, 0, 0.88);
+  --ui-bg-page: #0a0a0a;
+  --ui-bg-elevated: #121212;
+  --ui-bg-soft: #1c1c1e;
+  --ui-bg-muted: #27272a;
+  --ui-bg-overlay: rgba(18, 18, 18, 0.88);
+  --ui-bg-overlay-strong: rgba(18, 18, 18, 0.96);
+  --ui-text-primary: #f5f5f5;
+  --ui-text-secondary: #c4c4c8;
+  --ui-text-muted: #8a8a93;
+  --ui-text-on-accent: #0a0a0a;
+  --ui-border: rgba(255, 255, 255, 0.09);
+  --ui-border-strong: rgba(255, 255, 255, 0.22);
+  --ui-accent: #f5f5f5;
+  --ui-accent-hover: #dcdce0;
+  --ui-accent-soft: rgba(255, 255, 255, 0.09);
+  --ui-success: #34d399;
+  --ui-success-soft: rgba(52, 211, 153, 0.14);
+  --ui-warning: #fbbf24;
+  --ui-warning-soft: rgba(251, 191, 36, 0.15);
+  --ui-danger: #f87171;
+  --ui-danger-soft: rgba(248, 113, 113, 0.15);
+  --ui-info: #60a5fa;
+  --ui-info-soft: rgba(96, 165, 250, 0.15);
+  --ui-focus-ring: rgba(255, 255, 255, 0.24);
+  --ui-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --ui-shadow-2: 0 16px 36px -22px rgba(0, 0, 0, 0.72);
+  --ui-shadow-3: 0 32px 68px -28px rgba(0, 0, 0, 0.84);
+  --ui-shadow-soft: 0 18px 40px -26px rgba(0, 0, 0, 0.75);
+  --ui-shadow-card: 0 26px 60px -30px rgba(0, 0, 0, 0.86);
+
+  --ui-sea: #f5f5f5;
+  --ui-star: #0a0a0a;
 
   /* Warm accent colors (dark) */
   --ui-accent-warm: #fbbf24;
   --ui-accent-warm-hover: #f59e0b;
-  --ui-accent-warm-soft: rgba(251, 191, 36, 0.22);
+  --ui-accent-warm-soft: rgba(251, 191, 36, 0.18);
 
   /* Price tokens (dark) */
-  --ui-price-primary: #f5f5f7;
+  --ui-price-primary: #f5f5f5;
   --ui-price-promotion: #f87171;
-  --ui-price-original: #8e8e93;
+  --ui-price-original: #8a8a93;
 }
 
 html {

@@ -1813,5 +1813,89 @@
     "authInvalid": "Credentials mismatch, please try again",
     "authSubmit": "Save and search",
     "authClear": "Clear saved info"
+  },
+  "storefront": {
+    "nav": {
+      "orderLookup": "Order Status",
+      "support": "Support",
+      "supportTitle": "Contact Support",
+      "supportSubtitle": "Reach us via official channels for order updates, account changes, or assistance",
+      "shopTab": "Plans",
+      "orderTab": "Orders",
+      "supportTab": "Support",
+      "floatingCart": "Cart ({count})"
+    },
+    "trust": {
+      "liveBadge": "Manual fulfillment · Typically delivered within 24h",
+      "item1Title": "No Password Needed",
+      "item1Desc": "Account email only — your password and chats stay private",
+      "item2Title": "Instant Guest Checkout",
+      "item2Desc": "Pick a plan, enter your email, and pay right away",
+      "item3Title": "Real-Time Order Tracking",
+      "item3Desc": "Track fulfillment progress and receipts on your order page"
+    },
+    "card": {
+      "skuPreviewLabel": "Available plans (click to select)",
+      "priceFrom": "from",
+      "selectPlan": "Select Plan",
+      "moreSkus": "+{count} more"
+    },
+    "directBuy": {
+      "manualSectionTitle": "Fulfillment Details",
+      "safetyGuard": "Security notice: Enter your account identifier (e.g. login email) only — never enter your password",
+      "autoDeliveryHint": "Instant auto-delivery: No account input required — credentials appear on your order page right after payment.",
+      "proceedToPay": "Proceed to Payment",
+      "proceedToPayWithAmount": "Proceed to Pay · {amount}",
+      "addToCartHint": "Add to cart (multi-item)",
+      "guestFriendlyHint": "No registration required · Choose payment method next",
+      "assuranceTitle": "Service Guarantee & Notes"
+    },
+    "checkout": {
+      "prefilledSummaryTitle": "Verify Fulfillment Details",
+      "prefilledSummaryHint": "Please double-check your account spelling before payment",
+      "editManualInfo": "Edit",
+      "doneEditingManualInfo": "Done",
+      "syncGuestEmail": "Use fulfillment email above for order lookup",
+      "guestCredentialTitle": "Order Lookup & Notification Credentials",
+      "guestAutoSaveHint": "Credentials are saved automatically in this browser for one-click tracking via Order Status.",
+      "toggleCouponOpen": "Have a promo code? Enter here",
+      "toggleCouponClose": "Hide promo code",
+      "couponAppliedBadge": "Promo code: {code}"
+    },
+    "payment": {
+      "guestSavedBanner": "Lookup credentials saved in this browser (Order #{orderNo})",
+      "copyOrderBackup": "Copy Order No.",
+      "orderNoCopied": "Order number copied: {orderNo}"
+    },
+    "timeline": {
+      "step1": "Order Placed",
+      "step2": "Payment Confirmed",
+      "step3Manual": "Manual Processing",
+      "step3Auto": "Auto Fulfillment",
+      "step4": "Delivered",
+      "timePending": "Pending",
+      "timeProcessing": "In progress…",
+      "timeEta24h": "Typically within 24h",
+      "timeDelivered": "Completed",
+      "headlinePendingPay": "Order created — awaiting payment",
+      "descPendingPay": "Your order will enter the fulfillment queue immediately after payment.",
+      "headlineProcessingManual": "Payment received — our team is processing your recharge",
+      "descProcessingManual": "Manual fulfillment typically completes within 24 hours. Updates will appear on this page and via email. Click Copy Order No. & Contact Support if you need to update your email.",
+      "headlineProcessingAuto": "Payment received — preparing your delivery",
+      "descProcessingAuto": "Please wait a moment or refresh to view your delivered items below.",
+      "headlineDone": "Order fulfilled — check your delivery receipt below",
+      "descDone": "Thank you for choosing Xingyu AI. Contact support with your order number anytime if you need help.",
+      "headlineClosed": "This order is closed or refunded",
+      "descClosed": "Return to the storefront if you would like to place a new order.",
+      "copyAndContact": "Copy Order No. & Contact Support",
+      "copyOrderOnly": "Copy Order No.",
+      "billingDetailsToggle": "View billing & timestamp breakdown",
+      "waitingReceiptPlaceholder": "Your fulfillment receipt or credentials will appear here once completed."
+    },
+    "guestLookup": {
+      "savedCardTitle": "Saved order lookup credentials found in this browser",
+      "quickRefresh": "Refresh Orders",
+      "switchCredential": "Look up another email"
+    }
   }
 }
