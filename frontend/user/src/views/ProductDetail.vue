@@ -266,7 +266,7 @@
                 {{ t('storefront.directBuy.guestFriendlyHint') }}
               </p>
 
-              <AfterSalesNotice />
+              <AfterSalesNotice :titles="[product.title]" />
 
               <div v-if="canShareAffiliateLink" class="space-y-1 pt-1">
                 <Button variant="ghost" size="sm" class="w-full" @click="copyAffiliateLink">

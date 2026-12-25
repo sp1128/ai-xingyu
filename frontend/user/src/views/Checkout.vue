@@ -333,7 +333,7 @@
             </div>
           </div>
 
-          <AfterSalesNotice class="mt-5" />
+          <AfterSalesNotice class="mt-5" :titles="cartItems.map((item) => item.title)" />
 
           <Button
             class="mt-4 h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover max-lg:hidden"

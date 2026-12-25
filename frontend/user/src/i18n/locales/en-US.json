@@ -1904,7 +1904,10 @@
     },
     "afterSales": {
       "title": "After-Sales Policy",
-      "body": "Keys are non-refundable once sold, except in special circumstances. If your key does not work, please contact support with evidence such as screenshots, and we will look into it and assist you once verified."
+      "body": "Keys are non-refundable once sold, except in special circumstances. If your key does not work, please contact support with evidence such as screenshots, and we will look into it and assist you once verified.",
+      "warrantyLabel": "{days}-day warranty:",
+      "warrantyLabelPartial": "{days}-day warranty (only for products marked with a warranty):",
+      "warrantyBody": "If your subscription drops during the warranty period, we will restore it for free. Account bans are not covered. The warranty covers replacement only, not refunds."
     }
   }
 }
