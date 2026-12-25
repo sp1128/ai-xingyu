@@ -48,6 +48,14 @@ export function usePayment() {
   const redirecting = ref(false)
   const redirected = ref(false)
   const openedPayWindow = ref(false)
+  // 点击支付时同步预开的空白标签页，支付链接返回后填入，避免异步 window.open 被浏览器拦截。
+  let preopenedPayWindow: Window | null = null
+  const closePreopenedPayWindow = () => {
+    if (preopenedPayWindow && !preopenedPayWindow.closed) {
+      preopenedPayWindow.close()
+    }
+    preopenedPayWindow = null
+  }
   const latestLoaded = ref(false)
   const cachedPayment = ref<any>(null)
   const guestAuth = ref({
@@ -758,18 +766,25 @@ export function usePayment() {
   const openPayLinkInCompatibleWindow = (automatic = false) => {
     if (!payLink.value) return
     if (isTelegramMiniApp.value) {
+      closePreopenedPayWindow()
       telegramMiniAppStore.openLink(payLink.value)
     } else if (resolvePaymentLinkNavigationTarget(automatic) === 'current-tab') {
-      // 支付请求返回后已脱离原始点击事件，浏览器通常会拦截此时创建的新窗口。
-      // 自动收银台跳转使用当前标签页，既可靠也能保留当前 sessionStorage。
       window.location.assign(payLink.value)
       return
     } else {
+      // 网关支付页经常不回跳商城：支付在新标签页打开，原订单页保留并轮询状态。
       // 先创建同源空白页，让浏览器按规范复制当前标签页的 sessionStorage；
       // 随后立即切断 opener 再跳转到支付站。这样第三方回跳仍能恢复游客订单，
       // 同时不给外部收银台保留反向控制原页面的能力。
-      const paymentWindow = window.open('', '_blank')
-      if (!paymentWindow) return
+      const paymentWindow = (preopenedPayWindow && !preopenedPayWindow.closed)
+        ? preopenedPayWindow
+        : window.open('', '_blank')
+      preopenedPayWindow = null
+      if (!paymentWindow) {
+        // 弹窗被拦截时留在原页（轮询继续），提示用户点「打开支付链接」手动打开。
+        error.value = t('payment.redirectBlockedTip')
+        return
+      }
       paymentWindow.opener = null
       paymentWindow.location.replace(payLink.value)
     }
@@ -981,10 +996,17 @@ export function usePayment() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
+    // 在点击手势内同步预开空白标签页，支付链接返回后填入新页，
+    // 原订单页保留轮询；若最终是扫码类支付或创建失败，再关掉预开页。
+    if (requiresOnlineChannel.value && !isTelegramMiniApp.value) {
+      closePreopenedPayWindow()
+      preopenedPayWindow = window.open('', '_blank')
+    }
     submitting.value = true
     try {
       if (isGuest.value) {
         if (!hasGuestAuth.value) {
+          closePreopenedPayWindow()
           error.value = t('payment.guestAuthRequired')
           return
         }
@@ -1012,6 +1034,7 @@ export function usePayment() {
         const response = await paymentAPI.create(payload)
         const created = response.data.data || {}
         if (created.order_paid && !created.payment_id) {
+          closePreopenedPayWindow()
           paymentResult.value = null
           cachedPayment.value = null
           selectedChannelId.value = null
@@ -1037,8 +1060,11 @@ export function usePayment() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       if (shouldAutoOpenPaymentLink(paymentResult.value)) {
         openPayLinkInCompatibleWindow(true)
+      } else {
+        closePreopenedPayWindow()
       }
     } catch (err: any) {
+      closePreopenedPayWindow()
       error.value = err.message || t('payment.createFailed')
     } finally {
       submitting.value = false

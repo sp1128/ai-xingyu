@@ -288,7 +288,8 @@ export function useRechargeOrderDetail() {
     await loadDetail()
     if (isPending.value) {
       startPolling()
-      // 自动跳转类支付使用当前标签页，避免异步加载后被浏览器拦截为弹窗。
+      // 跳转类支付在新标签页打开（网关常不回跳），原页保留轮询；
+      // 无点击手势时可能被浏览器拦截，用户可点按钮手动打开。
       if (shouldAutoOpenPaymentLink(payment.value)) {
         openPayLinkInCompatibleWindow(true)
       }

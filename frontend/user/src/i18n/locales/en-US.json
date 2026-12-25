@@ -1358,7 +1358,7 @@
     "qrTitle": "Scan to pay",
     "qrTip": "Open your payment app and scan to complete payment.",
     "redirectTitle": "Redirect to pay",
-    "redirectTip": "Open the payment link and complete payment on the provider page.",
+    "redirectTip": "The payment page opens in a new tab. Complete payment there, then return to this page — the status updates automatically.",
     "qrFallbackHint": "This channel returned a payment link. A scannable QR code was generated automatically.",
     "expiresAt": "Expires at",
     "countdownLabel": "Time left",
@@ -1369,7 +1369,7 @@
     "refreshStatus": "Refresh status",
     "pollingHint": "Checking payment status...",
     "selected": "Selected",
-    "redirectOpened": "Payment page opened in a new tab",
+    "redirectOpened": "Payment page opened in a new tab. After paying, return to this page — the status updates automatically.",
     "redirectOpenedTelegram": "Payment link opened. Complete the payment and return to this page to refresh the status.",
     "telegramExternalHint": "Inside Telegram Mini App, the payment link opens in a Telegram-compatible way. Return to this page after payment and refresh the status manually.",
     "cachedTitle": "Pending payment exists",
@@ -1398,7 +1398,8 @@
       "success": "Success",
       "failed": "Failed",
       "expired": "Expired"
-    }
+    },
+    "redirectBlockedTip": "Your browser blocked the payment tab. Click \"Open payment link\" below to pay in a new tab."
   },
   "resellerConsole": {
     "title": "Reseller Center",

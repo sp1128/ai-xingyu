@@ -40,8 +40,10 @@ export const resolvePaymentPresentationMode = (mode: unknown): PaymentPresentati
   return isRedirectPaymentInteractionMode(mode) ? 'redirect' : 'qr'
 }
 
-export const resolvePaymentLinkNavigationTarget = (automatic: boolean): PaymentLinkNavigationTarget => {
-  return automatic ? 'current-tab' : 'new-window'
+export const resolvePaymentLinkNavigationTarget = (_automatic: boolean): PaymentLinkNavigationTarget => {
+  // 网关支付页经常不回跳商城，统一新标签页打开支付，
+  // 原订单页保留并轮询状态，付完自动刷新。
+  return 'new-window'
 }
 
 export const resolvePaymentInteractionLabelKey = (mode: unknown): PaymentInteractionLabelKey | null => {

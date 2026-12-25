@@ -1358,7 +1358,7 @@
     "qrTitle": "請使用掃碼支付",
     "qrTip": "打開支付應用掃碼完成支付。",
     "redirectTitle": "請使用跳轉支付",
-    "redirectTip": "點擊開啟支付連結，前往支付頁面完成付款。",
+    "redirectTip": "支付頁面將在新分頁打開，請在新頁面完成付款；支付完成後請回到本頁，狀態會自動更新。",
     "qrFallbackHint": "當前渠道返回的是支付連結，頁面已自動生成可掃碼二維碼。",
     "expiresAt": "過期時間",
     "countdownLabel": "剩餘時間",
@@ -1369,7 +1369,7 @@
     "refreshStatus": "刷新訂單狀態",
     "pollingHint": "正在檢查支付狀態...",
     "selected": "已選擇",
-    "redirectOpened": "支付頁面已在新視窗打開",
+    "redirectOpened": "支付頁面已在新分頁打開，支付完成後請回到本頁，狀態會自動更新。",
     "redirectOpenedTelegram": "支付連結已開啟，請完成支付後返回目前頁面刷新狀態",
     "telegramExternalHint": "Telegram Mini App 內會以 Telegram 相容方式開啟支付連結，支付完成後請返回目前頁面手動刷新狀態。",
     "cachedTitle": "已存在待支付記錄",
@@ -1398,7 +1398,8 @@
       "success": "成功",
       "failed": "失敗",
       "expired": "已過期"
-    }
+    },
+    "redirectBlockedTip": "瀏覽器攔截了支付頁面開啟，請點擊下方「開啟支付連結」在新分頁完成支付。"
   },
   "resellerConsole": {
     "title": "分銷中心",

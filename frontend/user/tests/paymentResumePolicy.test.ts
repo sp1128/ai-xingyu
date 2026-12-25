@@ -83,7 +83,7 @@ test('redirect-style payments auto open unless a customer fee needs confirmation
   assert.equal(isCustomerSurchargePayment({ fee_policy: 'legacy_customer_surcharge' }), true)
 })
 
-test('automatic cashier navigation uses the current tab to avoid popup blocking', () => {
-  assert.equal(resolvePaymentLinkNavigationTarget(true), 'current-tab')
+test('cashier navigation always uses a new tab so the order page keeps polling', () => {
+  assert.equal(resolvePaymentLinkNavigationTarget(true), 'new-window')
   assert.equal(resolvePaymentLinkNavigationTarget(false), 'new-window')
 })
