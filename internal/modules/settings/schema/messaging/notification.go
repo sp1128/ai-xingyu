@@ -78,6 +78,7 @@ type NotificationSceneSetting struct {
 	WalletRechargeSuccess    bool `json:"wallet_recharge_success"`
 	OrderPaidSuccess         bool `json:"order_paid_success"`
 	ManualFulfillmentPending bool `json:"manual_fulfillment_pending"`
+	UserRegistered           bool `json:"user_registered"`
 	ExceptionAlert           bool `json:"exception_alert"`
 }
 
@@ -99,6 +100,7 @@ type NotificationTemplatesSetting struct {
 	WalletRechargeSuccess    NotificationSceneTemplate `json:"wallet_recharge_success"`
 	OrderPaidSuccess         NotificationSceneTemplate `json:"order_paid_success"`
 	ManualFulfillmentPending NotificationSceneTemplate `json:"manual_fulfillment_pending"`
+	UserRegistered           NotificationSceneTemplate `json:"user_registered"`
 	ExceptionAlert           NotificationSceneTemplate `json:"exception_alert"`
 }
 
@@ -155,6 +157,7 @@ type NotificationScenePatch struct {
 	WalletRechargeSuccess    *bool `json:"wallet_recharge_success"`
 	OrderPaidSuccess         *bool `json:"order_paid_success"`
 	ManualFulfillmentPending *bool `json:"manual_fulfillment_pending"`
+	UserRegistered           *bool `json:"user_registered"`
 	ExceptionAlert           *bool `json:"exception_alert"`
 }
 
@@ -163,6 +166,7 @@ type NotificationTemplatesPatch struct {
 	WalletRechargeSuccess    *NotificationSceneTemplatePatch `json:"wallet_recharge_success"`
 	OrderPaidSuccess         *NotificationSceneTemplatePatch `json:"order_paid_success"`
 	ManualFulfillmentPending *NotificationSceneTemplatePatch `json:"manual_fulfillment_pending"`
+	UserRegistered           *NotificationSceneTemplatePatch `json:"user_registered"`
 	ExceptionAlert           *NotificationSceneTemplatePatch `json:"exception_alert"`
 }
 
@@ -202,6 +206,7 @@ func NotificationCenterDefaultSetting() NotificationCenterSetting {
 			WalletRechargeSuccess:    true,
 			OrderPaidSuccess:         true,
 			ManualFulfillmentPending: true,
+			UserRegistered:           true,
 			ExceptionAlert:           true,
 		},
 		Templates: NotificationTemplatesSetting{
@@ -245,6 +250,20 @@ func NotificationCenterDefaultSetting() NotificationCenterSetting {
 				ENUS: NotificationLocalizedTemplate{
 					Title: "Manual Fulfillment Required",
 					Body:  "Customer: {{customer_label}}\nEmail: {{customer_email}}\nOrder No: {{order_no}}\nOrder Status: {{order_status}}\nPending Items:\n{{fulfillment_items_summary}}\nDelivery Email: {{order_remark}}\nDelivery Summary: {{delivery_summary}}\nAdmin Order: {{admin_order_url}}",
+				},
+			},
+			UserRegistered: NotificationSceneTemplate{
+				ZHCN: NotificationLocalizedTemplate{
+					Title: "新用户注册通知",
+					Body:  "用户：{{customer_label}}\n邮箱：{{customer_email}}\n注册方式：{{register_method}}\n注册时间：{{registered_at}}\n后台链接：{{admin_user_url}}",
+				},
+				ZHTW: NotificationLocalizedTemplate{
+					Title: "新用戶註冊通知",
+					Body:  "用戶：{{customer_label}}\n郵箱：{{customer_email}}\n註冊方式：{{register_method}}\n註冊時間：{{registered_at}}\n後台連結：{{admin_user_url}}",
+				},
+				ENUS: NotificationLocalizedTemplate{
+					Title: "New User Registered",
+					Body:  "Customer: {{customer_label}}\nEmail: {{customer_email}}\nMethod: {{register_method}}\nRegistered At: {{registered_at}}\nAdmin User: {{admin_user_url}}",
 				},
 			},
 			ExceptionAlert: NotificationSceneTemplate{
@@ -378,12 +397,14 @@ func NotificationCenterSettingToMap(setting NotificationCenterSetting) map[strin
 			"wallet_recharge_success":    normalized.Scenes.WalletRechargeSuccess,
 			"order_paid_success":         normalized.Scenes.OrderPaidSuccess,
 			"manual_fulfillment_pending": normalized.Scenes.ManualFulfillmentPending,
+			"user_registered":            normalized.Scenes.UserRegistered,
 			"exception_alert":            normalized.Scenes.ExceptionAlert,
 		},
 		"templates": map[string]interface{}{
 			"wallet_recharge_success":    notificationSceneTemplateToMap(normalized.Templates.WalletRechargeSuccess),
 			"order_paid_success":         notificationSceneTemplateToMap(normalized.Templates.OrderPaidSuccess),
 			"manual_fulfillment_pending": notificationSceneTemplateToMap(normalized.Templates.ManualFulfillmentPending),
+			"user_registered":            notificationSceneTemplateToMap(normalized.Templates.UserRegistered),
 			"exception_alert":            notificationSceneTemplateToMap(normalized.Templates.ExceptionAlert),
 		},
 		"dedupe_ttl_seconds":                         normalized.DedupeTTLSeconds,
@@ -479,6 +500,9 @@ func ApplyNotificationCenterSettingPatch(current NotificationCenterSetting, patc
 		if patch.Scenes.ManualFulfillmentPending != nil {
 			next.Scenes.ManualFulfillmentPending = *patch.Scenes.ManualFulfillmentPending
 		}
+		if patch.Scenes.UserRegistered != nil {
+			next.Scenes.UserRegistered = *patch.Scenes.UserRegistered
+		}
 		if patch.Scenes.ExceptionAlert != nil {
 			next.Scenes.ExceptionAlert = *patch.Scenes.ExceptionAlert
 		}
@@ -492,6 +516,9 @@ func ApplyNotificationCenterSettingPatch(current NotificationCenterSetting, patc
 		}
 		if patch.Templates.ManualFulfillmentPending != nil {
 			applyNotificationSceneTemplatePatch(&next.Templates.ManualFulfillmentPending, patch.Templates.ManualFulfillmentPending)
+		}
+		if patch.Templates.UserRegistered != nil {
+			applyNotificationSceneTemplatePatch(&next.Templates.UserRegistered, patch.Templates.UserRegistered)
 		}
 		if patch.Templates.ExceptionAlert != nil {
 			applyNotificationSceneTemplatePatch(&next.Templates.ExceptionAlert, patch.Templates.ExceptionAlert)
@@ -514,6 +541,8 @@ func (s NotificationSceneSetting) IsSceneEnabled(eventType string) bool {
 		return s.OrderPaidSuccess
 	case constants.NotificationEventManualFulfillmentPending:
 		return s.ManualFulfillmentPending
+	case constants.NotificationEventUserRegistered:
+		return s.UserRegistered
 	case constants.NotificationEventExceptionAlert, constants.NotificationEventExceptionAlertCheck:
 		return s.ExceptionAlert
 	default:
@@ -530,6 +559,8 @@ func (s NotificationTemplatesSetting) TemplateByEvent(eventType string) Notifica
 		return s.OrderPaidSuccess
 	case constants.NotificationEventManualFulfillmentPending:
 		return s.ManualFulfillmentPending
+	case constants.NotificationEventUserRegistered:
+		return s.UserRegistered
 	case constants.NotificationEventExceptionAlert, constants.NotificationEventExceptionAlertCheck:
 		return s.ExceptionAlert
 	default:
@@ -585,6 +616,7 @@ func DecodeNotificationCenterSetting(raw jsonmap.JSON, fallback NotificationCent
 		next.Scenes.WalletRechargeSuccess = settingsvalue.ReadBool(scenesMap, "wallet_recharge_success", next.Scenes.WalletRechargeSuccess)
 		next.Scenes.OrderPaidSuccess = settingsvalue.ReadBool(scenesMap, "order_paid_success", next.Scenes.OrderPaidSuccess)
 		next.Scenes.ManualFulfillmentPending = settingsvalue.ReadBool(scenesMap, "manual_fulfillment_pending", next.Scenes.ManualFulfillmentPending)
+		next.Scenes.UserRegistered = settingsvalue.ReadBool(scenesMap, "user_registered", next.Scenes.UserRegistered)
 		next.Scenes.ExceptionAlert = settingsvalue.ReadBool(scenesMap, "exception_alert", next.Scenes.ExceptionAlert)
 	}
 
@@ -597,6 +629,9 @@ func DecodeNotificationCenterSetting(raw jsonmap.JSON, fallback NotificationCent
 		}
 		if sceneMap := settingsvalue.ToStringAnyMap(templatesMap["manual_fulfillment_pending"]); sceneMap != nil {
 			next.Templates.ManualFulfillmentPending = notificationSceneTemplateFromMap(sceneMap, next.Templates.ManualFulfillmentPending)
+		}
+		if sceneMap := settingsvalue.ToStringAnyMap(templatesMap["user_registered"]); sceneMap != nil {
+			next.Templates.UserRegistered = notificationSceneTemplateFromMap(sceneMap, next.Templates.UserRegistered)
 		}
 		if sceneMap := settingsvalue.ToStringAnyMap(templatesMap["exception_alert"]); sceneMap != nil {
 			next.Templates.ExceptionAlert = notificationSceneTemplateFromMap(sceneMap, next.Templates.ExceptionAlert)
@@ -653,6 +688,7 @@ func normalizeNotificationTemplates(templates NotificationTemplatesSetting) Noti
 	templates.WalletRechargeSuccess = normalizeNotificationSceneTemplate(templates.WalletRechargeSuccess)
 	templates.OrderPaidSuccess = normalizeNotificationSceneTemplate(templates.OrderPaidSuccess)
 	templates.ManualFulfillmentPending = normalizeNotificationSceneTemplate(templates.ManualFulfillmentPending)
+	templates.UserRegistered = normalizeNotificationSceneTemplate(templates.UserRegistered)
 	templates.ExceptionAlert = normalizeNotificationSceneTemplate(templates.ExceptionAlert)
 	return templates
 }

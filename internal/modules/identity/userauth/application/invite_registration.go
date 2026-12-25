@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/logger"
 	googleauthapp "github.com/dujiao-next/internal/modules/identity/googleauth/application"
 	telegramauthapp "github.com/dujiao-next/internal/modules/identity/telegramauth/application"
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
@@ -115,6 +116,28 @@ func (s *Service) createUserInTransaction(ctx context.Context, user *userdomain.
 	return s.authUnitOfWork.WithinTransaction(ctx, func(tx AuthTransaction) error {
 		return createRegisteredUser(tx, user, policy)
 	})
+}
+
+// 新用户的注册方式，用于注册通知展示。
+const (
+	RegistrationMethodEmail    = "Email"
+	RegistrationMethodGoogle   = "Google"
+	RegistrationMethodTelegram = "Telegram"
+)
+
+// SetRegistrationNotifier 注入新用户注册通知。
+func (s *Service) SetRegistrationNotifier(notifier RegistrationNotifier) {
+	s.registrationNotifier = notifier
+}
+
+// notifyUserRegistered 必须在建号事务提交后调用；通知失败只记日志，不影响注册。
+func (s *Service) notifyUserRegistered(user *userdomain.User, method string) {
+	if s.registrationNotifier == nil || user == nil {
+		return
+	}
+	if err := s.registrationNotifier.NotifyUserRegistered(user, method); err != nil {
+		logger.Warnw("notification_enqueue_user_registered_failed", "user_id", user.ID, "error", err)
+	}
 }
 
 type inviteTicketClaims struct {

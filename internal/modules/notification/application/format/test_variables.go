@@ -65,6 +65,14 @@ func BuildTestVariables(scene, locale string) map[string]interface{} {
 			"order_remark":              "account@example.com",
 			"admin_order_url":           "https://example.com/admin/orders?order_id=1001",
 		}
+	case constants.NotificationEventUserRegistered:
+		return map[string]interface{}{
+			"customer_label":  localizedNotificationText(locale, "张三 <zhangsan@example.com>", "張三 <zhangsan@example.com>", "Alex Zhang <zhangsan@example.com>"),
+			"customer_email":  "zhangsan@example.com",
+			"register_method": "Email",
+			"registered_at":   "2026-03-23 12:00:00 UTC",
+			"admin_user_url":  "https://example.com/admin/users/1001",
+		}
 	default:
 		return map[string]interface{}{
 			"alert_type":             alertTypeLabelByType(locale, constants.NotificationAlertTypeLowStockProducts),

@@ -80,6 +80,7 @@ func (s *Service) findOrCreateTelegramUser(verified *telegramauthapp.IdentityVer
 	if err := s.createUserInTransaction(context.Background(), user, policy); err != nil {
 		return nil, err
 	}
+	s.notifyUserRegistered(user, RegistrationMethodTelegram)
 	// 分配默认会员等级
 	if s.memberLevelSvc != nil {
 		_ = s.memberLevelSvc.AssignDefaultLevel(user.ID)

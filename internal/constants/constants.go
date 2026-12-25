@@ -361,6 +361,7 @@ const (
 	NotificationEventWalletRechargeSuccess    = "wallet_recharge_success"
 	NotificationEventOrderPaidSuccess         = "order_paid_success"
 	NotificationEventManualFulfillmentPending = "manual_fulfillment_pending"
+	NotificationEventUserRegistered           = "user_registered"
 	NotificationEventExceptionAlert           = "exception_alert"
 	NotificationEventExceptionAlertCheck      = "exception_alert_check"
 )
@@ -565,6 +566,7 @@ var SupportedLocales = []string{LocaleZhCN, LocaleZhTW, LocaleEnUS}
 const (
 	NotificationBizTypeOrder           = "order"
 	NotificationBizTypeWalletRecharge  = "wallet_recharge"
+	NotificationBizTypeUser            = "user"
 	NotificationBizTypeDashboardAlert  = "dashboard_alert"
 	NotificationBizTypePaymentCallback = "payment_callback"
 	NotificationBizTypeProcurement     = "procurement"
