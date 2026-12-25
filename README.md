@@ -1,6 +1,6 @@
 # 星屿AI代充商城
 
-本站点（ai.xingyu350.com）基于开源项目 [Dujiao-Next](https://github.com/dujiao-next/dujiao-next)（独角数卡新版，GPL-3.0，见 LICENSE）搭建，上游版本 58922e8（2026-12-22）。本仓库保留上游完整源码与许可证，星屿侧的部署配置在 `deploy/` 与 `docker-compose.yml`，商品种子在 `deploy/products.json`。
+本站点（ai.xingyu350.com）基于开源项目 [Dujiao-Next](https://github.com/dujiao-next/dujiao-next)（独角数卡新版，GPL-3.0，见 LICENSE）搭建，上游版本 58922e8（2026-12-22）。本仓库保留上游完整源码与许可证，部署用 `docker-compose.yml`，经营信息与生产配置只放在服务器上，不进仓库。
 
 ---
 

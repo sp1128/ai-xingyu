@@ -22,3 +22,6 @@ internal/web/dist/
 # Agents 配置
 .agents/
 skills-lock.json
+# 经营信息只放服务器，禁止提交
+deploy/
+business/
