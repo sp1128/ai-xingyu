@@ -12,6 +12,11 @@ import { useUserProfileStore } from '../stores/userProfile'
 import { debounceAsync } from '../utils/debounce'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
+import {
+  createInitialManualValues,
+  normalizeManualFormSchema,
+  validateSingleProductManualValues,
+} from '../utils/manualForm'
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
 import { useAffiliateProductLink } from './useAffiliateProductLink'
@@ -24,7 +29,7 @@ import { useAffiliateProductLink } from './useAffiliateProductLink'
  * 视图专属的移动端购买条（IntersectionObserver + DOM ref）仍留在各视图中，
  * 通过 options.onLoaded 在商品加载完成后回调以初始化。
  */
-export function useProductDetail(options: { onLoaded?: () => void } = {}) {
+export function useProductDetail(options: { onLoaded?: () => void; validateInlineManualForm?: boolean } = {}) {
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
@@ -482,13 +487,43 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     toast.success(t('toast.addedToCart'))
   }
 
-  const buyNow = () => {
+  const manualFields = computed(() => normalizeManualFormSchema(product.value?.manual_form_schema))
+  const manualFormValues = ref<Record<string, any>>({})
+  const manualSubmitAttempted = ref(false)
+  const manualValidation = computed(() =>
+    validateSingleProductManualValues(manualFields.value, manualFormValues.value, appStore.locale, t)
+  )
+
+  const skuOptionFinalPrice = (sku: any) => {
+    const skuId = normalizeSkuId(sku?.id)
+    if (hasSkuPromotionPrice(sku)) {
+      const promo = getSkuPromotionPriceAmount(sku)
+      const promoMember = getMemberPriceForSku(skuId, promo)
+      return promoMember !== null ? promoMember : promo
+    }
+    const member = getMemberPriceForSku(skuId, sku?.price_amount)
+    if (member !== null && member < Number(sku?.price_amount || 0)) {
+      return member
+    }
+    return sku?.price_amount ?? product.value?.price_amount
+  }
+
+  const skuOptionHasDiscount = (sku: any) => {
+    return Number(skuOptionFinalPrice(sku)) < Number(sku?.price_amount || 0)
+  }
+
+  const buyNow = (): boolean => {
     purchaseWarning.value = ''
-    if (!canPurchase.value) return
-    if (!product.value) return
+    if (!canPurchase.value) return false
+    if (!product.value) return false
     if (requiresLogin.value) {
       router.push(`/auth/login?redirect=${encodeURIComponent(route.fullPath)}`)
-      return
+      return false
+    }
+
+    if (options.validateInlineManualForm && manualFields.value.length > 0 && !manualValidation.value.valid) {
+      manualSubmitAttempted.value = true
+      return false
     }
 
     const sku = selectedSku.value
@@ -502,11 +537,15 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       purchaseWarning.value = available !== null && limit === available
         ? (available > 0 ? t('productDetail.addCartStockExceeded', { count: available }) : t('productDetail.stockUnavailable'))
         : t('productDetail.addCartLimitExceeded', { count: limit })
-      return
+      return false
     }
 
-    buyNowStore.setItem(buildItemPayload(sku))
+    buyNowStore.setItem(
+      buildItemPayload(sku),
+      options.validateInlineManualForm && manualFields.value.length > 0 ? manualFormValues.value : null,
+    )
     router.push('/checkout?mode=buynow')
+    return true
   }
 
   // 移动端购买条价格展示
@@ -569,6 +608,9 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       if (images.value.length > 0) {
         currentImage.value = images.value[0] || ''
       }
+      manualSubmitAttempted.value = false
+      const seed = buyNowStore.item?.productId === product.value?.id ? buyNowStore.manualFormValues : null
+      manualFormValues.value = createInitialManualValues(manualFields.value, seed)
       syncSelectedSku()
       loading.value = false
       await nextTick()
@@ -724,8 +766,10 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     selectedSkuWholesaleRules,
     selectedSkuPromotionPrice, selectedSkuPromotionFinalIsMember, selectedSkuPromotionFinalPrice,
     showSelectedSkuMemberBadge,
-    // SKU / 库存 / 数量
+    // SKU / 库存 / 数量 / 前置代充表单
     isSkuPurchasable, skuDisplayText, skuStockText, skuStockBadgeClass,
+    skuOptionFinalPrice, skuOptionHasDiscount,
+    manualFields, manualFormValues, manualSubmitAttempted, manualValidation,
     quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
     // 购买能力
     purchaseType, requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,

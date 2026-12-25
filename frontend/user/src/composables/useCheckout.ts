@@ -15,7 +15,8 @@ import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, 
 import { resolveAutoStockLimit } from '../utils/publicStock'
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
-import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { extractEmailFromManualValues } from '../utils/manualForm'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useLocalized, useProductLabels } from './useProduct'
@@ -410,10 +411,18 @@ export function useCheckout() {
     const nextData: Record<string, Record<string, any>> = {}
     products.forEach((product) => {
       const key = product.itemKey
+      const prefilledSeed =
+        isBuyNowMode.value &&
+        buyNowStore.item &&
+        buyNowStore.manualFormValues &&
+        String(buyNowStore.item.productId) === key
+          ? buyNowStore.manualFormValues
+          : null
       const current = manualFormData.value[key] || {}
       const formValues: Record<string, any> = {}
       product.fields.forEach((field) => {
-        const currentValue = current[field.key]
+        const hasCurrent = current[field.key] !== undefined && current[field.key] !== ''
+        const currentValue = hasCurrent ? current[field.key] : prefilledSeed?.[field.key]
         if (field.type === 'checkbox') {
           formValues[field.key] = Array.isArray(currentValue)
             ? currentValue.map((item: any) => String(item)).filter(Boolean)
@@ -426,6 +435,32 @@ export function useCheckout() {
     })
     manualFormData.value = nextData
   }, { immediate: true, deep: true })
+
+  const detectedManualEmail = computed(() => {
+    for (const product of manualFormProducts.value) {
+      const found = extractEmailFromManualValues(product.fields, manualFormData.value[product.itemKey])
+      if (found) return found
+    }
+    return ''
+  })
+
+  const syncGuestEmailWithManual = ref(true)
+  if (!userAuthStore.isAuthenticated) {
+    const savedGuest = loadGuestOrderAuth()
+    if (savedGuest.order_password && !guestPassword.value) {
+      guestPassword.value = savedGuest.order_password
+    }
+    if (!detectedManualEmail.value && savedGuest.email && !guestEmail.value) {
+      guestEmail.value = savedGuest.email
+    }
+  }
+
+  watch(detectedManualEmail, (nextEmail) => {
+    if (userAuthStore.isAuthenticated || !nextEmail) return
+    if (syncGuestEmailWithManual.value || !guestEmail.value.trim()) {
+      guestEmail.value = nextEmail
+    }
+  }, { immediate: true })
 
   const resolveLocalizedText = (jsonData?: Record<string, string>, fallback = '') => {
     if (!jsonData) return fallback
@@ -1140,6 +1175,9 @@ export function useCheckout() {
     // manual form
     manualFormProducts,
     manualFormData,
+    manualFormValid: computed(() => manualFormValidation.value.valid),
+    detectedManualEmail,
+    syncGuestEmailWithManual,
     submitAttempted,
     getManualFieldLabel,
     getManualFieldPlaceholder,

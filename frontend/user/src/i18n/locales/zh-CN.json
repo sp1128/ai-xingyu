@@ -1812,5 +1812,89 @@
     "label": "购买身份",
     "member": "会员购买",
     "guest": "游客可购"
+  },
+  "storefront": {
+    "nav": {
+      "orderLookup": "查单 / 进度",
+      "support": "在线客服",
+      "supportTitle": "联系在线客服",
+      "supportSubtitle": "订单进度咨询、账号改绑或售后问题，可通过以下官方渠道联系我们",
+      "shopTab": "选购",
+      "orderTab": "查单进度",
+      "supportTab": "联系客服",
+      "floatingCart": "待结算 ({count})"
+    },
+    "trust": {
+      "liveBadge": "客服人工处理 · 通常 24 小时内到账",
+      "item1Title": "免密码安全代充",
+      "item1Desc": "仅需填写账号邮箱，不触碰密码与隐私",
+      "item2Title": "免注册极速下单",
+      "item2Desc": "选好规格填邮箱即可直达扫码付款",
+      "item3Title": "进度与回执实时可查",
+      "item3Desc": "处理状态与到账结果实时更新至订单页"
+    },
+    "card": {
+      "skuPreviewLabel": "可选规格（点击直达选购）",
+      "priceFrom": "起",
+      "selectPlan": "立即选购",
+      "moreSkus": "+{count} 个规格"
+    },
+    "directBuy": {
+      "manualSectionTitle": "填写充值信息",
+      "safetyGuard": "安全提示：仅按要求填写充值账号（如登录邮箱），切勿填写账号密码",
+      "autoDeliveryHint": "本商品支持自动交付：无需填写账号，付款完成后系统立即在订单页发放凭证。",
+      "proceedToPay": "立即前往支付",
+      "proceedToPayWithAmount": "立即前往支付 · {amount}",
+      "addToCartHint": "加入购物车（多件合买）",
+      "guestFriendlyHint": "支持免注册直接下单 · 下一步选择支付方式",
+      "assuranceTitle": "代充保障与须知"
+    },
+    "checkout": {
+      "prefilledSummaryTitle": "待交付账号信息核对",
+      "prefilledSummaryHint": "请仔细核对下方账号拼写，客服将按此信息处理",
+      "editManualInfo": "修改信息",
+      "doneEditingManualInfo": "完成核对",
+      "syncGuestEmail": "复用上方代充邮箱作为查单邮箱",
+      "guestCredentialTitle": "查单与通知凭证（免注册下单）",
+      "guestAutoSaveHint": "下单后本浏览器会自动记住查单凭证，后续点击顶栏「查单 / 进度」即可直接查看。",
+      "toggleCouponOpen": "有优惠码？点击输入",
+      "toggleCouponClose": "收起优惠码",
+      "couponAppliedBadge": "已填优惠码：{code}"
+    },
+    "payment": {
+      "guestSavedBanner": "查单凭证已自动保存在本浏览器（单号 #{orderNo}）",
+      "copyOrderBackup": "复制单号备份",
+      "orderNoCopied": "订单号已复制：{orderNo}"
+    },
+    "timeline": {
+      "step1": "提交订单",
+      "step2": "付款确认",
+      "step3Manual": "客服人工处理",
+      "step3Auto": "系统自动发货",
+      "step4": "交付完成",
+      "timePending": "等待中",
+      "timeProcessing": "正在办理中…",
+      "timeEta24h": "通常 24h 内完成",
+      "timeDelivered": "已交付到账",
+      "headlinePendingPay": "订单已创建，请尽快完成支付",
+      "descPendingPay": "完成付款后订单将立即进入交付队列。",
+      "headlineProcessingManual": "已收到您的付款，客服正在为您办理人工代充",
+      "descProcessingManual": "人工代充通常在 24 小时内完成，完成后将同步至本页交付信息区并发送邮件通知。若需修改账号或咨询进度，可点击右侧复制单号联系客服。",
+      "headlineProcessingAuto": "已收到您的付款，系统正在为您准备交付内容",
+      "descProcessingAuto": "请稍候或刷新页面查看下方交付内容。",
+      "headlineDone": "订单已交付完成，请查收下方回执或登录客户端确认",
+      "descDone": "感谢选择星屿AI，使用过程中如有任何疑问可随时携带订单号联系在线客服。",
+      "headlineClosed": "当前订单已关闭或已退款",
+      "descClosed": "如需购买可返回首页重新选择套餐下单。",
+      "copyAndContact": "复制单号联系客服",
+      "copyOrderOnly": "复制订单号",
+      "billingDetailsToggle": "查看账单金额与时间明细",
+      "waitingReceiptPlaceholder": "客服完成代充或发货后，到账说明与凭证将直接展示在此处。"
+    },
+    "guestLookup": {
+      "savedCardTitle": "检测到本浏览器已保存的查单凭证",
+      "quickRefresh": "刷新订单状态",
+      "switchCredential": "查询其他邮箱订单"
+    }
   }
 }

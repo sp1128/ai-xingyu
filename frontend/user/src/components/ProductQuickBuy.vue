@@ -196,77 +196,106 @@
               </ul>
             </div>
 
-            <!-- SKU Selection -->
+            <!-- SKU Selection: 带价格与库存的选配行 -->
             <div v-if="activeSkus.length > 1" class="mb-4">
-              <div class="mb-2 text-xs font-medium text-muted-foreground">
+              <div class="mb-2 text-xs font-semibold text-muted-foreground">
                 {{ t('quickBuy.selectSku') }}
               </div>
-              <div class="flex flex-wrap gap-2">
+              <div class="space-y-2">
                 <button
                   v-for="sku in activeSkus"
                   :key="sku.id"
                   type="button"
-                  class="rounded-lg border px-3 py-1.5 text-[13px] transition-all"
+                  class="flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all"
                   :class="[
                     normalizeSkuId(sku.id) === selectedSkuId
-                      ? 'border-primary/45 bg-primary/10 ring-1 ring-primary/30 font-semibold'
-                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80 font-medium',
-                    isSkuPurchasable(sku) ? 'cursor-pointer' : 'cursor-not-allowed opacity-45 border-dashed',
+                      ? 'border-primary bg-primary-soft ring-1 ring-primary/20'
+                      : 'bg-secondary/60 text-foreground hover:border-hairline-strong hover:bg-secondary',
+                    isSkuPurchasable(sku) ? 'cursor-pointer' : 'cursor-not-allowed border-dashed opacity-45',
                   ]"
                   :disabled="!isSkuPurchasable(sku)"
                   @click="selectedSkuId = normalizeSkuId(sku.id)"
                 >
-                  <span>{{ skuDisplayText(sku) }}</span>
-                  <span
-                    v-if="!isSkuPurchasable(sku)"
-                    class="ml-1 text-[10px] opacity-70"
-                  >({{ t('productDetail.skuStockOut') }})</span>
+                  <div class="min-w-0">
+                    <div class="text-[13.5px] font-semibold leading-snug text-foreground">
+                      {{ skuDisplayText(sku) }}
+                    </div>
+                    <div class="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="skuStockDotClass(sku)" />
+                      <span>{{ skuStockText(sku) }}</span>
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-right tabular-nums">
+                    <div class="text-sm font-bold text-foreground">
+                      {{ formatPrice(skuOptionFinalPrice(sku), siteCurrency) }}
+                    </div>
+                    <div
+                      v-if="skuOptionHasDiscount(sku)"
+                      class="text-[11px] text-muted-foreground line-through"
+                    >
+                      {{ formatPrice(sku.price_amount, siteCurrency) }}
+                    </div>
+                  </div>
                 </button>
               </div>
             </div>
 
-            <!-- Selected SKU stock info -->
-            <div v-if="selectedSku" class="mb-4 flex items-center gap-2 text-xs">
+            <!-- 单规格时紧凑显示库存 -->
+            <div v-else-if="selectedSku" class="mb-4 flex items-center gap-2 text-xs">
               <span class="text-muted-foreground">{{ t('quickBuy.stock') }}:</span>
               <span
                 class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
                 :class="skuStockBadgeClass(selectedSku)"
               >
-                <span
-                  class="w-1.5 h-1.5 rounded-full"
-                  :class="skuStockDotClass(selectedSku)"
-                />
+                <span class="h-1.5 w-1.5 rounded-full" :class="skuStockDotClass(selectedSku)" />
                 {{ skuStockText(selectedSku) }}
               </span>
             </div>
 
-            <!-- Quantity -->
-            <div class="mb-4 flex items-center gap-3">
-              <span class="text-xs font-medium text-muted-foreground">{{ t('quickBuy.quantity') }}</span>
-              <div class="flex items-center rounded-lg border overflow-hidden">
+            <!-- 核心升级：前置内嵌代充账号填写与免密码安全护栏 -->
+            <div v-if="manualFields.length > 0" class="mb-4">
+              <ProductDirectManualFields
+                v-model="manualValues"
+                :fields="manualFields"
+                :errors="manualValidation.errors"
+                :show-errors="manualSubmitAttempted"
+              />
+            </div>
+            <div
+              v-else-if="product.fulfillment_type === 'auto'"
+              class="mb-4 flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs leading-relaxed text-success"
+            >
+              <Zap class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{{ t('storefront.directBuy.autoDeliveryHint') }}</span>
+            </div>
+
+            <!-- Quantity（紧凑同行，不占独立大块） -->
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold text-muted-foreground">{{ t('quickBuy.quantity') }}</span>
+              <div class="flex items-center overflow-hidden rounded-lg border bg-card">
                 <button
                   type="button"
-                  class="w-9 h-9 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  class="flex h-8 w-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30"
                   :disabled="quantity <= effectiveMin"
                   @click="quantity = Math.max(effectiveMin, quantity - 1)"
                 >
-                  <Minus class="w-3.5 h-3.5" :stroke-width="2.5" />
+                  <Minus class="h-3.5 w-3.5" :stroke-width="2.5" />
                 </button>
                 <input
                   type="text"
                   inputmode="numeric"
-                  class="w-12 h-9 text-center text-sm font-semibold text-foreground border-x bg-transparent outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  class="h-8 w-11 border-x bg-transparent text-center text-sm font-semibold tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   :value="quantity"
                   @change="handleQuantityInput($event)"
                   @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
                 />
                 <button
                   type="button"
-                  class="w-9 h-9 flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                  class="flex h-8 w-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-30"
                   :disabled="effectiveLimit !== null && quantity >= effectiveLimit"
                   @click="quantity = quantity + 1"
                 >
-                  <Plus class="w-3.5 h-3.5" :stroke-width="2.5" />
+                  <Plus class="h-3.5 w-3.5" :stroke-width="2.5" />
                 </button>
               </div>
             </div>
@@ -280,11 +309,11 @@
             </p>
           </div>
 
-          <!-- Actions (sticky bottom) -->
-          <div class="shrink-0 px-4 md:px-5 pt-3 pb-3 md:pb-5 border-t theme-safe-bottom">
+          <!-- Actions (sticky bottom：极速直购主按钮占 85%，加购退为右侧小图标) -->
+          <div class="shrink-0 border-t px-4 pb-3 pt-3 theme-safe-bottom md:px-5 md:pb-4">
             <Button
               v-if="requiresLogin"
-              class="w-full py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold"
+              class="h-auto min-h-[44px] w-full rounded-xl py-3 text-sm font-semibold"
               @click="goLogin"
             >
               {{ t('quickBuy.loginToBuy') }}
@@ -292,29 +321,39 @@
             <div v-else-if="isSoldOut(product)" class="flex gap-3">
               <Button
                 variant="secondary"
-                class="flex-1 py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold"
+                class="h-auto min-h-[44px] flex-1 rounded-xl py-3 text-sm font-semibold"
                 @click="goToDetail"
               >
                 {{ t('quickBuy.viewDetail') }}
               </Button>
             </div>
-            <div v-else class="flex gap-3">
-              <Button
-                variant="secondary"
-                :disabled="!canPurchase"
-                class="flex-1 py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold gap-1.5"
-                @click="handleAddToCart"
+            <div v-else class="space-y-2">
+              <div class="flex items-center gap-2.5">
+                <Button
+                  :disabled="!canPurchase"
+                  class="h-auto min-h-[44px] flex-1 gap-1.5 rounded-xl py-3 text-sm font-semibold"
+                  @click="handleBuyNow"
+                >
+                  <span>{{ directPayButtonLabel }}</span>
+                  <ArrowRight class="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="secondary"
+                  :disabled="!canPurchase"
+                  class="h-11 w-11 shrink-0 rounded-xl px-0"
+                  :title="t('storefront.directBuy.addToCartHint')"
+                  :aria-label="t('storefront.directBuy.addToCartHint')"
+                  @click="handleAddToCart"
+                >
+                  <ShoppingCart class="h-4 w-4" />
+                </Button>
+              </div>
+              <p
+                v-if="purchaseType === 'guest' && !userAuthStore.isAuthenticated"
+                class="text-center text-[11.5px] text-muted-foreground"
               >
-                <ShoppingCart class="w-4 h-4" />
-                {{ t('quickBuy.addToCart') }}
-              </Button>
-              <Button
-                :disabled="!canPurchase"
-                class="flex-1 py-3 h-auto min-h-[44px] rounded-xl text-sm font-semibold"
-                @click="handleBuyNow"
-              >
-                {{ t('quickBuy.buyNow') }}
-              </Button>
+                {{ t('storefront.directBuy.guestFriendlyHint') }}
+              </p>
             </div>
           </div>
         </div>
@@ -334,18 +373,28 @@ import { useBuyNowStore } from '../stores/buyNow'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
 import { getFirstImageUrl, getImageUrl } from '../utils/image'
+import { amountToCents, centsToAmount } from '../utils/money'
+import {
+  createInitialManualValues,
+  normalizeManualFormSchema,
+  validateSingleProductManualValues,
+} from '../utils/manualForm'
 import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { toast } from '../composables/useToast'
-import { X, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
+import ProductDirectManualFields from './product/ProductDirectManualFields.vue'
+import { ArrowRight, X, Tag, Minus, Plus, ShoppingCart, Zap } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   product: any
   visible: boolean
-}>()
+  initialSkuId?: number
+}>(), {
+  initialSkuId: 0,
+})
 
 const emit = defineEmits<{
   'update:visible': [value: boolean]
@@ -574,9 +623,57 @@ const isSkuPurchasable = (sku: any) => {
   return available > 0
 }
 
+const skuOptionFinalPrice = (sku: any) => {
+  const skuId = normalizeSkuId(sku?.id)
+  if (hasSkuPromotionPrice(sku)) {
+    const promo = getSkuPromotionPriceAmount(sku)
+    const promoMember = getMemberPriceForSku(skuId, promo)
+    return promoMember !== null ? promoMember : promo
+  }
+  const member = getMemberPriceForSku(skuId, sku?.price_amount)
+  if (member !== null && member < Number(sku?.price_amount || 0)) {
+    return member
+  }
+  return sku?.price_amount ?? props.product?.price_amount
+}
+
+const skuOptionHasDiscount = (sku: any) => {
+  return Number(skuOptionFinalPrice(sku)) < Number(sku?.price_amount || 0)
+}
+
+const manualFields = computed(() => normalizeManualFormSchema(props.product?.manual_form_schema))
+const manualValues = ref<Record<string, any>>({})
+const manualSubmitAttempted = ref(false)
+const manualValidation = computed(() =>
+  validateSingleProductManualValues(manualFields.value, manualValues.value, appStore.locale, t)
+)
+
+const directPayButtonLabel = computed(() => {
+  let unitRaw: any = props.product?.price_amount
+  if (selectedSku.value && hasSelectedSkuWholesalePrice.value) {
+    unitRaw = selectedSkuWholesaleFinalPrice.value
+  } else if (selectedSku.value && hasSkuPromotionPrice(selectedSku.value)) {
+    unitRaw = selectedSkuPromotionFinalPrice.value
+  } else if (selectedSku.value && hasMemberPrice.value) {
+    unitRaw = selectedSkuMemberPrice.value
+  } else if (selectedSku.value) {
+    unitRaw = selectedSku.value.price_amount
+  } else if (props.product && hasPromotionPrice(props.product)) {
+    unitRaw = getPromotionPriceAmount(props.product)
+  }
+  const unitCents = amountToCents(unitRaw)
+  if (unitCents === null) return t('storefront.directBuy.proceedToPay')
+  const totalDisplay = formatPrice(centsToAmount(unitCents * quantity.value), siteCurrency.value)
+  return t('storefront.directBuy.proceedToPayWithAmount', { amount: totalDisplay })
+})
+
 const syncSelectedSku = () => {
   const rows = activeSkus.value
   if (rows.length === 0) { selectedSkuId.value = 0; return }
+  if (props.initialSkuId && props.initialSkuId > 0) {
+    const matched = rows.find((sku: any) => normalizeSkuId(sku?.id) === props.initialSkuId && isSkuPurchasable(sku))
+    if (matched) { selectedSkuId.value = normalizeSkuId(matched.id); return }
+  }
   if (rows.length === 1) { selectedSkuId.value = normalizeSkuId(rows[0]?.id); return }
   const firstAvailable = rows.find((sku: any) => isSkuPurchasable(sku))
   if (firstAvailable) { selectedSkuId.value = normalizeSkuId(firstAvailable?.id); return }
@@ -584,9 +681,12 @@ const syncSelectedSku = () => {
 }
 
 // Reset state when product changes or drawer opens
-watch(() => [props.product, props.visible], () => {
+watch(() => [props.product, props.visible, props.initialSkuId], () => {
   if (props.visible && props.product) {
     purchaseWarning.value = ''
+    manualSubmitAttempted.value = false
+    const seed = buyNowStore.item?.productId === props.product?.id ? buyNowStore.manualFormValues : null
+    manualValues.value = createInitialManualValues(manualFields.value, seed)
     quantity.value = effectiveMin.value
     syncSelectedSku()
     ensureMemberLevels()
@@ -789,6 +889,11 @@ const handleBuyNow = () => {
   if (!canPurchase.value) return
   if (!props.product) return
 
+  if (manualFields.value.length > 0 && !manualValidation.value.valid) {
+    manualSubmitAttempted.value = true
+    return
+  }
+
   const sku = selectedSku.value
   const available = skuAvailableStock(sku)
   const productLimit = normalizeOptionalLimitNumber(props.product?.max_purchase_quantity)
@@ -833,7 +938,7 @@ const handleBuyNow = () => {
     manualFormSchema: props.product.manual_form_schema || {},
     paymentChannelIds: Array.isArray(props.product.payment_channel_ids) && props.product.payment_channel_ids.length > 0 ? props.product.payment_channel_ids : undefined,
     quantity: quantity.value,
-  })
+  }, manualFields.value.length > 0 ? manualValues.value : null)
   close()
   router.push('/checkout?mode=buynow')
 }
