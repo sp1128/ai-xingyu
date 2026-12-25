@@ -1,8 +1,8 @@
 <template>
-  <!-- 站点没有上传 Logo 时的默认标识：海平面上的星与岛 -->
-  <svg viewBox="0 0 32 32" aria-hidden="true">
-    <rect width="32" height="32" rx="8" fill="var(--ui-sea)" />
-    <path d="M16 5.5c.7 4.3 2.2 5.8 6.5 6.5-4.3.7-5.8 2.2-6.5 6.5-.7-4.3-2.2-5.8-6.5-6.5 4.3-.7 5.8-2.2 6.5-6.5Z" fill="var(--ui-star)" />
-    <path d="M5 25c3.2 0 4.6-3.5 11-3.5S23.800 25 27 25Z" fill="#fff" />
+  <!-- 站点没有上传 Logo 时的默认标识：字母 A 是岛上的山，星代替横线 -->
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="var(--ui-sea)" />
+    <path d="M12 49.5L32 14.5L52 49.5" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M32 32.5Q33.89 41.11 42.5 43Q33.89 44.89 32 53.5Q30.11 44.89 21.5 43Q30.11 41.11 32 32.5Z" fill="var(--ui-star)" />
   </svg>
 </template>
