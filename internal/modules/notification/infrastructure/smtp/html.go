@@ -82,6 +82,13 @@ func buildVerifyCodeHTML(code, purpose, locale string, brand mailbrand.Brand) st
 }
 
 func buildOrderStatusHTML(input notificationcontract.OrderStatusEmailInput, locale, subject string) string {
+	return buildOrderStatusHTMLWithCustomBody(input, locale, subject, "")
+}
+
+// buildOrderStatusHTMLWithCustomBody 渲染订单邮件 HTML。customBody 非空时（后台自定义模板
+// 渲染出的正文）正文区展示该内容（转义 + pre-wrap 保留换行），与纯文本版一致，
+// 交付内容/使用说明/游客提示已包含在正文中故不重复渲染；订单信息表与查看订单按钮保留。
+func buildOrderStatusHTMLWithCustomBody(input notificationcontract.OrderStatusEmailInput, locale, subject, customBody string) string {
 	normalized := normalizeLocale(locale)
 	siteName, siteURL := resolveBrand(input.MailBrand, input.SiteName, input.SiteURL)
 	status := strings.ToLower(strings.TrimSpace(input.Status))
@@ -114,12 +121,16 @@ func buildOrderStatusHTML(input notificationcontract.OrderStatusEmailInput, loca
 	case constants.OrderStatusPartiallyRefunded:
 		message = "订单已部分退款，如有疑问请联系客服。"
 	}
+	customBody = strings.TrimSpace(customBody)
+	if customBody != "" {
+		message = customBody
+	}
 	inner := fmt.Sprintf(`<tr><td style="padding-bottom:20px;"><table width="100%%" cellpadding="0" cellspacing="0" style="background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;padding:8px 16px;">%s</table></td></tr>
-<tr><td style="font-size:15px;color:#52525b;line-height:1.7;padding-bottom:24px;">%s</td></tr>`, rows, esc(message))
-	if strings.TrimSpace(input.FulfillmentInfo) != "" {
+<tr><td style="font-size:15px;color:#52525b;line-height:1.7;padding-bottom:24px;white-space:pre-wrap;word-break:break-word;">%s</td></tr>`, rows, esc(message))
+	if customBody == "" && strings.TrimSpace(input.FulfillmentInfo) != "" {
 		inner += fmt.Sprintf(`<tr><td style="padding-bottom:24px;"><div style="font-size:14px;color:#71717a;padding-bottom:8px;">交付内容</div><div style="background:#f4f4f5;border:1px solid #e4e4e7;border-radius:8px;padding:16px;font-size:14px;color:#18181b;line-height:1.7;white-space:pre-wrap;word-break:break-all;">%s</div></td></tr>`, esc(strings.TrimSpace(input.FulfillmentInfo)))
 	}
-	if strings.TrimSpace(input.Instructions) != "" {
+	if customBody == "" && strings.TrimSpace(input.Instructions) != "" {
 		inner += fmt.Sprintf(`<tr><td style="font-size:14px;color:#52525b;line-height:1.7;padding-bottom:24px;white-space:pre-wrap;">%s</td></tr>`, esc(strings.TrimSpace(input.Instructions)))
 	}
 	orderURL := siteURL + "/me/orders"
@@ -127,7 +138,7 @@ func buildOrderStatusHTML(input notificationcontract.OrderStatusEmailInput, loca
 		orderURL = siteURL + "/guest/orders"
 	}
 	inner += fmt.Sprintf(`<tr><td align="center" style="padding-bottom:16px;"><a href="%s" style="display:inline-block;background:#0f3d3e;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;border-radius:8px;padding:12px 36px;">查看订单</a></td></tr>`, esc(orderURL))
-	if input.IsGuest {
+	if customBody == "" && input.IsGuest {
 		inner += `<tr><td style="font-size:13px;color:#a1a1aa;line-height:1.6;text-align:center;">游客订单可使用下单邮箱与订单密码在网站查询订单详情。</td></tr>`
 	}
 	return renderBrandedHTML(siteName, siteURL, subject, inner)

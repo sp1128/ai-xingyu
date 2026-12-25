@@ -88,8 +88,13 @@ func (s *Service) SendOrderStatusEmailWithTemplate(toEmail string, input notific
 	if tmplSetting == nil {
 		return s.SendOrderStatusEmail(toEmail, input, locale)
 	}
-	subject, body := buildOrderStatusContentFromTemplate(input, locale, *tmplSetting)
+	subject, body, custom := buildOrderStatusContentFromTemplateCustom(input, locale, *tmplSetting)
 	htmlBody := buildOrderStatusHTML(input, locale, subject)
+	if custom {
+		// 后台配了自定义模板时，HTML 版与纯文本版用同一份渲染正文，避免两版内容不一致；
+		// 未配自定义（默认模板）保持固定版式文案。
+		htmlBody = buildOrderStatusHTMLWithCustomBody(input, locale, subject, body)
+	}
 	if input.AttachmentName != "" && input.AttachmentContent != "" {
 		return s.sendEmailWithAttachment(toEmail, subject, body, htmlBody, input.AttachmentName, input.AttachmentContent, input.MailBrand)
 	}
@@ -97,29 +102,46 @@ func (s *Service) SendOrderStatusEmailWithTemplate(toEmail string, input notific
 }
 
 func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusEmailInput, locale string, tmplSetting settingsmessaging.OrderEmailTemplateSetting) (string, string) {
-	normalized := normalizeLocale(locale)
+	subject, body, _ := buildOrderStatusContentFromTemplateCustom(input, locale, tmplSetting)
+	return subject, body
+}
 
-	// 根据订单状态选择场景模板
-	var sceneTmpl settingsmessaging.OrderEmailSceneTemplate
-	status := strings.ToLower(strings.TrimSpace(input.Status))
+// selectOrderEmailSceneTemplate 根据订单状态选择场景模板。
+func selectOrderEmailSceneTemplate(tmplSetting settingsmessaging.OrderEmailTemplateSetting, status string, hasFulfillment bool) settingsmessaging.OrderEmailSceneTemplate {
 	switch status {
 	case constants.OrderStatusPaid:
-		sceneTmpl = tmplSetting.Templates.Paid
+		return tmplSetting.Templates.Paid
 	case constants.OrderStatusDelivered, constants.OrderStatusCompleted:
-		if strings.TrimSpace(input.FulfillmentInfo) != "" {
-			sceneTmpl = tmplSetting.Templates.DeliveredWithContent
-		} else {
-			sceneTmpl = tmplSetting.Templates.Delivered
+		if hasFulfillment {
+			return tmplSetting.Templates.DeliveredWithContent
 		}
+		return tmplSetting.Templates.Delivered
 	case constants.OrderStatusRefunded:
-		sceneTmpl = tmplSetting.Templates.Refunded
+		return tmplSetting.Templates.Refunded
 	case constants.OrderStatusPartiallyRefunded:
-		sceneTmpl = tmplSetting.Templates.PartiallyRefunded
+		return tmplSetting.Templates.PartiallyRefunded
 	default:
-		sceneTmpl = tmplSetting.Templates.Default
+		return tmplSetting.Templates.Default
 	}
+}
 
+// buildOrderStatusContentFromTemplateCustom 渲染模板正文，并报告当前场景模板是否为后台自定义
+// （与默认模板不同）。默认模板时 HTML 版保持固定版式文案，自定义时 HTML 版渲染同一份正文。
+func buildOrderStatusContentFromTemplateCustom(input notificationcontract.OrderStatusEmailInput, locale string, tmplSetting settingsmessaging.OrderEmailTemplateSetting) (string, string, bool) {
+	normalized := normalizeLocale(locale)
+	status := strings.ToLower(strings.TrimSpace(input.Status))
+	hasFulfillment := strings.TrimSpace(input.FulfillmentInfo) != ""
+	sceneTmpl := selectOrderEmailSceneTemplate(tmplSetting, status, hasFulfillment)
 	localeTmpl := settingsmessaging.ResolveOrderEmailLocaleTemplate(sceneTmpl, normalized)
+
+	defaultSetting := settingsmessaging.DefaultOrderEmailTemplateSetting()
+	defaultLocaleTmpl := settingsmessaging.ResolveOrderEmailLocaleTemplate(
+		selectOrderEmailSceneTemplate(defaultSetting, status, hasFulfillment), normalized)
+	custom := localeTmpl != defaultLocaleTmpl ||
+		settingsmessaging.ResolveOrderEmailGuestTip(tmplSetting.GuestTip, normalized) !=
+			settingsmessaging.ResolveOrderEmailGuestTip(defaultSetting.GuestTip, normalized) ||
+		settingsmessaging.ResolveOrderEmailFulfillmentAttachmentTip(tmplSetting.FulfillmentAttachmentTip, normalized) !=
+			settingsmessaging.ResolveOrderEmailFulfillmentAttachmentTip(defaultSetting.FulfillmentAttachmentTip, normalized)
 
 	// 翻译状态标签
 	statusKey := "order.status." + status
@@ -171,22 +193,29 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 		}
 	}
 
-	return subject, body
+	return subject, body, custom
 }
 
-// SendCustomEmail 发送测试邮件或自定义邮件
-func (s *Service) SendCustomEmail(toEmail, subject, body string) error {
+// buildCustomEmailContent 组装测试/自定义邮件的主题、纯文本与 HTML 正文；
+// 主题/正文为空时用品牌文案兜底（站点名经 resolveBrand，不出现上游品牌残留）。
+func buildCustomEmailContent(subject, body string) (string, string, string) {
+	name, url := resolveBrand(mailbrand.Brand{}, "", "")
 	subject = strings.TrimSpace(subject)
 	if subject == "" {
 		subject = "SMTP 配置测试邮件"
 	}
 	body = strings.TrimSpace(body)
 	if body == "" {
-		body = "这是一封来自 Dujiao-Next 的 SMTP 测试邮件，说明当前配置可正常发送。"
+		body = fmt.Sprintf("这是一封来自 %s 的 SMTP 测试邮件，说明当前配置可正常发送。\n\n站点：%s\n网址：%s", name, name, url)
 	}
-	name, url := resolveBrand(mailbrand.Brand{}, "", "")
 	inner := "<tr><td style=\"font-size:15px;color:#52525b;line-height:1.7;white-space:pre-wrap;\">" + htmlEscape(body) + "</td></tr>"
-	return s.sendEmail(toEmail, subject, body, renderBrandedHTML(name, url, subject, inner))
+	return subject, body, renderBrandedHTML(name, url, subject, inner)
+}
+
+// SendCustomEmail 发送测试邮件或自定义邮件
+func (s *Service) SendCustomEmail(toEmail, subject, body string) error {
+	subject, body, htmlBody := buildCustomEmailContent(subject, body)
+	return s.sendEmail(toEmail, subject, body, htmlBody)
 }
 
 func (s *Service) sendTextEmail(toEmail, subject, body string, brands ...mailbrand.Brand) error {
