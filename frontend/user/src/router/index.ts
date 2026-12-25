@@ -336,11 +336,64 @@ const router = createRouter({
     ],
 })
 
+// 支付网关回跳落在站点根路径并携带 epay_return 等标记参数，
+// 前端需接住并跳到对应订单详情，否则用户付完只看到首页。
+const paymentReturnMarkers = [
+    'epay_return',
+    'alipay_return',
+    'wechat_return',
+    'epusdt_return',
+    'bepusdt_return',
+    'tokenpay_return',
+    'okpay_return',
+    'pp_return',
+    'stripe_return',
+]
+
+const readReturnQueryValue = (query: Record<string, unknown>, key: string): string => {
+    for (const [rawKey, rawValue] of Object.entries(query)) {
+        // 网关回跳 URL 可能带字面 &amp; 分隔符，键名会变成 amp;epay_return
+        const cleanedKey = rawKey.trim().toLowerCase().replace(/^(amp;)+/, '')
+        if (cleanedKey !== key) continue
+        const value = Array.isArray(rawValue) ? rawValue[0] : rawValue
+        const text = String(value ?? '').trim()
+        if (text !== '') return text
+    }
+    return ''
+}
+
+const resolvePaymentReturnTarget = (query: Record<string, unknown>): string => {
+    const hasMarker = paymentReturnMarkers.some(
+        (marker) => readReturnQueryValue(query, marker) !== '',
+    )
+    if (!hasMarker) return ''
+
+    const bizType = readReturnQueryValue(query, 'biz_type').toLowerCase()
+    const rechargeNo = readReturnQueryValue(query, 'recharge_no')
+    if (bizType === 'recharge' || rechargeNo !== '') {
+        return '/me/wallet'
+    }
+
+    const orderNo = readReturnQueryValue(query, 'order_no')
+    if (orderNo === '') return ''
+    const guest = readReturnQueryValue(query, 'guest').toLowerCase()
+    const isGuest = guest === '1' || guest === 'true' || guest === 'yes'
+    return isGuest
+        ? `/guest/orders/${encodeURIComponent(orderNo)}`
+        : `/orders/${encodeURIComponent(orderNo)}`
+}
+
 // Navigation Guard
 router.beforeEach(async (to, _from, next) => {
     const userAuthStore = useUserAuthStore()
     const appStore = useAppStore()
     void captureAffiliateFromRoute(to)
+
+    const paymentReturnTarget = resolvePaymentReturnTarget(to.query as Record<string, unknown>)
+    if (paymentReturnTarget !== '' && to.path !== paymentReturnTarget) {
+        next(paymentReturnTarget)
+        return
+    }
 
     // Ensure config is loaded before checking template mode
     if (!appStore.config) {
