@@ -29,7 +29,7 @@ jobs:
       - name: Build and push
         run: |
           set +e
-          docker buildx build --push \
+          docker buildx build --push --build-arg APP_VERSION=v1.6.2 \
             -t ghcr.io/sp1128/ai-xingyu:latest \
             -t ghcr.io/sp1128/ai-xingyu:${{ github.sha }} \
             . > /tmp/build.log 2>&1
