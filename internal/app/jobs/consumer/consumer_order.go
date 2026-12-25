@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/mail"
 	"strings"
 
 	"github.com/dujiao-next/internal/constants"
@@ -105,12 +106,9 @@ func (c *Consumer) handleOrderStatusEmail(ctx context.Context, task *asynq.Task)
 		receiverEmail = strings.TrimSpace(order.GuestEmail)
 		locale = strings.TrimSpace(order.GuestLocale)
 	}
-	if receiverEmail == "" {
+	receivers := orderStatusEmailReceivers(order, status, receiverEmail)
+	if len(receivers) == 0 {
 		logger.Debugw("worker_order_status_email_skip_empty_receiver", "order_id", order.ID, "order_no", order.OrderNo)
-		return nil
-	}
-	if telegramidentity.IsPlaceholderEmail(receiverEmail) {
-		logger.Debugw("worker_order_status_email_skip_placeholder_receiver", "order_id", order.ID, "order_no", order.OrderNo)
 		return nil
 	}
 	sender := c.resolveStatusEmailSender()
@@ -164,44 +162,75 @@ func (c *Consumer) handleOrderStatusEmail(ctx context.Context, task *asynq.Task)
 	if status == constants.OrderStatusDelivered || status == constants.OrderStatusCompleted {
 		input.Instructions = buildOrderInstructionsEmailText(order, locale)
 	}
-	if err := sender.SendOrderStatusEmailWithTemplate(receiverEmail, input, locale, tmplSetting); err != nil {
-		switch {
-		case errors.Is(err, notificationcontract.ErrEmailServiceDisabled):
-			logger.Debugw("worker_order_status_email_skip_email_disabled",
-				"order_id", order.ID,
-				"order_no", order.OrderNo,
-				"receiver_email", receiverEmail,
-				"status", status,
-			)
-			return nil
-		case errors.Is(err, notificationcontract.ErrEmailNotConfigured):
-			logger.Debugw("worker_order_status_email_skip_email_not_configured",
-				"order_id", order.ID,
-				"order_no", order.OrderNo,
-				"receiver_email", receiverEmail,
-				"status", status,
-			)
-			return nil
-		case errors.Is(err, notificationcontract.ErrInvalidEmail):
-			logger.Debugw("worker_order_status_email_skip_invalid_email",
-				"order_id", order.ID,
-				"order_no", order.OrderNo,
-				"receiver_email", receiverEmail,
-				"status", status,
-			)
-			return nil
-		default:
-			logger.Warnw("worker_order_status_email_send_failed",
-				"order_id", order.ID,
-				"order_no", order.OrderNo,
-				"receiver_email", receiverEmail,
-				"status", status,
-				"error", err,
-			)
-			return err
+	var sendErr error
+	for _, receiver := range receivers {
+		if err := sender.SendOrderStatusEmailWithTemplate(receiver, input, locale, tmplSetting); err != nil {
+			switch {
+			case errors.Is(err, notificationcontract.ErrEmailServiceDisabled),
+				errors.Is(err, notificationcontract.ErrEmailNotConfigured),
+				errors.Is(err, notificationcontract.ErrInvalidEmail):
+				logger.Debugw("worker_order_status_email_skip_send",
+					"order_id", order.ID,
+					"order_no", order.OrderNo,
+					"receiver_email", receiver,
+					"status", status,
+					"error", err,
+				)
+			default:
+				logger.Warnw("worker_order_status_email_send_failed",
+					"order_id", order.ID,
+					"order_no", order.OrderNo,
+					"receiver_email", receiver,
+					"status", status,
+					"error", err,
+				)
+				if sendErr == nil {
+					sendErr = err
+				}
+			}
 		}
 	}
-	return nil
+	return sendErr
+}
+
+// orderStatusEmailReceivers 计算订单状态邮件收件人。
+// 交付类（delivered/completed）邮件同时发下单邮箱与客户填写的收货邮箱
+// （人工交付表单 delivery_email），校验格式并去重；其他状态只发下单邮箱。
+func orderStatusEmailReceivers(order *orderdomain.Order, status, receiverEmail string) []string {
+	seen := make(map[string]struct{})
+	var receivers []string
+	add := func(raw string) {
+		email := strings.TrimSpace(raw)
+		if email == "" || telegramidentity.IsPlaceholderEmail(email) {
+			return
+		}
+		addr, err := mail.ParseAddress(email)
+		if err != nil || !strings.EqualFold(addr.Address, email) {
+			return
+		}
+		key := strings.ToLower(email)
+		if _, ok := seen[key]; ok {
+			return
+		}
+		seen[key] = struct{}{}
+		receivers = append(receivers, email)
+	}
+	add(receiverEmail)
+	if order == nil || (status != constants.OrderStatusDelivered && status != constants.OrderStatusCompleted) {
+		return receivers
+	}
+	collect := func(items []orderdomain.OrderItem) {
+		for _, item := range items {
+			if value, ok := item.ManualFormSubmissionJSON["delivery_email"].(string); ok {
+				add(value)
+			}
+		}
+	}
+	collect(order.Items)
+	for i := range order.Children {
+		collect(order.Children[i].Items)
+	}
+	return receivers
 }
 
 // handleWalletRechargeRefundEmail 按订单退款邮件的配置、模板和收件人规则发送充值退款通知。
