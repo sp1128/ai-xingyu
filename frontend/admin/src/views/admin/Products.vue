@@ -3,14 +3,15 @@ import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { ImageOff, ListFilter, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminProduct, AdminCategory, AdminProductSKU } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
 import { getFirstImageUrl } from '@/utils/image'
 import { formatMoney, getLocalizedText } from '@/utils/format'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -45,7 +46,7 @@ const categoryChildCountMap = ref(new Map<number, number>())
 const orderedCategories = ref<AdminCategory[]>([])
 const pagination = reactive({
   page: 1,
-  page_size: 10,
+  page_size: 20,
   total: 0,
   total_page: 0,
 })
@@ -184,37 +185,46 @@ const resolveManualStockMetrics = (product: AdminProduct) => {
   return { total, locked, sold }
 }
 
-const formatManualStockSummary = (product: AdminProduct) => {
-  const metrics = resolveManualStockMetrics(product)
-  const total = metrics.total
-  if (total === -1) {
-    return t('admin.products.stock.unlimited')
+// 库存列：剩余数量是主信息，已售和锁定作为补充
+const stockInfo = (product: AdminProduct) => {
+  const auto = product.fulfillment_type === 'auto'
+  const manual = resolveManualStockMetrics(product)
+  const remaining = auto ? toSafeInt(product.auto_stock_available) : manual.total
+  const sold = auto ? toSafeInt(product.auto_stock_sold) : manual.sold
+  const locked = auto ? toSafeInt(product.auto_stock_locked) : manual.locked
+  const notes = [t('admin.products.stock.sold', { count: sold })]
+  if (locked > 0) notes.push(t('admin.products.stock.locked', { count: locked }))
+  return {
+    soldOut: remaining === 0,
+    text: remaining === -1 ? t('admin.products.stock.unlimitedShort') : remaining === 0 ? t('admin.products.stock.soldOut') : String(remaining),
+    note: notes.join(' · '),
   }
-  const locked = metrics.locked
-  const sold = metrics.sold
-  const remaining = Math.max(total, 0)
-  return t('admin.products.stock.manualSummary', { remaining, locked, sold })
 }
 
-const formatAutoStockSummary = (product: AdminProduct) => {
-  const total = toSafeInt(product?.auto_stock_total)
-  const locked = toSafeInt(product?.auto_stock_locked)
-  const sold = toSafeInt(product?.auto_stock_sold)
-  const available = toSafeInt(product?.auto_stock_available)
-  return t('admin.products.stock.summary', { total, locked, sold, available })
+// 名称下方的一行说明，只列与默认值不同或影响履约的属性
+const productMeta = (product: AdminProduct) => [
+  `#${product.id}`,
+  product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual'),
+  product.purchase_type === 'guest' ? t('admin.products.purchaseType.guest') : t('admin.products.purchaseType.member'),
+  product.is_mapped ? t('admin.products.mappedProduct') : '',
+  resolveAffiliateRate(product) === 0 ? '' : affiliateBadgeText(product),
+].filter(Boolean).join(' · ')
+
+const statusTabs = computed(() => [
+  { value: 'all', label: t('admin.products.tabs.all') },
+  { value: 'active', label: t('admin.products.filters.statusActive') },
+  { value: 'inactive', label: t('admin.products.filters.statusInactive') },
+])
+
+const selectStatusTab = (value: string) => {
+  if (statusFilter.value === value) return
+  statusFilter.value = value
+  handleSearch()
 }
 
-const purchaseTypeBadgeClass = (product: AdminProduct) => {
-  return product?.purchase_type === 'guest'
-    ? 'border-sky-200 bg-sky-50 text-sky-700'
-    : 'border-indigo-200 bg-indigo-50 text-indigo-700'
-}
-
-const fulfillmentTypeBadgeClass = (product: AdminProduct) => {
-  return product?.fulfillment_type === 'auto'
-    ? 'border-violet-200 bg-violet-50 text-violet-700'
-    : 'border-amber-200 bg-amber-50 text-amber-700'
-}
+const extraFilterCount = computed(() => [stockStatus.value, wholesaleStatus.value].filter((value) => value !== 'all').length)
+const showMoreFilters = ref(false)
+const hasAnyFilter = computed(() => Boolean(searchQuery.value) || statusFilter.value !== 'all' || categoryFilter.value !== 'all' || extraFilterCount.value > 0)
 
 // 返利比例：null/缺省 = 继承全站，0 = 不参与，其余为商品级自定义比例。
 const resolveAffiliateRate = (product: AdminProduct): number | null => {
@@ -224,36 +234,11 @@ const resolveAffiliateRate = (product: AdminProduct): number | null => {
   return Number.isFinite(value) ? value : null
 }
 
-const affiliateBadgeClass = (product: AdminProduct) => {
-  const rate = resolveAffiliateRate(product)
-  if (rate === null || rate === 0) return 'border-border bg-muted/30 text-muted-foreground'
-  return 'border-sky-200 bg-sky-50 text-sky-700'
-}
-
 const affiliateBadgeText = (product: AdminProduct) => {
   const rate = resolveAffiliateRate(product)
   if (rate === null) return t('admin.products.affiliate.inherit')
   if (rate === 0) return t('admin.products.affiliate.disabled')
   return t('admin.products.affiliate.custom', { rate })
-}
-
-const manualStockBadgeClass = (product: AdminProduct) => {
-  const total = resolveManualStockMetrics(product).total
-  if (total === -1) {
-    return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  }
-  if (total <= 0) {
-    return 'border-rose-200 bg-rose-50 text-rose-700'
-  }
-  return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-}
-
-const autoStockBadgeClass = (product: AdminProduct) => {
-  const available = toSafeInt(product?.auto_stock_available)
-  if (available <= 0) {
-    return 'border-rose-200 bg-rose-50 text-rose-700'
-  }
-  return 'border-emerald-200 bg-emerald-50 text-emerald-700'
 }
 
 const fetchProducts = async (options: ListFetchOptions = {}) => {
@@ -366,7 +351,7 @@ const resetFilters = () => {
   categoryFilter.value = 'all'
   pagination.page = 1
   if (route.query.wholesale !== undefined) {
-    router.replace({ query: { ...route.query, wholesale: undefined } })
+    router.replace({ query: { ...route.query, wholesale: undefined, stock: undefined } })
   } else {
     fetchProducts({ preserveRows: true })
   }
@@ -483,8 +468,15 @@ const saveCategory = async (product: AdminProduct, newCategoryId: unknown) => {
   }
 }
 
+// 仪表盘「库存不足」入口：?stock=low
+const syncStockStatusFromRoute = (value: unknown) => {
+  if (['low', 'normal', 'unlimited'].includes(String(value))) stockStatus.value = String(value)
+}
+
 onMounted(() => {
+  syncStockStatusFromRoute(route.query.stock)
   syncWholesaleStatusFromRoute(route.query.wholesale)
+  showMoreFilters.value = extraFilterCount.value > 0
   fetchProducts()
   fetchCategories()
   fetchSiteCurrency()
@@ -517,34 +509,69 @@ watch(
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.products.title') }}</h1>
-      <Button class="w-full sm:w-auto" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-xl font-semibold">{{ t('admin.products.title') }}</h1>
+      <Button @click="openCreateModal"><Plus />{{ t('admin.products.create') }}</Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="relative w-full md:w-80">
-          <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+    <div class="rounded-xl border border-border bg-card">
+      <div class="flex overflow-x-auto border-b border-border px-2" role="tablist" :aria-label="t('admin.products.filters.statusPlaceholder')">
+        <button
+          v-for="tab in statusTabs"
+          :key="tab.value"
+          type="button"
+          role="tab"
+          :aria-selected="statusFilter === tab.value"
+          class="-mb-px shrink-0 border-b-2 px-3 py-3 text-sm transition-colors"
+          :class="statusFilter === tab.value ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+          @click="selectStatusTab(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+
+      <div class="space-y-3 border-b border-border p-3">
+        <div class="flex flex-wrap gap-2">
+          <div class="relative min-w-0 flex-1 basis-full sm:max-w-md sm:basis-60">
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="admin-products-search"
+              v-model="searchQuery"
+              class="pl-9"
+              :placeholder="t('admin.products.searchPlaceholder')"
+              :aria-label="t('admin.products.searchPlaceholder')"
+              @update:modelValue="debouncedSearch"
+              @keydown.enter="handleSearch"
+            />
           </div>
-          <Input
-            id="admin-products-search"
-            v-model="searchQuery"
-            class="pl-9"
-            :placeholder="t('admin.products.searchPlaceholder')"
-            @update:modelValue="debouncedSearch"
-            @keydown.enter="handleSearch"
-          />
-        </div>
-        <div class="w-full md:w-56">
-          <Select v-model="stockStatus" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
-              <SelectValue :placeholder="t('admin.products.filters.stockStatusPlaceholder')" />
+          <Select v-model="categoryFilter" @update:modelValue="handleSearch">
+            <SelectTrigger class="min-w-0 flex-1 sm:w-48 sm:flex-none" :aria-label="t('admin.products.filters.categoryPlaceholder')">
+              <SelectValue :placeholder="t('admin.products.filters.categoryPlaceholder')" />
             </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{{ t('admin.products.filters.categoryAll') }}</SelectItem>
+              <SelectItem
+                v-for="item in categoryOptions"
+                :key="item.category.id"
+                :value="String(item.category.id)"
+                :disabled="!item.selectable"
+                :class="item.depth > 0 ? 'pl-5' : ''"
+              >
+                {{ getProductCategoryLabel(item.category) }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" :aria-expanded="showMoreFilters" @click="showMoreFilters = !showMoreFilters">
+            <ListFilter />
+            {{ t('admin.common.moreFilters') }}
+            <span v-if="extraFilterCount" class="rounded-full bg-primary px-1.5 text-[11px] leading-5 text-primary-foreground">{{ extraFilterCount }}</span>
+          </Button>
+          <Button v-if="hasAnyFilter" variant="ghost" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
+        </div>
+        <div v-if="showMoreFilters" class="grid gap-3 sm:flex">
+          <Select v-model="stockStatus" @update:modelValue="handleSearch">
+            <SelectTrigger class="sm:w-48" :aria-label="t('admin.products.filters.stockStatusPlaceholder')"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{{ t('admin.products.filters.stockStatusAll') }}</SelectItem>
               <SelectItem value="low">{{ t('admin.products.stockStatus.low') }}</SelectItem>
@@ -552,43 +579,8 @@ watch(
               <SelectItem value="unlimited">{{ t('admin.products.stockStatus.unlimited') }}</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-        <div class="w-full md:w-56">
-          <Select v-model="categoryFilter" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
-              <SelectValue :placeholder="t('admin.products.filters.categoryPlaceholder')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{{ t('admin.products.filters.categoryAll') }}</SelectItem>
-              <SelectItem
-                v-for="item in flattenAdminCategories(categories).map(i => ({ ...i, selectable: isAdminProductCategorySelectable(i.category, categoryChildCountMap) }))"
-                :key="item.category.id"
-                :value="String(item.category.id)"
-                :disabled="!item.selectable"
-                :class="item.depth > 0 ? 'pl-5' : ''"
-              >
-                {{ buildAdminCategoryPath(item.category, categoryMap, (c) => getLocalizedText(c.name)) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div class="w-full md:w-48">
-          <Select v-model="statusFilter" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
-              <SelectValue :placeholder="t('admin.products.filters.statusPlaceholder')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{{ t('admin.products.filters.statusAll') }}</SelectItem>
-              <SelectItem value="active">{{ t('admin.products.filters.statusActive') }}</SelectItem>
-              <SelectItem value="inactive">{{ t('admin.products.filters.statusInactive') }}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div class="w-full md:w-48">
           <Select v-model="wholesaleStatus" @update:modelValue="handleWholesaleStatusChange">
-            <SelectTrigger class="h-9 w-full">
-              <SelectValue :placeholder="t('admin.products.filters.wholesalePlaceholder')" />
-            </SelectTrigger>
+            <SelectTrigger class="sm:w-48" :aria-label="t('admin.products.filters.wholesalePlaceholder')"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{{ t('admin.products.filters.wholesaleAll') }}</SelectItem>
               <SelectItem value="enabled">{{ t('admin.products.filters.wholesaleEnabled') }}</SelectItem>
@@ -596,221 +588,186 @@ watch(
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" size="sm" class="h-9 w-full sm:w-auto" @click="resetFilters">
-          {{ t('admin.common.reset') }}
-        </Button>
       </div>
-    </div>
 
-    <!-- Batch action bar -->
-    <div v-if="selectedIds.size > 0" class="flex flex-wrap items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
-      <span class="text-sm font-medium">{{ t('admin.products.batch.selected', { count: selectedIds.size }) }}</span>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(true)">{{ t('admin.products.batch.activate') }}</Button>
-        <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(false)">{{ t('admin.products.batch.deactivate') }}</Button>
-        <div class="flex items-center gap-1">
-          <Select v-model="batchCategoryId">
-            <SelectTrigger class="h-8 w-[160px] text-xs"><SelectValue :placeholder="t('admin.products.batch.categoryPlaceholder')" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="item in flattenAdminCategories(categories).map(i => ({ ...i, selectable: isAdminProductCategorySelectable(i.category, categoryChildCountMap) }))"
-                :key="item.category.id"
-                :value="String(item.category.id)"
-                :disabled="!item.selectable"
-                :class="item.depth > 0 ? 'pl-5' : ''"
-              >
-                {{ buildAdminCategoryPath(item.category, categoryMap, (c) => getLocalizedText(c.name)) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" :disabled="batchOperating || !batchCategoryId" @click="handleBatchCategory">{{ t('admin.products.batch.moveCategory') }}</Button>
-        </div>
-        <div class="flex items-center gap-1">
-          <Select v-model="batchStockDisplayMode">
-            <SelectTrigger class="h-8 w-[140px] text-xs"><SelectValue :placeholder="t('admin.products.batch.stockDisplayPlaceholder')" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="mode in stockDisplayModes" :key="mode" :value="mode">{{ t(`admin.products.form.stockDisplayModes.${mode}`) }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" :disabled="batchOperating || !batchStockDisplayMode" @click="handleBatchStockDisplay">{{ t('admin.products.batch.applyStockDisplay') }}</Button>
-        </div>
-        <div class="flex items-center gap-1">
-          <Select v-model="batchPurchaseType">
-            <SelectTrigger class="h-8 w-[140px] text-xs"><SelectValue :placeholder="t('admin.products.batch.purchaseTypePlaceholder')" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="type in purchaseTypes" :key="type" :value="type">{{ t(`admin.products.purchaseType.${type}`) }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" :disabled="batchOperating || !batchPurchaseType" @click="handleBatchPurchaseType">{{ t('admin.products.batch.applyPurchaseType') }}</Button>
-        </div>
-        <Button size="sm" variant="destructive" :disabled="batchOperating" @click="handleBatchDelete">{{ t('admin.products.batch.delete') }}</Button>
-      </div>
-      <button class="ml-auto text-xs text-muted-foreground hover:text-foreground" @click="selectedIds = new Set()">{{ t('admin.products.batch.clearSelection') }}</button>
-    </div>
-
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[920px]">
-        <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
-          <TableRow>
-            <TableHead class="w-10 px-3 py-3">
-              <Checkbox :model-value="allSelected ? true : (selectedIds.size > 0 ? 'indeterminate' : false)" @update:model-value="toggleSelectAll" />
-            </TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.id') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[320px]">{{ t('admin.products.table.name') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.price') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[220px]">{{ t('admin.products.table.category') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.sort') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.products.table.status') }}</TableHead>
-            <TableHead class="px-6 py-3 text-right">{{ t('admin.products.table.action') }}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody class="divide-y divide-border">
-          <TableRow v-if="loading">
-            <TableCell :colspan="8" class="p-0">
-              <TableSkeleton :columns="7" :rows="5" />
-            </TableCell>
-          </TableRow>
-          <TableRow v-else-if="products.length === 0">
-            <TableCell colspan="8" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.products.empty') }}</TableCell>
-          </TableRow>
-          <TableRow v-for="product in products" :key="product.id" class="hover:bg-muted/30">
-            <TableCell class="w-10 px-3 py-4">
-              <Checkbox :model-value="selectedIds.has(product.id)" @update:model-value="() => toggleSelect(product.id)" />
-            </TableCell>
-            <TableCell class="px-6 py-4">
-              <IdCell :value="product.id" />
-            </TableCell>
-            <TableCell class="px-6 py-4">
-              <div class="flex min-w-[320px] items-center gap-4">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 text-xs text-muted-foreground">
-                  <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
-                  <span v-else>{{ t('admin.common.noImage') }}</span>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="font-medium text-foreground break-words">{{ getLocalizedText(product.title) }}</div>
-                  <div class="text-xs text-muted-foreground font-mono break-all">{{ product.slug }}</div>
-                  <div class="mt-2 flex flex-wrap gap-2">
-                    <span class="rounded-full border px-2 py-0.5 text-[11px]" :class="purchaseTypeBadgeClass(product)">
-                      {{ product.purchase_type === 'guest' ? t('admin.products.purchaseType.guest') : t('admin.products.purchaseType.member') }}
-                    </span>
-                    <span class="rounded-full border px-2 py-0.5 text-[11px]" :class="fulfillmentTypeBadgeClass(product)">
-                      {{ product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual') }}
-                    </span>
-                    <span
-                      v-if="product.is_mapped"
-                      class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-700"
-                    >
-                      {{ t('admin.products.mappedProduct') }}
-                    </span>
-                    <span
-                      class="rounded-full border px-2 py-0.5 text-[11px]"
-                      :class="affiliateBadgeClass(product)"
-                    >
-                      {{ affiliateBadgeText(product) }}
-                    </span>
-                    <span
-                      v-if="product.fulfillment_type === 'manual'"
-                      class="rounded-full border px-2 py-0.5 text-[11px]"
-                      :class="manualStockBadgeClass(product)"
-                    >
-                      {{ formatManualStockSummary(product) }}
-                    </span>
-                    <span
-                      v-if="product.fulfillment_type === 'auto'"
-                      class="rounded-full border px-2 py-0.5 text-[11px]"
-                      :class="autoStockBadgeClass(product)"
-                    >
-                      {{ formatAutoStockSummary(product) }}
-                    </span>
-                    <span
-                      v-for="(tag, index) in (product.tags || []).slice(0, 3)"
-                      :key="index"
-                      class="rounded-full border border-border bg-muted/30 px-2 py-0.5 text-[11px] text-muted-foreground"
-                    >
-                      # {{ tag }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </TableCell>
-            <TableCell class="px-6 py-4">
-              <div class="font-mono text-foreground">{{ formatPrice(product.price_amount, siteCurrency) }}</div>
-              <div v-if="formatWholesaleSummary(product)" class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
-                {{ formatWholesaleSummary(product) }}
-              </div>
-            </TableCell>
-            <TableCell class="px-6 py-4 min-w-[220px]">
-              <div v-if="editingCategoryId === product.id" class="min-w-[140px]">
-                <Select
-                  :modelValue="String(product.category_id || '')"
-                  @update:modelValue="(val) => saveCategory(product, val)"
+      <!-- 批量操作 -->
+      <div v-if="selectedIds.size > 0" class="flex flex-wrap items-center gap-3 border-b border-border bg-secondary/70 px-4 py-3">
+        <span class="text-sm font-medium">{{ t('admin.products.batch.selected', { count: selectedIds.size }) }}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(true)">{{ t('admin.products.batch.activate') }}</Button>
+          <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(false)">{{ t('admin.products.batch.deactivate') }}</Button>
+          <div class="flex items-center gap-1">
+            <Select v-model="batchCategoryId">
+              <SelectTrigger class="h-8 w-[160px] bg-card text-xs"><SelectValue :placeholder="t('admin.products.batch.categoryPlaceholder')" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in categoryOptions"
+                  :key="item.category.id"
+                  :value="String(item.category.id)"
+                  :disabled="!item.selectable"
+                  :class="item.depth > 0 ? 'pl-5' : ''"
                 >
-                  <SelectTrigger class="h-7 w-full text-xs">
-                    <SelectValue :placeholder="t('admin.products.uncategorized')" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      v-for="item in categoryOptions"
-                      :key="item.category.id"
-                      :value="String(item.category.id)"
-                      :disabled="!item.selectable"
-                      :class="item.depth > 0 ? 'pl-6' : ''"
-                    >
-                      {{ item.depth > 0 ? getLocalizedText(item.category.name) : getProductCategoryLabel(item.category) }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                  {{ getProductCategoryLabel(item.category) }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" :disabled="batchOperating || !batchCategoryId" @click="handleBatchCategory">{{ t('admin.products.batch.moveCategory') }}</Button>
+          </div>
+          <div class="flex items-center gap-1">
+            <Select v-model="batchStockDisplayMode">
+              <SelectTrigger class="h-8 w-[140px] bg-card text-xs"><SelectValue :placeholder="t('admin.products.batch.stockDisplayPlaceholder')" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="mode in stockDisplayModes" :key="mode" :value="mode">{{ t(`admin.products.form.stockDisplayModes.${mode}`) }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" :disabled="batchOperating || !batchStockDisplayMode" @click="handleBatchStockDisplay">{{ t('admin.products.batch.applyStockDisplay') }}</Button>
+          </div>
+          <div class="flex items-center gap-1">
+            <Select v-model="batchPurchaseType">
+              <SelectTrigger class="h-8 w-[140px] bg-card text-xs"><SelectValue :placeholder="t('admin.products.batch.purchaseTypePlaceholder')" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="type in purchaseTypes" :key="type" :value="type">{{ t(`admin.products.purchaseType.${type}`) }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" :disabled="batchOperating || !batchPurchaseType" @click="handleBatchPurchaseType">{{ t('admin.products.batch.applyPurchaseType') }}</Button>
+          </div>
+          <Button size="sm" variant="destructive" :disabled="batchOperating" @click="handleBatchDelete">{{ t('admin.products.batch.delete') }}</Button>
+        </div>
+        <button class="ml-auto text-xs text-muted-foreground hover:text-foreground" @click="selectedIds = new Set()">{{ t('admin.products.batch.clearSelection') }}</button>
+      </div>
+
+      <TableSkeleton v-if="loading" :columns="6" :rows="6" />
+      <div v-else-if="products.length === 0" class="px-4 py-14 text-center text-sm text-muted-foreground">{{ t('admin.products.empty') }}</div>
+      <template v-else>
+        <!-- 电脑：表格 -->
+        <div class="hidden xl:block">
+          <Table class="table-fixed">
+            <TableHeader class="text-xs text-muted-foreground">
+              <TableRow class="hover:bg-transparent">
+                <TableHead class="w-11 pl-4 pr-0">
+                  <Checkbox :model-value="allSelected ? true : (selectedIds.size > 0 ? 'indeterminate' : false)" :aria-label="t('admin.products.batch.selectAll')" @update:model-value="toggleSelectAll" />
+                </TableHead>
+                <TableHead class="px-3">{{ t('admin.products.table.name') }}</TableHead>
+                <TableHead class="w-32 px-3 text-right">{{ t('admin.products.table.price') }}</TableHead>
+                <TableHead class="w-32 px-3">{{ t('admin.products.table.stock') }}</TableHead>
+                <TableHead class="w-44 px-3">{{ t('admin.products.table.category') }}</TableHead>
+                <TableHead class="w-20 px-3">{{ t('admin.products.table.sort') }}</TableHead>
+                <TableHead class="w-16 px-3">{{ t('admin.products.status.active') }}</TableHead>
+                <TableHead class="w-32 px-4 text-right">{{ t('admin.products.table.action') }}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="product in products" :key="product.id" class="cursor-pointer hover:bg-secondary/40" @click="openEditById(product.id)">
+                <TableCell class="py-2.5 pl-4 pr-0" @click.stop>
+                  <Checkbox :model-value="selectedIds.has(product.id)" :aria-label="getLocalizedText(product.title)" @update:model-value="() => toggleSelect(product.id)" />
+                </TableCell>
+                <TableCell class="px-3 py-2.5">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-secondary text-muted-foreground">
+                        <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" alt="" loading="lazy" class="h-full w-full object-cover" />
+                        <ImageOff v-else class="h-4 w-4" />
+                      </div>
+                    <div class="min-w-0">
+                      <div class="break-words font-medium">{{ getLocalizedText(product.title) }}</div>
+                      <div class="text-xs text-muted-foreground">{{ productMeta(product) }}</div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell class="px-3 py-2.5 text-right tabular-nums">
+                  <div class="font-medium">{{ formatPrice(product.price_amount, siteCurrency) }}</div>
+                  <div v-if="formatWholesaleSummary(product)" class="truncate text-xs text-muted-foreground" :title="formatWholesaleSummary(product)">{{ formatWholesaleSummary(product) }}</div>
+                </TableCell>
+                <TableCell class="px-3 py-2.5">
+                  <div class="tabular-nums" :class="stockInfo(product).soldOut ? 'font-medium text-destructive' : ''">{{ stockInfo(product).text }}</div>
+                  <div class="text-xs tabular-nums text-muted-foreground">{{ stockInfo(product).note }}</div>
+                </TableCell>
+                <TableCell class="px-3 py-2.5" @click.stop>
+                  <Select v-if="editingCategoryId === product.id" :modelValue="String(product.category_id || '')" @update:modelValue="(val) => saveCategory(product, val)">
+                    <SelectTrigger class="h-8 w-full text-sm"><SelectValue :placeholder="t('admin.products.uncategorized')" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="item in categoryOptions"
+                        :key="item.category.id"
+                        :value="String(item.category.id)"
+                        :disabled="!item.selectable"
+                        :class="item.depth > 0 ? 'pl-5' : ''"
+                      >
+                        {{ getProductCategoryLabel(item.category) }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <button v-else type="button" class="max-w-full truncate rounded border-b border-dashed border-input text-left text-sm hover:border-primary hover:text-primary" :title="t('admin.common.clickToEdit')" @click="startEditCategory(product)">
+                    {{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}
+                  </button>
+                </TableCell>
+                <TableCell class="px-3 py-2.5" @click.stop>
+                  <Input
+                    v-if="editingSortId === product.id"
+                    :id="`sort-input-${product.id}`"
+                    v-model="editingSortValue"
+                    type="number"
+                    min="0"
+                    class="h-8 w-16 px-2 text-sm"
+                    @keydown.enter="saveSort(product)"
+                    @keydown.escape="cancelEditSort"
+                    @blur="saveSort(product)"
+                  />
+                  <button v-else type="button" class="rounded border-b border-dashed border-input text-sm tabular-nums hover:border-primary hover:text-primary" :title="t('admin.common.clickToEdit')" @click="startEditSort(product)">
+                    {{ product.sort_order || 0 }}
+                  </button>
+                </TableCell>
+                <TableCell class="px-3 py-2.5" @click.stop>
+                  <Switch
+                    class="align-middle"
+                    :model-value="product.is_active"
+                    :aria-label="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')"
+                    :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')"
+                    @update:model-value="toggleStatus(product)"
+                  />
+                </TableCell>
+                <TableCell class="px-4 py-2.5" @click.stop>
+                  <div class="flex items-center justify-end gap-1">
+                    <Button size="sm" variant="outline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
+                    <Button size="icon-sm" variant="ghost" class="text-muted-foreground hover:text-destructive" :aria-label="t('admin.products.actions.delete')" :title="t('admin.products.actions.delete')" @click="handleDelete(product)"><Trash2 /></Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+
+        <!-- 手机和平板：卡片 -->
+        <ul class="divide-y divide-border xl:hidden">
+          <li v-for="product in products" :key="product.id" class="flex gap-3 p-4" @click="openEditById(product.id)">
+            <span class="pt-0.5" @click.stop>
+              <Checkbox :model-value="selectedIds.has(product.id)" :aria-label="getLocalizedText(product.title)" @update:model-value="() => toggleSelect(product.id)" />
+            </span>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 break-words font-medium">{{ getLocalizedText(product.title) }}</div>
+                <span @click.stop>
+                  <Switch
+                    :model-value="product.is_active"
+                    :aria-label="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')"
+                    @update:model-value="toggleStatus(product)"
+                  />
+                </span>
               </div>
-              <span
-                v-else
-                class="inline-flex max-w-full cursor-pointer rounded-full border border-border px-2 py-1 text-xs leading-5 text-muted-foreground transition-colors hover:border-primary hover:text-primary break-words"
-                :title="t('admin.common.clickToEdit')"
-                @click="startEditCategory(product)"
-              >
-                {{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}
-              </span>
-            </TableCell>
-            <TableCell class="px-6 py-4">
-              <div v-if="editingSortId === product.id" class="flex items-center gap-1">
-                <Input
-                  :id="`sort-input-${product.id}`"
-                  v-model="editingSortValue"
-                  type="number"
-                  min="0"
-                  class="h-7 w-20 text-xs"
-                  @keydown.enter="saveSort(product)"
-                  @keydown.escape="cancelEditSort"
-                  @blur="saveSort(product)"
-                />
+              <div class="text-xs text-muted-foreground">{{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }} · {{ productMeta(product) }}</div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="text-sm tabular-nums">
+                  <span class="font-semibold">{{ formatPrice(product.price_amount, siteCurrency) }}</span>
+                  <span class="ml-3 text-xs" :class="stockInfo(product).soldOut ? 'text-destructive' : 'text-muted-foreground'">{{ t('admin.products.table.stock') }} {{ stockInfo(product).text }}</span>
+                </div>
+                <div class="flex items-center gap-1" @click.stop>
+                  <Button size="icon" variant="ghost" class="text-muted-foreground" :aria-label="t('admin.products.actions.delete')" @click="handleDelete(product)"><Trash2 /></Button>
+                  <Button variant="outline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
+                </div>
               </div>
-              <span
-                v-else
-                class="cursor-pointer rounded-full border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
-                :title="t('admin.common.clickToEdit')"
-                @click="startEditSort(product)"
-              >
-                {{ product.sort_order || 0 }}
-              </span>
-            </TableCell>
-            <TableCell class="px-6 py-4">
-              <span
-                class="inline-flex cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors"
-                :class="product.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
-                :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')"
-                @click="toggleStatus(product)"
-              >
-                {{ product.is_active ? t('admin.products.status.active') : t('admin.products.status.inactive') }}
-              </span>
-            </TableCell>
-            <TableCell class="px-6 py-4 text-right">
-              <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="outline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(product)">{{ t('admin.products.actions.delete') }}</Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+            </div>
+          </li>
+        </ul>
+      </template>
 
       <ListPagination
         :page="pagination.page"

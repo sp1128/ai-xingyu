@@ -328,6 +328,9 @@ onMounted(() => {
   if (route.query.user_id) {
     filters.userId = String(route.query.user_id || '')
   }
+  if (route.query.status) {
+    filters.status = String(route.query.status)
+  }
   fetchPayments()
   const paymentId = Number(route.query.payment_id)
   if (Number.isFinite(paymentId) && paymentId > 0) {

@@ -4,62 +4,146 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  /* 与前台商城同一套海青 + 冷灰配色 */
   :root {
+    --page: 192 26% 96%;
     --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --foreground: 194 47% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 194 47% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
+    --popover-foreground: 194 47% 12%;
+    --primary: 186 82% 25%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 188 24% 93%;
+    --secondary-foreground: 194 47% 12%;
+    --muted: 188 24% 93%;
+    --muted-foreground: 196 15% 38%;
+    --accent: 188 24% 93%;
+    --accent-foreground: 194 47% 12%;
+    --destructive: 2 62% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 36 100% 33%;
+    --border: 192 18% 87%;
+    --input: 192 16% 82%;
+    --ring: 186 82% 25%;
     --radius: 0.5rem;
-    --chart-1: 176 72% 34%;
-    --chart-2: 32 94% 52%;
-    --chart-3: 215 25% 40%;
+    --chart-1: 185 100% 31%;
+    --chart-2: 2 58% 50%;
+    --chart-3: 192 14% 78%;
     --chart-4: 45 86% 58%;
     --chart-5: 195 65% 42%;
   }
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --chart-1: 176 72% 40%;
-    --chart-2: 32 94% 52%;
-    --chart-3: 195 65% 42%;
+    color-scheme: dark;
+    --page: 196 43% 7%;
+    --background: 197 37% 11%;
+    --foreground: 192 29% 93%;
+    --card: 197 37% 11%;
+    --card-foreground: 192 29% 93%;
+    --popover: 197 36% 13%;
+    --popover-foreground: 192 29% 93%;
+    --primary: 184 54% 60%;
+    --primary-foreground: 186 79% 9%;
+    --secondary: 197 32% 16%;
+    --secondary-foreground: 192 29% 93%;
+    --muted: 197 32% 16%;
+    --muted-foreground: 195 14% 65%;
+    --accent: 197 32% 18%;
+    --accent-foreground: 192 29% 93%;
+    --destructive: 2 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 43 90% 60%;
+    --border: 195 24% 21%;
+    --input: 195 22% 27%;
+    --ring: 184 54% 60%;
+    --chart-1: 185 100% 34%;
+    --chart-2: 3 68% 62%;
+    --chart-3: 195 16% 34%;
     --chart-4: 45 86% 58%;
     --chart-5: 215 25% 40%;
+
+    /*
+     * 各页面的状态标签直接写了 bg-xxx-50 / border-xxx-200 / text-xxx-700 这类浅色配色。
+     * 暗色下在这里统一换成对应色相的深底浅字，不用逐页补 dark: 变体。
+     */
+    --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 14%, transparent);
+    --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 22%, transparent);
+    --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 34%, transparent);
+    --color-emerald-600: var(--color-emerald-400);
+    --color-emerald-700: var(--color-emerald-300);
+    --color-green-50: color-mix(in oklab, var(--color-green-500) 14%, transparent);
+    --color-green-100: color-mix(in oklab, var(--color-green-500) 22%, transparent);
+    --color-green-200: color-mix(in oklab, var(--color-green-500) 34%, transparent);
+    --color-green-600: var(--color-green-400);
+    --color-green-700: var(--color-green-300);
+    --color-amber-50: color-mix(in oklab, var(--color-amber-500) 14%, transparent);
+    --color-amber-100: color-mix(in oklab, var(--color-amber-500) 22%, transparent);
+    --color-amber-200: color-mix(in oklab, var(--color-amber-500) 34%, transparent);
+    --color-amber-600: var(--color-amber-400);
+    --color-amber-700: var(--color-amber-300);
+    --color-amber-800: var(--color-amber-300);
+    --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 14%, transparent);
+    --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 22%, transparent);
+    --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 34%, transparent);
+    --color-yellow-600: var(--color-yellow-400);
+    --color-yellow-700: var(--color-yellow-300);
+    --color-orange-50: color-mix(in oklab, var(--color-orange-500) 14%, transparent);
+    --color-orange-100: color-mix(in oklab, var(--color-orange-500) 22%, transparent);
+    --color-orange-200: color-mix(in oklab, var(--color-orange-500) 34%, transparent);
+    --color-orange-600: var(--color-orange-400);
+    --color-orange-700: var(--color-orange-300);
+    --color-rose-50: color-mix(in oklab, var(--color-rose-500) 14%, transparent);
+    --color-rose-100: color-mix(in oklab, var(--color-rose-500) 22%, transparent);
+    --color-rose-200: color-mix(in oklab, var(--color-rose-500) 34%, transparent);
+    --color-rose-600: var(--color-rose-400);
+    --color-rose-700: var(--color-rose-300);
+    --color-rose-800: var(--color-rose-300);
+    --color-red-50: color-mix(in oklab, var(--color-red-500) 14%, transparent);
+    --color-red-100: color-mix(in oklab, var(--color-red-500) 22%, transparent);
+    --color-red-200: color-mix(in oklab, var(--color-red-500) 34%, transparent);
+    --color-red-600: var(--color-red-400);
+    --color-red-700: var(--color-red-300);
+    --color-sky-50: color-mix(in oklab, var(--color-sky-500) 14%, transparent);
+    --color-sky-100: color-mix(in oklab, var(--color-sky-500) 22%, transparent);
+    --color-sky-200: color-mix(in oklab, var(--color-sky-500) 34%, transparent);
+    --color-sky-600: var(--color-sky-400);
+    --color-sky-700: var(--color-sky-300);
+    --color-sky-800: var(--color-sky-300);
+    --color-blue-50: color-mix(in oklab, var(--color-blue-500) 14%, transparent);
+    --color-blue-100: color-mix(in oklab, var(--color-blue-500) 22%, transparent);
+    --color-blue-200: color-mix(in oklab, var(--color-blue-500) 34%, transparent);
+    --color-blue-600: var(--color-blue-400);
+    --color-blue-700: var(--color-blue-300);
+    --color-blue-800: var(--color-blue-300);
+    --color-indigo-50: color-mix(in oklab, var(--color-indigo-500) 14%, transparent);
+    --color-indigo-100: color-mix(in oklab, var(--color-indigo-500) 22%, transparent);
+    --color-indigo-200: color-mix(in oklab, var(--color-indigo-500) 34%, transparent);
+    --color-indigo-600: var(--color-indigo-400);
+    --color-indigo-700: var(--color-indigo-300);
+    --color-indigo-800: var(--color-indigo-300);
+    --color-violet-50: color-mix(in oklab, var(--color-violet-500) 14%, transparent);
+    --color-violet-100: color-mix(in oklab, var(--color-violet-500) 22%, transparent);
+    --color-violet-200: color-mix(in oklab, var(--color-violet-500) 34%, transparent);
+    --color-violet-600: var(--color-violet-400);
+    --color-violet-700: var(--color-violet-300);
+    --color-slate-50: color-mix(in oklab, var(--color-slate-500) 14%, transparent);
+    --color-slate-100: color-mix(in oklab, var(--color-slate-500) 22%, transparent);
+    --color-slate-200: color-mix(in oklab, var(--color-slate-500) 34%, transparent);
+    --color-slate-600: var(--color-slate-400);
+    --color-slate-700: var(--color-slate-300);
+    --color-slate-800: var(--color-slate-300);
+    --color-zinc-50: color-mix(in oklab, var(--color-zinc-500) 14%, transparent);
+    --color-zinc-100: color-mix(in oklab, var(--color-zinc-500) 22%, transparent);
+    --color-zinc-200: color-mix(in oklab, var(--color-zinc-500) 34%, transparent);
+    --color-zinc-600: var(--color-zinc-400);
+    --color-zinc-700: var(--color-zinc-300);
   }
 }
 
 @theme inline {
+  --color-page: hsl(var(--page));
+  --color-warning: hsl(var(--warning));
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -93,10 +177,15 @@
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+    @apply bg-page text-foreground antialiased;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', Arial, sans-serif;
   }
+}
+
+/* 弹出菜单里的一行操作，供账号菜单和列表「更多」菜单共用 */
+@utility menu-item {
+  @apply flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50;
 }

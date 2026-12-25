@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Package } from 'lucide-vue-next'
+import { ChevronDown } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder, AdminOrderItem, AdminFulfillment, AdminProcurementOrder, AdminPayment } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
+import CopyButton from '@/components/CopyButton.vue'
+import ManualSubmission from '@/components/admin/ManualSubmission.vue'
+import OrderMoreMenu from '@/components/admin/OrderMoreMenu.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Card, CardContent } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useOrderActions } from '@/composables/useOrderActions'
+import { canCompleteOrder, deliverableOrders } from '@/utils/orderActions'
 import {
   extractPaymentIPCheck,
   orderStatusClass,
@@ -24,7 +26,7 @@ import {
   fulfillmentStatusLabel as fulfillmentStatusLabelMap,
   fulfillmentTypeLabel as fulfillmentTypeLabelMap,
 } from '@/utils/fulfillment'
-import { formatDate, formatMoney, getLocalizedText, hasPositiveAmount } from '@/utils/format'
+import { formatDate, formatMoney, formatShortDate, getLocalizedText, hasPositiveAmount } from '@/utils/format'
 import { providerTypeLabel as providerTypeLabelMap, paymentChannelTypeLabel as paymentChannelTypeLabelMap, formatFeeRate } from '@/utils/paymentChannelDisplay'
 import { resolveSkuCodeFromSnapshot, resolveSkuSpecFromSnapshot } from '@/utils/sku'
 import { adminUrl } from '@/utils/adminBase'
@@ -54,6 +56,7 @@ const procurementOrder = ref<AdminProcurementOrder | null | undefined>(null)
 const refundSubmitting = ref(false)
 const refundError = ref('')
 const refundSuccess = ref('')
+const refundOpen = ref(false)
 const refundTab = ref<'manual' | 'wallet'>('wallet')
 const refundForm = reactive({
   amount: '',
@@ -142,21 +145,6 @@ const positiveAmountValue = (amount?: string | number) => {
   return Number.isFinite(value) && value > 0 ? value : 0
 }
 
-const itemDiscountTotal = (item: AdminOrderItem) => {
-  return Number((
-    positiveAmountValue(item.promotion_discount_amount)
-    + positiveAmountValue(item.member_discount_amount)
-    + positiveAmountValue(item.wholesale_discount_amount)
-    + positiveAmountValue(item.coupon_discount_amount)
-  ).toFixed(2))
-}
-
-const hasItemDiscount = (item: AdminOrderItem) => itemDiscountTotal(item) > 0
-
-const formatItemDiscountTotal = (item: AdminOrderItem, currency?: string) => {
-  return formatMoney(itemDiscountTotal(item).toFixed(2), currency)
-}
-
 const itemPaidAmount = (item: AdminOrderItem) => {
   const paid = positiveAmountValue(item.total_price) - positiveAmountValue(item.coupon_discount_amount)
   return Number(Math.max(0, paid).toFixed(2))
@@ -179,121 +167,21 @@ const orderPaymentMethodLabel = (order: AdminOrder) => {
   return t('admin.orders.paymentMethodUnknown')
 }
 
-const canCreateFulfillment = (order: AdminOrder | null) => {
-  if (!order) return false
-  if (order.fulfillment) return false
-  if (order.parent_id == null && Array.isArray(order.children) && order.children.length > 0) return false
-  if (Array.isArray(order.items) && order.items.length > 0 && !order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')) {
-    return false
-  }
-  return order.status === 'paid' || order.status === 'fulfilling'
-}
+// 交付以子订单为单位；没有子订单时订单本身就是唯一的交付单元。
+const orderUnits = computed(() => {
+  const order = selectedOrder.value
+  if (!order) return []
+  return order.children?.length ? order.children : [order]
+})
+const isMultiUnit = computed(() => orderUnits.value.length > 1)
+const deliverable = computed(() => deliverableOrders(selectedOrder.value))
+const isDeliverableUnit = (unit: AdminOrder) => deliverable.value.some((item) => item.id === unit.id)
 
-const canCreateChildFulfillment = (order: AdminOrder | null) => {
-  if (!canCreateFulfillment(order)) return false
-  if (!order || !order.items || !order.items.length) return false
-  return order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')
-}
-
-const formatManualValue = (value: unknown) => {
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item)).join(', ')
-  }
-  if (value === null || value === undefined) {
-    return '-'
-  }
-  if (typeof value === 'object') {
-    try {
-      return JSON.stringify(value)
-    } catch {
-      return String(value)
-    }
-  }
-  return String(value)
-}
-
-type ManualFormSnapshotField = {
-  key: string
-  label?: Record<string, unknown> | string
-}
-
-const normalizeManualSnapshotFields = (schemaSnapshot: Record<string, unknown> | null | undefined): ManualFormSnapshotField[] => {
-  if (!schemaSnapshot || typeof schemaSnapshot !== 'object') return []
-  const rawFields = Array.isArray(schemaSnapshot.fields) ? schemaSnapshot.fields : []
-  return rawFields
-    .map((field) => {
-      if (!field || typeof field !== 'object') return null
-      const key = String((field as Record<string, unknown>).key || '').trim()
-      if (!key) return null
-      return {
-        key,
-        label: (field as Record<string, unknown>).label as Record<string, unknown> | string | undefined,
-      } satisfies ManualFormSnapshotField
-    })
-    .filter(Boolean) as ManualFormSnapshotField[]
-}
-
-const resolveManualFieldLabel = (field: ManualFormSnapshotField) => {
-  const localized = getLocalizedText(field.label)
-  if (localized) return String(localized)
-  return field.key
-}
-
-const manualSubmissionRows = (
-  submission: Record<string, unknown> | null | undefined,
-  schemaSnapshot?: Record<string, unknown> | null
-) => {
-  if (!submission || typeof submission !== 'object') return []
-
-  const entries = Object.entries(submission).filter(([key]) => String(key).trim() !== '')
-  if (entries.length === 0) return []
-
-  const valueMap = new Map(entries.map(([key, value]) => [String(key), value] as const))
-  const rows: Array<{ key: string; label: string; value: string }> = []
-
-  normalizeManualSnapshotFields(schemaSnapshot).forEach((field) => {
-    if (!valueMap.has(field.key)) return
-    rows.push({
-      key: field.key,
-      label: resolveManualFieldLabel(field),
-      value: formatManualValue(valueMap.get(field.key)),
-    })
-    valueMap.delete(field.key)
-  })
-
-  valueMap.forEach((value, key) => {
-    rows.push({
-      key,
-      label: key,
-      value: formatManualValue(value),
-    })
-  })
-
-  return rows
-}
-
-const parseOrderItemSkuId = (item: AdminOrderItem & Record<string, unknown>) => {
-  const snapshot = item?.sku_snapshot as Record<string, unknown> | undefined
-  const value = Number(item?.sku_id || snapshot?.sku_id || 0)
-  if (!Number.isFinite(value)) return 0
-  const normalized = Math.trunc(value)
-  return normalized > 0 ? normalized : 0
-}
-
-const orderItemSkuCodeText = (item: AdminOrderItem & Record<string, unknown>) => {
-  const code = resolveSkuCodeFromSnapshot(item?.sku_snapshot, {
-    defaultLabel: t('admin.orders.itemSkuDefaultCode'),
-  })
-  if (code) return code
-  const skuId = parseOrderItemSkuId(item)
-  if (skuId > 0) return `#${skuId}`
-  return t('admin.orders.itemSkuUnknown')
-}
-
-const orderItemSkuSpecText = (item: AdminOrderItem & Record<string, unknown>) => {
-  const specText = resolveSkuSpecFromSnapshot(item?.sku_snapshot, locale.value)
-  if (specText) return specText
-  return t('admin.orders.itemSkuSpecEmpty')
+// 单规格商品没有可读的规格名，不显示占位文案
+const itemSkuText = (item: AdminOrderItem) => {
+  const spec = resolveSkuSpecFromSnapshot(item.sku_snapshot, locale.value)
+  const code = resolveSkuCodeFromSnapshot(item.sku_snapshot, { defaultLabel: '' })
+  return [spec, code].filter(Boolean).join(' · ')
 }
 
 const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment & Record<string, unknown>) => {
@@ -424,6 +312,7 @@ const ensureRefundTabAvailable = (order: AdminOrder | null) => {
 }
 
 const resetRefundForm = () => {
+  refundOpen.value = false
   refundForm.amount = ''
   refundForm.remark = ''
   refundError.value = ''
@@ -521,6 +410,13 @@ const fetchOrderDetail = async (orderId: number) => {
   }
 }
 
+const reloadDetail = async () => {
+  emit('refresh')
+  if (selectedOrder.value) await fetchOrderDetail(Number(selectedOrder.value.id))
+}
+
+const { acting, startProcessing, complete, cancel, markRefunded } = useOrderActions(reloadDetail)
+
 const submitRefundToWallet = async () => {
   if (!selectedOrder.value) return
   refundError.value = ''
@@ -607,7 +503,9 @@ const handleClose = () => {
   resetManualConfirmForm()
 }
 
-const handleOpenFulfillment = (order: AdminOrder, parentId?: number) => {
+// 还有其他待交付商品时带上父订单 ID，交付完回到详情继续处理
+const handleOpenFulfillment = (order: AdminOrder) => {
+  const parentId = deliverable.value.length > 1 ? selectedOrder.value?.id : undefined
   handleClose()
   emit('openFulfillment', order, parentId)
 }
@@ -645,700 +543,460 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
-      <DialogHeader>
+    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-4xl p-4 sm:p-6">
+      <DialogHeader class="pr-8 text-left">
         <DialogTitle>{{ t('admin.orders.detailTitle') }}</DialogTitle>
       </DialogHeader>
-      <div class="space-y-6">
-        <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-          {{ detailError }}
+      <div v-if="detailLoading" class="h-64 animate-pulse rounded-lg bg-muted"></div>
+      <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        {{ detailError }}
+      </div>
+      <div v-else-if="selectedOrder" class="space-y-5">
+        <div class="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span class="inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-xs" :class="statusClass(selectedOrder.status)">{{ statusLabel(selectedOrder.status) }}</span>
+            <span class="flex min-w-0 items-center gap-0.5">
+              <span class="break-all font-mono text-sm">{{ selectedOrder.order_no }}</span>
+              <CopyButton :value="selectedOrder.order_no" />
+            </span>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <Button v-if="!isMultiUnit && deliverable[0]" @click="handleOpenFulfillment(deliverable[0])">{{ t('admin.orders.deliver') }}</Button>
+            <Button v-if="canCompleteOrder(selectedOrder)" :disabled="acting" @click="complete(selectedOrder)">{{ t('admin.orders.markCompleted') }}</Button>
+            <OrderMoreMenu
+              :order="selectedOrder"
+              :disabled="acting"
+              @start="startProcessing(selectedOrder)"
+              @cancel="cancel(selectedOrder)"
+              @refunded="markRefunded(selectedOrder, 'refunded')"
+              @partially-refunded="markRefunded(selectedOrder, 'partially_refunded')"
+            />
+          </div>
         </div>
-        <div v-else-if="selectedOrder" class="space-y-6">
-          <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 [&>*]:min-w-0">
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
-                <div class="text-foreground font-mono mt-1">
-                  <IdCell :value="selectedOrder.id" />
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_260px]">
+          <div class="min-w-0 space-y-5">
+            <section v-for="unit in orderUnits" :key="unit.id" class="rounded-lg border border-border">
+              <div v-if="isMultiUnit" class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+                <span class="break-all font-mono text-xs text-muted-foreground">{{ unit.order_no }}</span>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex rounded-full border px-2 py-0.5 text-xs" :class="statusClass(unit.status)">{{ statusLabel(unit.status) }}</span>
+                  <Button v-if="isDeliverableUnit(unit)" size="sm" @click="handleOpenFulfillment(unit)">{{ t('admin.orders.deliver') }}</Button>
                 </div>
-              </CardContent>
-            </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
-                <div class="mt-1 break-all font-mono text-foreground">{{ selectedOrder.order_no }}</div>
-              </CardContent>
-            </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailUser') }}</div>
-                <div class="text-sm text-foreground break-words">
-                  <span v-if="selectedOrder.user_id">
-                    {{ t('admin.orders.userLabel') }}:
-                    <a :href="userDetailLink(selectedOrder.user_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
-                      #{{ selectedOrder.user_id }}
-                    </a>
+              </div>
+              <div class="divide-y divide-border px-4">
+                <div v-for="item in unit.items || []" :key="item.id" class="space-y-3 py-4">
+                  <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                      <a :href="productLink(item.product_id)" target="_blank" rel="noopener" class="break-words font-medium underline-offset-4 hover:text-primary hover:underline">{{ getLocalizedText(item.title) }}</a>
+                      <div v-if="itemSkuText(item)" class="mt-0.5 break-words text-sm text-muted-foreground">{{ itemSkuText(item) }}</div>
+                      <div v-if="item.tags && item.tags.length" class="mt-1 text-xs text-muted-foreground">{{ item.tags.join(' · ') }}</div>
+                    </div>
+                    <div class="shrink-0 text-right text-sm tabular-nums">
+                      <div class="font-medium">{{ formatItemPaidAmount(item, selectedOrder.currency) }}</div>
+                      <div class="text-xs text-muted-foreground">{{ formatMoney(item.original_unit_price, selectedOrder.currency) }} × {{ item.quantity }}</div>
+                    </div>
+                  </div>
+                  <ManualSubmission :item="item" class="rounded-md bg-secondary/70 px-3 py-2" />
+                  <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
+                    <span>{{ t('admin.orders.costPrice') }} {{ formatMoney(item.cost_price, selectedOrder.currency) }}</span>
+                    <span v-if="hasPositiveAmount(item.coupon_discount_amount)">{{ t('orderDetail.couponDiscountLabel') }} {{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}</span>
+                    <span v-if="hasPositiveAmount(item.promotion_discount_amount)">{{ t('orderDetail.promotionDiscountLabel') }} {{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}</span>
+                    <span v-if="hasPositiveAmount(item.wholesale_discount_amount)">{{ t('orderDetail.wholesaleDiscountLabel') }} {{ formatDiscountMoney(item.wholesale_discount_amount, selectedOrder.currency) }}</span>
+                    <span v-if="hasPositiveAmount(item.member_discount_amount)">{{ t('orderDetail.memberDiscountLabel') }} {{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}</span>
+                    <a v-if="item.promotion_id" :href="promotionLink(item.promotion_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">{{ item.promotion_name || `${t('admin.orders.itemPromotionName')} #${item.promotion_id}` }}</a>
+                    <span v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-blue-700">{{ t('admin.orders.itemRefund') }} {{ formatMoney(itemRefundAmount(selectedOrder, item).toFixed(2), selectedOrder.currency) }}</span>
+                    <span v-if="selectedOrder.paid_at" class="text-emerald-700">{{ t('admin.orders.itemProfit') }} {{ formatMoney(itemProfit(selectedOrder, item).toFixed(2), selectedOrder.currency) }}</span>
+                  </div>
+                </div>
+                <div v-if="!unit.items || unit.items.length === 0" class="py-4 text-sm text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
+                <div v-if="unit.fulfillment" class="py-4">
+                  <h3 class="mb-1 text-sm font-semibold">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
+                  <div class="text-xs text-muted-foreground">
+                    {{ fulfillmentTypeLabel(unit.fulfillment.type) }} · {{ fulfillmentStatusLabel(unit.fulfillment.status) }}
+                    · {{ formatDate(unit.fulfillment.created_at) }}
+                  </div>
+                  <template v-if="isFulfillmentTruncated(unit.fulfillment)">
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>{{ t('admin.orders.fulfillmentTotalLines', { count: unit.fulfillment.payload_line_count }) }} · {{ t('admin.orders.fulfillmentTruncatedHint') }}</span>
+                      <Button size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(unit.id, unit.order_no)">
+                        {{ fulfillmentDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
+                      </Button>
+                    </div>
+                    <div class="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-all rounded-md bg-secondary/70 p-3 text-sm">{{ unit.fulfillment.payload }}</div>
+                  </template>
+                  <div v-else class="mt-2 whitespace-pre-wrap break-all rounded-md bg-secondary/70 p-3 text-sm">{{ fulfillmentDeliveryLines(unit.fulfillment).join('\n') || unit.fulfillment.payload }}</div>
+                </div>
+              </div>
+            </section>
+
+            <div v-if="procurementOrder" class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+              <h3 class="text-sm font-semibold text-indigo-800 mb-3">{{ t('orderDetail.procurementTitle') }}</h3>
+              <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <span class="text-xs text-muted-foreground">{{ t('procurement.columns.id') }}:</span>
+                  <span class="ml-1 font-mono">{{ procurementOrder.id }}</span>
+                </div>
+                <div>
+                  <span class="text-xs text-muted-foreground">{{ t('procurement.columns.status') }}:</span>
+                  <span
+                    class="ml-1 inline-flex rounded-full border px-2 py-0.5 text-xs"
+                    :class="{
+                      'text-yellow-700 border-yellow-200 bg-yellow-50': procurementOrder.status === 'pending',
+                      'text-blue-700 border-blue-200 bg-blue-50': ['submitted', 'accepted', 'refunded'].includes(procurementOrder.status),
+                      'text-emerald-700 border-emerald-200 bg-emerald-50': ['fulfilled', 'completed'].includes(procurementOrder.status),
+                      'text-orange-700 border-orange-200 bg-orange-50': procurementOrder.status === 'partially_refunded',
+                      'text-red-700 border-red-200 bg-red-50': ['failed', 'rejected'].includes(procurementOrder.status),
+                      'text-muted-foreground border-border bg-muted/30': procurementOrder.status === 'canceled',
+                    }"
+                  >
+                    {{ t('procurement.status.' + procurementOrder.status) }}
                   </span>
-                  <span v-else class="break-all">{{ t('admin.orders.guestLabel') }}: {{ selectedOrder.guest_email || '-' }}</span>
                 </div>
-              </CardContent>
-            </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailStatus') }}</div>
-                <div class="text-sm text-foreground">{{ statusLabel(selectedOrder.status) }}</div>
-              </CardContent>
-            </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailCreatedAt') }}</div>
-                <div class="text-sm text-foreground">{{ formatDate(selectedOrder.created_at) }}</div>
-              </CardContent>
-            </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailClientIp') }}</div>
-                <div class="break-all text-sm text-foreground">{{ selectedOrder.client_ip || '-' }}</div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.amountTitle') }}</h3>
-            <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-3 [&>*]:min-w-0">
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountOriginal') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.original_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountDiscount') }}</div>
-                  <div
-                    class="font-mono mt-1"
-                    :class="hasPositiveAmount(selectedOrder.discount_amount) ? 'text-red-600' : 'text-foreground'"
-                  >
-                    {{ formatDiscountMoney(selectedOrder.discount_amount, selectedOrder.currency) }}
-                  </div>
-                </CardContent>
-              </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailWalletPaid') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOnlinePaid') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.online_paid_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailRefunded') }}</div>
-                  <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailPaymentMethod') }}</div>
-                  <div class="text-foreground mt-1">{{ orderPaymentMethodLabel(selectedOrder) }}</div>
-                </CardContent>
-              </Card>
+                <div>
+                  <span class="text-xs text-muted-foreground">{{ t('procurement.columns.connection') }}:</span>
+                  <span class="ml-1 break-words">{{ procurementOrder.connection?.name || procurementOrder.connection_id || '-' }}</span>
+                </div>
+                <div>
+                  <span class="text-xs text-muted-foreground">{{ t('procurement.columns.upstreamOrderNo') }}:</span>
+                  <span class="ml-1 break-all font-mono">{{ procurementOrder.upstream_order_no || '-' }}</span>
+                </div>
+                <div>
+                  <span class="text-xs text-muted-foreground">{{ t('procurement.columns.upstreamAmount') }}:</span>
+                  <span class="ml-1">{{ procurementOrder.upstream_amount || '-' }}</span>
+                </div>
+                <div v-if="procurementOrder.error_message">
+                  <span class="text-xs text-muted-foreground">{{ t('procurement.columns.errorMessage') }}:</span>
+                  <span class="ml-1 break-words text-xs text-red-600">{{ procurementOrder.error_message }}</span>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.detailDiscountTitle') }}</h3>
-            <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 [&>*]:min-w-0">
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailCouponDiscount') }}</div>
-                  <div
-                    class="font-mono mt-1"
-                    :class="hasPositiveAmount(selectedOrder.discount_amount) ? 'text-red-600' : 'text-foreground'"
-                  >
-                    {{ formatDiscountMoney(selectedOrder.discount_amount, selectedOrder.currency) }}
-                  </div>
-                </CardContent>
-              </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailPromotionDiscount') }}</div>
-                  <div
-                    class="font-mono mt-1"
-                    :class="hasPositiveAmount(selectedOrder.promotion_discount_amount) ? 'text-red-600' : 'text-foreground'"
-                  >
-                    {{ formatDiscountMoney(selectedOrder.promotion_discount_amount, selectedOrder.currency) }}
-                  </div>
-                </CardContent>
-              </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.member_discount_amount)" class="min-w-0 rounded-lg border-amber-200 bg-amber-50/50 shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-amber-700">{{ t('admin.orders.detailMemberDiscount') }}</div>
-                  <div class="text-amber-700 font-mono mt-1">{{ formatDiscountMoney(selectedOrder.member_discount_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.wholesale_discount_amount)" class="min-w-0 rounded-lg border-emerald-200 bg-emerald-50/50 shadow-none">
-                <CardContent class="p-3">
-                  <div class="text-xs text-emerald-700">{{ t('admin.orders.detailWholesaleDiscount') }}</div>
-                  <div class="text-emerald-700 font-mono mt-1">{{ formatDiscountMoney(selectedOrder.wholesale_discount_amount, selectedOrder.currency) }}</div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.itemsTitle') }}</h3>
-            <div v-if="selectedOrder.items && selectedOrder.items.length" class="space-y-3">
-              <div v-for="item in selectedOrder.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground">
-                <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <section>
+              <h3 class="mb-2 text-sm font-semibold">{{ t('admin.orders.detailPayments') }}</h3>
+              <ul v-if="selectedOrder.payments && selectedOrder.payments.length" class="divide-y divide-border rounded-lg border border-border">
+                <li v-for="payment in selectedOrder.payments" :key="payment.id" class="flex items-start justify-between gap-3 px-4 py-3 text-sm">
                   <div class="min-w-0">
-                    <a :href="productLink(item.product_id)" target="_blank" rel="noopener" class="break-words font-medium text-primary underline-offset-4 hover:underline">
-                      {{ getLocalizedText(item.title) }}
-                    </a>
-                    <div class="text-xs text-muted-foreground mt-1">#{{ item.product_id }}</div>
-                    <div class="text-xs text-muted-foreground">{{ t('orderDetail.quantityLabel') }}：{{ item.quantity }}</div>
-                    <div class="mt-2 rounded-lg border border-border/70 bg-background/90 px-3 py-2">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                          <Package class="h-3.5 w-3.5" />
-                          {{ t('admin.orders.itemSkuLabel') }}
-                        </span>
-                        <span class="break-all font-mono text-xs text-foreground">{{ orderItemSkuCodeText(item) }}</span>
-                      </div>
-                      <div class="mt-1 break-words text-xs text-muted-foreground">{{ t('admin.orders.itemSkuSpec') }}：{{ orderItemSkuSpecText(item) }}</div>
-                    </div>
-                    <div class="text-xs text-muted-foreground mt-1">
-                      {{ t('admin.orders.itemCouponCode') }}：
-                      <a v-if="selectedOrder.coupon_code" :href="couponCodeLink(selectedOrder.coupon_code)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
-                          <span class="break-all">{{ selectedOrder.coupon_code }}</span>
-                        </a>
-                      <span v-else>-</span>
-                    </div>
-                    <div class="text-xs text-muted-foreground mt-1">
-                      {{ t('admin.orders.itemPromotionName') }}：
-                      <a v-if="item.promotion_id" :href="promotionLink(item.promotion_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
-                        <span class="break-words">{{ item.promotion_name || `#${item.promotion_id}` }}</span>
-                      </a>
-                      <span v-else>-</span>
-                    </div>
-                    <div v-if="item.tags && item.tags.length" class="mt-2 flex flex-wrap gap-2">
-                      <span
-                        v-for="(tag, index) in item.tags"
-                        :key="index"
-                        class="rounded-full border border-border/70 bg-background px-2 py-0.5 text-[11px] text-muted-foreground"
-                      >
-                        {{ tag }}
-                      </span>
-                    </div>
-                    <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-border bg-background p-3">
-                      <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
-                      <div class="space-y-1 text-xs text-muted-foreground">
-                        <div v-for="row in manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot)" :key="`${item.id}-${row.key}`" class="break-words">
-                          <span class="text-foreground">{{ row.label }}</span>：<span class="break-all">{{ row.value }}</span>
-                        </div>
-                      </div>
-                    </div>
+                    <a :href="paymentLink(payment.id)" target="_blank" rel="noopener" class="font-medium underline-offset-4 hover:text-primary hover:underline">{{ payment.channel_name || `#${payment.id}` }}</a>
+                    <div class="text-xs text-muted-foreground">{{ providerTypeLabel(payment.provider_type) }} / {{ paymentChannelTypeLabel(payment) }} · #{{ payment.id }} · {{ formatDate(payment.created_at) }}</div>
+                    <div v-if="payment.exception_code" class="text-xs text-warning">{{ paymentExceptionLabel(payment.exception_code) }}</div>
                   </div>
-                  <div class="space-y-1 text-left md:text-right">
-                    <div>{{ t('orderDetail.unitPriceLabel') }}：{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</div>
-                    <div>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
-                    <div>{{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</div>
-                    <div v-if="hasPositiveAmount(item.coupon_discount_amount)">
-                      {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}
-                    </div>
-                    <div v-if="hasPositiveAmount(item.promotion_discount_amount)">
-                      {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}
-                    </div>
-                    <div v-if="hasPositiveAmount(item.wholesale_discount_amount)">
-                      {{ t('orderDetail.wholesaleDiscountLabel') }}：{{ formatDiscountMoney(item.wholesale_discount_amount, selectedOrder.currency) }}
-                    </div>
-                    <div v-if="hasPositiveAmount(item.member_discount_amount)">
-                      {{ t('orderDetail.memberDiscountLabel') }}：{{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}
-                    </div>
-                    <div v-if="hasItemDiscount(item)" class="font-medium text-red-600">
-                      {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, selectedOrder.currency) }}
-                    </div>
-                    <div class="font-medium text-foreground">
-                      {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, selectedOrder.currency) }}
-                    </div>
-                    <div v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-blue-700">
-                      {{ t('admin.orders.itemRefund') }}：{{ formatMoney(itemRefundAmount(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
-                    </div>
-                    <div class="font-medium text-emerald-700">
-                      {{ t('admin.orders.itemProfit') }}：{{ formatMoney(itemProfit(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
-                    </div>
+                  <div class="shrink-0 text-right">
+                    <div class="tabular-nums">{{ formatMoney(payment.amount, payment.currency) }}</div>
+                    <span class="mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs" :class="paymentStatusClass(payment.status)">{{ paymentStatusLabel(payment.status) }}</span>
+                    <div class="mt-0.5 text-xs text-muted-foreground">{{ t('admin.payments.table.feeRate') }} {{ formatFeeRate(payment) }}</div>
                   </div>
-                </div>
-              </div>
-            </div>
-            <div v-if="selectedOrder.items && selectedOrder.items.length" class="mt-3 flex flex-wrap justify-end gap-2">
-              <div v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="rounded-lg border border-blue-200 bg-blue-50/60 px-4 py-2 text-sm font-semibold text-blue-700">
-                {{ t('admin.orders.itemRefund') }}：{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}
-              </div>
-              <div v-if="hasPositiveAmount(orderPaymentFee(selectedOrder))" class="rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-2 text-sm font-semibold text-amber-700">
-                {{ t('admin.payments.table.feeAmount') }}：{{ formatMoney(orderPaymentFee(selectedOrder).toFixed(2), selectedOrder.currency) }}
-              </div>
-              <div class="rounded-lg border border-emerald-200 bg-emerald-50/50 px-4 py-2 text-sm font-semibold text-emerald-700">
-                {{ t('admin.orders.orderProfit') }}：{{ formatMoney(orderProfit(selectedOrder).toFixed(2), selectedOrder.currency) }}
-              </div>
-            </div>
-            <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
-          </div>
+                </li>
+              </ul>
+              <p v-else class="text-sm text-muted-foreground">
+                {{ hasWalletPayment(selectedOrder) ? t('admin.orders.detailWalletOnlyNoOnlinePayments') : t('admin.payments.empty') }}
+              </p>
+            </section>
 
-          <div v-if="selectedOrder.children && selectedOrder.children.length" class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.childOrdersTitle') }}</h3>
-            <div class="space-y-4">
-              <div v-for="child in selectedOrder.children" :key="child.id" class="rounded-xl border border-border bg-background p-4">
-                <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div class="min-w-0">
-                    <div class="break-all text-xs text-muted-foreground">{{ t('orderDetail.childOrderNo') }}：{{ child.order_no }}</div>
-                    <div class="text-xs text-muted-foreground mt-1">{{ t('orderDetail.childOrderAmount') }}：{{ formatMoney(child.total_amount, child.currency || selectedOrder.currency) }}</div>
-                  </div>
-                  <div class="flex w-full flex-wrap items-center gap-2 md:w-auto md:justify-end">
-                    <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(child.status)">
-                      {{ statusLabel(child.status) }}
-                    </span>
-                    <Button v-if="canCreateChildFulfillment(child)" size="sm" variant="secondary" class="w-full sm:w-auto" @click="handleOpenFulfillment(child, selectedOrder.id)">
-                      {{ t('admin.orders.fulfillmentCreate') }}
-                    </Button>
-                  </div>
-                </div>
-                <div class="mt-4">
-                  <h4 class="text-xs font-semibold text-muted-foreground mb-2">{{ t('orderDetail.childItemsTitle') }}</h4>
-                  <div v-if="child.items && child.items.length" class="space-y-3">
-                    <div v-for="item in child.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
-                      <div class="min-w-0">
-                        <a :href="productLink(item.product_id)" target="_blank" rel="noopener" class="break-words font-medium text-primary underline-offset-4 hover:underline">
-                          {{ getLocalizedText(item.title) }}
-                        </a>
-                        <div class="text-xs text-muted-foreground mt-1">#{{ item.product_id }}</div>
-                        <div class="text-xs text-muted-foreground">{{ t('orderDetail.quantityLabel') }}：{{ item.quantity }}</div>
-                        <div class="mt-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
-                          <div class="flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                              <Package class="h-3.5 w-3.5" />
-                              {{ t('admin.orders.itemSkuLabel') }}
-                            </span>
-                            <span class="break-all font-mono text-xs text-foreground">{{ orderItemSkuCodeText(item) }}</span>
-                          </div>
-                          <div class="mt-1 break-words text-xs text-muted-foreground">{{ t('admin.orders.itemSkuSpec') }}：{{ orderItemSkuSpecText(item) }}</div>
-                        </div>
-                        <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-border bg-muted/20 p-3">
-                          <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
-                          <div class="space-y-1 text-xs text-muted-foreground">
-                            <div v-for="row in manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot)" :key="`${item.id}-${row.key}`" class="break-words">
-                              <span class="text-foreground">{{ row.label }}</span>：<span class="break-all">{{ row.value }}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="space-y-1 text-left md:text-right">
-                        <div>{{ t('orderDetail.unitPriceLabel') }}：{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</div>
-                        <div>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
-                        <div>{{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</div>
-                        <div v-if="hasPositiveAmount(item.coupon_discount_amount)">
-                          {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}
-                        </div>
-                        <div v-if="hasPositiveAmount(item.promotion_discount_amount)">
-                          {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(item.promotion_discount_amount, selectedOrder.currency) }}
-                        </div>
-                        <div v-if="hasPositiveAmount(item.member_discount_amount)">
-                          {{ t('orderDetail.memberDiscountLabel') }}：{{ formatDiscountMoney(item.member_discount_amount, selectedOrder.currency) }}
-                        </div>
-                        <div v-if="hasItemDiscount(item)" class="font-medium text-red-600">
-                          {{ t('orderDetail.itemDiscountTotalLabel') }}：{{ formatItemDiscountTotal(item, selectedOrder.currency) }}
-                        </div>
-                        <div class="font-medium text-foreground">
-                          {{ t('orderDetail.itemPaidAmountLabel') }}：{{ formatItemPaidAmount(item, selectedOrder.currency) }}
-                        </div>
-                        <div v-if="hasPositiveAmount(itemRefundAmount(selectedOrder, item))" class="text-blue-700">
-                          {{ t('admin.orders.itemRefund') }}：{{ formatMoney(itemRefundAmount(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
-                        </div>
-                        <div class="font-medium text-emerald-700">
-                          {{ t('admin.orders.itemProfit') }}：{{ formatMoney(itemProfit(selectedOrder, item).toFixed(2), selectedOrder.currency) }}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
-                </div>
-                <div class="mt-4">
-                  <h4 class="text-xs font-semibold text-muted-foreground mb-2">{{ t('orderDetail.childFulfillmentTitle') }}</h4>
-                  <div v-if="child.fulfillment">
-                    <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailFulfillmentType') }}：{{ fulfillmentTypeLabel(child.fulfillment.type) }}</div>
-                    <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(child.fulfillment.status) }}</div>
-                    <div v-if="isFulfillmentTruncated(child.fulfillment)" class="mt-3">
-                      <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTotalLines', { count: child.fulfillment.payload_line_count }) }}</span>
-                        <Button size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(child.id, child.order_no || selectedOrder?.order_no || '')">
-                          {{ fulfillmentDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
-                        </Button>
-                      </div>
-                      <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
-                        {{ t('admin.orders.fulfillmentTruncatedHint') }}
-                      </div>
-                      <div class="rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all max-h-48 overflow-y-auto">{{ child.fulfillment.payload }}</div>
-                    </div>
-                    <div v-else-if="fulfillmentDeliveryLines(child.fulfillment).length" class="mt-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground space-y-1">
-                      <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(child.fulfillment)" :key="`child-fulfillment-${child.id}-${lineIndex}`" class="break-all">{{ line }}</div>
-                    </div>
-                    <div v-else-if="child.fulfillment.payload" class="mt-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all">
-                      {{ child.fulfillment.payload }}
-                    </div>
-                  </div>
-                  <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.childFulfillmentEmpty') }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="selectedOrder.fulfillment" class="rounded-xl border border-border bg-muted/20 p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-semibold text-foreground">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
-              <Button v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(selectedOrder.id, selectedOrder.order_no)">
-                {{ fulfillmentDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
-              </Button>
-            </div>
-            <div class="text-sm text-muted-foreground">{{ t('admin.orders.detailFulfillmentType') }}：{{ fulfillmentTypeLabel(selectedOrder.fulfillment.type) }}</div>
-            <div class="text-sm text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(selectedOrder.fulfillment.status) }}</div>
-            <div v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" class="mt-3">
-              <div class="text-xs text-muted-foreground mb-2">{{ t('admin.orders.fulfillmentTotalLines', { count: selectedOrder.fulfillment.payload_line_count }) }}</div>
-              <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
-                {{ t('admin.orders.fulfillmentTruncatedHint') }}
-              </div>
-              <div class="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ selectedOrder.fulfillment.payload }}</div>
-            </div>
-            <div v-else-if="fulfillmentDeliveryLines(selectedOrder.fulfillment).length" class="mt-3 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground space-y-1">
-              <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(selectedOrder.fulfillment)" :key="`fulfillment-${selectedOrder.id}-${lineIndex}`" class="break-all">{{ line }}</div>
-            </div>
-            <div v-else class="mt-3 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all">
-              {{ selectedOrder.fulfillment.payload }}
-            </div>
-          </div>
-
-          <div v-if="procurementOrder" class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-            <h3 class="text-sm font-semibold text-indigo-800 mb-3">{{ t('orderDetail.procurementTitle') }}</h3>
-            <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <span class="text-xs text-muted-foreground">{{ t('procurement.columns.id') }}:</span>
-                <span class="ml-1 font-mono">{{ procurementOrder.id }}</span>
-              </div>
-              <div>
-                <span class="text-xs text-muted-foreground">{{ t('procurement.columns.status') }}:</span>
-                <span
-                  class="ml-1 inline-flex rounded-full border px-2 py-0.5 text-xs"
-                  :class="{
-                    'text-yellow-700 border-yellow-200 bg-yellow-50': procurementOrder.status === 'pending',
-                    'text-blue-700 border-blue-200 bg-blue-50': ['submitted', 'accepted', 'refunded'].includes(procurementOrder.status),
-                    'text-emerald-700 border-emerald-200 bg-emerald-50': ['fulfilled', 'completed'].includes(procurementOrder.status),
-                    'text-orange-700 border-orange-200 bg-orange-50': procurementOrder.status === 'partially_refunded',
-                    'text-red-700 border-red-200 bg-red-50': ['failed', 'rejected'].includes(procurementOrder.status),
-                    'text-muted-foreground border-border bg-muted/30': procurementOrder.status === 'canceled',
-                  }"
-                >
-                  {{ t('procurement.status.' + procurementOrder.status) }}
-                </span>
-              </div>
-              <div>
-                <span class="text-xs text-muted-foreground">{{ t('procurement.columns.connection') }}:</span>
-                <span class="ml-1 break-words">{{ procurementOrder.connection?.name || procurementOrder.connection_id || '-' }}</span>
-              </div>
-              <div>
-                <span class="text-xs text-muted-foreground">{{ t('procurement.columns.upstreamOrderNo') }}:</span>
-                <span class="ml-1 break-all font-mono">{{ procurementOrder.upstream_order_no || '-' }}</span>
-              </div>
-              <div>
-                <span class="text-xs text-muted-foreground">{{ t('procurement.columns.upstreamAmount') }}:</span>
-                <span class="ml-1">{{ procurementOrder.upstream_amount || '-' }}</span>
-              </div>
-              <div v-if="procurementOrder.error_message">
-                <span class="text-xs text-muted-foreground">{{ t('procurement.columns.errorMessage') }}:</span>
-                <span class="ml-1 break-words text-xs text-red-600">{{ procurementOrder.error_message }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.detailPayments') }}</h3>
             <div
-              v-if="hasWalletPayment(selectedOrder) && (!selectedOrder.payments || selectedOrder.payments.length === 0)"
-              class="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700"
+              v-if="canManualConfirmPayment(selectedOrder)"
+              class="rounded-xl border border-warning/40 bg-warning/5 p-4"
             >
-              {{ t('admin.orders.detailWalletOnlyNoOnlinePayments') }}
-            </div>
-            <div v-if="selectedOrder.payments && selectedOrder.payments.length">
-              <div class="overflow-x-auto">
-                <Table class="min-w-[760px]">
-                <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
-                  <TableRow>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.paymentId') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.channel') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.status') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.feeRate') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.amount') }}</TableHead>
-                    <TableHead class="px-4 py-3">{{ t('admin.payments.table.createdAt') }}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody class="divide-y divide-border">
-                  <TableRow v-for="payment in selectedOrder.payments" :key="payment.id" class="hover:bg-muted/30">
-                    <TableCell class="px-4 py-3">
-                      <div class="flex items-center gap-2">
-                        <IdCell :value="payment.id" />
-                        <a :href="paymentLink(payment.id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline text-xs">
-                          {{ t('admin.payments.view') }}
-                        </a>
-                      </div>
-                    </TableCell>
-                    <TableCell class="px-4 py-3 text-xs">
-                      <div class="text-foreground">{{ payment.channel_name || '-' }}</div>
-                      <div class="text-muted-foreground">{{ providerTypeLabel(payment.provider_type) }} / {{ paymentChannelTypeLabel(payment) }}</div>
-                    </TableCell>
-                    <TableCell class="px-4 py-3 text-xs">
-                      <div class="space-y-1">
-                        <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="paymentStatusClass(payment.status)">
+              <h3 class="mb-2 text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</h3>
+              <p class="mb-3 text-xs text-muted-foreground">{{ t('admin.orders.manualConfirmHint') }}</p>
+              <div class="mb-3">
+                <div class="mb-2 text-xs font-medium text-foreground">{{ t('admin.orders.manualConfirmSelectPayment') }}</div>
+                <div v-if="selectedOrder.payments && selectedOrder.payments.length" class="space-y-2" role="radiogroup">
+                  <label
+                    v-for="payment in selectedOrder.payments"
+                    :key="payment.id"
+                    class="flex items-start gap-3 rounded-lg border p-3 text-xs"
+                    :class="[
+                      manualConfirmPaymentId === payment.id ? 'border-primary bg-primary/5' : 'border-border',
+                      isManualConfirmSelectable(payment) ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
+                    ]"
+                  >
+                    <input
+                      v-model="manualConfirmPaymentId"
+                      type="radio"
+                      class="mt-0.5"
+                      name="manual-confirm-payment"
+                      :value="payment.id"
+                      :disabled="!isManualConfirmSelectable(payment) || manualConfirmSubmitting"
+                    />
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-foreground">#{{ payment.id }}</span>
+                        <span class="text-foreground">{{ payment.channel_name || '-' }}</span>
+                        <span class="inline-flex rounded-full border px-2 py-0.5" :class="paymentStatusClass(payment.status)">
                           {{ paymentStatusLabel(payment.status) }}
                         </span>
-                        <div v-if="payment.exception_code" class="text-warning">
-                          {{ paymentExceptionLabel(payment.exception_code) }}
-                        </div>
+                        <span class="font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</span>
                       </div>
-                    </TableCell>
-                    <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
-                    <TableCell class="px-4 py-3 font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
-                    <TableCell class="px-4 py-3 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
-                  </TableRow>
-                </TableBody>
-                </Table>
+                      <div v-if="payment.exception_code" class="text-warning space-y-0.5">
+                        <div>{{ paymentExceptionLabel(payment.exception_code) }}</div>
+                        <template v-if="paymentIPCheck(payment) && !paymentIPCheck(payment)?.matched">
+                          <div class="text-muted-foreground">{{ t('admin.payments.ipCheckReason') }}：{{ paymentIPCheckReason(payment) }}</div>
+                          <div class="font-mono text-muted-foreground">
+                            {{ t('admin.payments.ipCheckOrderIP') }}：{{ paymentIPCheck(payment)?.orderIP || t('admin.payments.ipCheckEmpty') }}
+                            · {{ t('admin.payments.ipCheckPayerIP') }}：{{ paymentIPCheck(payment)?.payerIP || t('admin.payments.ipCheckEmpty') }}
+                          </div>
+                        </template>
+                      </div>
+                      <div v-if="!isManualConfirmSelectable(payment)" class="text-muted-foreground">
+                        {{ t('admin.orders.manualConfirmUnderpaidDisabled') }}
+                      </div>
+                    </div>
+                  </label>
+                </div>
+                <div v-else class="text-xs text-muted-foreground">{{ t('admin.orders.manualConfirmNoPayments') }}</div>
               </div>
-            </div>
-            <div v-else class="text-xs text-muted-foreground">{{ t('admin.payments.empty') }}</div>
-          </div>
-
-          <div
-            v-if="canManualConfirmPayment(selectedOrder)"
-            class="rounded-xl border border-warning/40 bg-warning/5 p-4"
-          >
-            <h3 class="mb-2 text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</h3>
-            <p class="mb-3 text-xs text-muted-foreground">{{ t('admin.orders.manualConfirmHint') }}</p>
-            <div class="mb-3">
-              <div class="mb-2 text-xs font-medium text-foreground">{{ t('admin.orders.manualConfirmSelectPayment') }}</div>
-              <div v-if="selectedOrder.payments && selectedOrder.payments.length" class="space-y-2" role="radiogroup">
-                <label
-                  v-for="payment in selectedOrder.payments"
-                  :key="payment.id"
-                  class="flex items-start gap-3 rounded-lg border p-3 text-xs"
-                  :class="[
-                    manualConfirmPaymentId === payment.id ? 'border-primary bg-primary/5' : 'border-border',
-                    isManualConfirmSelectable(payment) ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
-                  ]"
-                >
-                  <input
-                    v-model="manualConfirmPaymentId"
-                    type="radio"
-                    class="mt-0.5"
-                    name="manual-confirm-payment"
-                    :value="payment.id"
-                    :disabled="!isManualConfirmSelectable(payment) || manualConfirmSubmitting"
-                  />
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-mono text-foreground">#{{ payment.id }}</span>
-                      <span class="text-foreground">{{ payment.channel_name || '-' }}</span>
-                      <span class="inline-flex rounded-full border px-2 py-0.5" :class="paymentStatusClass(payment.status)">
-                        {{ paymentStatusLabel(payment.status) }}
-                      </span>
-                      <span class="font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</span>
-                    </div>
-                    <div v-if="payment.exception_code" class="text-warning space-y-0.5">
-                      <div>{{ paymentExceptionLabel(payment.exception_code) }}</div>
-                      <template v-if="paymentIPCheck(payment) && !paymentIPCheck(payment)?.matched">
-                        <div class="text-muted-foreground">{{ t('admin.payments.ipCheckReason') }}：{{ paymentIPCheckReason(payment) }}</div>
-                        <div class="font-mono text-muted-foreground">
-                          {{ t('admin.payments.ipCheckOrderIP') }}：{{ paymentIPCheck(payment)?.orderIP || t('admin.payments.ipCheckEmpty') }}
-                          · {{ t('admin.payments.ipCheckPayerIP') }}：{{ paymentIPCheck(payment)?.payerIP || t('admin.payments.ipCheckEmpty') }}
-                        </div>
-                      </template>
-                    </div>
-                    <div v-if="!isManualConfirmSelectable(payment)" class="text-muted-foreground">
-                      {{ t('admin.orders.manualConfirmUnderpaidDisabled') }}
-                    </div>
-                  </div>
-                </label>
-              </div>
-              <div v-else class="text-xs text-muted-foreground">{{ t('admin.orders.manualConfirmNoPayments') }}</div>
-            </div>
-            <form
-              class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
-              @submit.prevent="submitManualConfirm"
-            >
-              <Input
-                class="min-w-0"
-                v-model="manualConfirmForm.providerRef"
-                maxlength="255"
-                :placeholder="t('admin.orders.manualConfirmProviderRefPlaceholder')"
-                :disabled="manualConfirmSubmitting"
-              />
-              <Input
-                class="min-w-0"
-                v-model="manualConfirmForm.remark"
-                maxlength="500"
-                :placeholder="t('admin.orders.manualConfirmRemarkPlaceholder')"
-                :disabled="manualConfirmSubmitting"
-              />
-              <Button class="w-full md:w-auto" type="submit" :disabled="manualConfirmSubmitting || !manualConfirmPaymentId">
-                {{ manualConfirmSubmitting ? t('admin.orders.manualConfirmSubmitting') : t('admin.orders.manualConfirmSubmit') }}
-              </Button>
-            </form>
-            <div
-              v-if="manualConfirmError"
-              class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {{ manualConfirmError }}
-            </div>
-            <div
-              v-if="manualConfirmSuccess"
-              class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
-            >
-              {{ manualConfirmSuccess }}
-            </div>
-          </div>
-
-          <div v-if="shouldShowRefundCard(selectedOrder)" class="rounded-xl border border-border bg-muted/20 p-4">
-            <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.refundCardTitle') }}</h3>
-            <div class="mb-3 text-xs text-muted-foreground">
-              {{ t('admin.orders.refundableAmount') }}：{{ refundableAmountDisplay(selectedOrder) }}
-            </div>
-            <div class="mb-4 inline-flex rounded-lg border border-border bg-background p-1">
-              <button
-                v-if="canSelectWalletRefundTab(selectedOrder)"
-                type="button"
-                class="rounded-md px-3 py-1.5 text-xs transition-colors"
-                :class="refundTab === 'wallet' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-                @click="refundTab = 'wallet'"
+              <form
+                class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                @submit.prevent="submitManualConfirm"
               >
-                {{ t('admin.orders.refundTabWallet') }}
-              </button>
-              <button
-                type="button"
-                class="rounded-md px-3 py-1.5 text-xs transition-colors"
-                :class="refundTab === 'manual' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-                @click="refundTab = 'manual'"
-              >
-                {{ t('admin.orders.refundTabManual') }}
-              </button>
-            </div>
-
-            <form
-              v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder)"
-              class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
-              @submit.prevent="submitRefundToWallet"
-            >
-              <Input
-                class="min-w-0"
-                v-model="refundForm.amount"
-                :placeholder="t('admin.orders.refundAmountPlaceholder')"
-                :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
-              />
-              <Input
-                class="min-w-0"
-                v-model="refundForm.remark"
-                :placeholder="t('admin.orders.refundRemarkPlaceholder')"
-                :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
-              />
-              <Button
-                class="w-full md:w-auto"
-                type="submit"
-                :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
-              >
-                {{ refundSubmitting ? t('admin.orders.refunding') : t('admin.orders.refundSubmit') }}
-              </Button>
-            </form>
-            <form
-              v-else
-              class="space-y-3"
-              @submit.prevent="submitManualRefund"
-            >
-              <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
                 <Input
                   class="min-w-0"
-                  v-model="manualRefundForm.amount"
-                  :placeholder="t('admin.orders.refundAmountPlaceholder')"
-                  :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  v-model="manualConfirmForm.providerRef"
+                  maxlength="255"
+                  :placeholder="t('admin.orders.manualConfirmProviderRefPlaceholder')"
+                  :disabled="manualConfirmSubmitting"
                 />
                 <Input
                   class="min-w-0"
-                  v-model="manualRefundForm.reason"
-                  :placeholder="t('admin.orders.manualRefundReasonPlaceholder')"
-                  :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  v-model="manualConfirmForm.remark"
+                  maxlength="500"
+                  :placeholder="t('admin.orders.manualConfirmRemarkPlaceholder')"
+                  :disabled="manualConfirmSubmitting"
+                />
+                <Button class="w-full md:w-auto" type="submit" :disabled="manualConfirmSubmitting || !manualConfirmPaymentId">
+                  {{ manualConfirmSubmitting ? t('admin.orders.manualConfirmSubmitting') : t('admin.orders.manualConfirmSubmit') }}
+                </Button>
+              </form>
+              <div
+                v-if="manualConfirmError"
+                class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {{ manualConfirmError }}
+              </div>
+              <div
+                v-if="manualConfirmSuccess"
+                class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+              >
+                {{ manualConfirmSuccess }}
+              </div>
+            </div>
+
+            <details v-if="shouldShowRefundCard(selectedOrder)" :open="refundOpen" class="group rounded-lg border border-border" @toggle="(event) => { refundOpen = (event.target as HTMLDetailsElement).open }">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm hover:bg-secondary/50 [&::-webkit-details-marker]:hidden">
+                <span class="font-semibold">{{ t('admin.orders.refundCardTitle') }}</span>
+                <span class="flex items-center gap-2 text-muted-foreground">
+                  {{ t('admin.orders.refundableAmount') }} {{ refundableAmountDisplay(selectedOrder) }}
+                  <ChevronDown class="h-4 w-4 transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
+              <div class="px-4 pb-4">
+              <div class="mb-4 inline-flex rounded-lg border border-border bg-background p-1">
+                <button
+                  v-if="canSelectWalletRefundTab(selectedOrder)"
+                  type="button"
+                  class="rounded-md px-3 py-1.5 text-xs transition-colors"
+                  :class="refundTab === 'wallet' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+                  @click="refundTab = 'wallet'"
+                >
+                  {{ t('admin.orders.refundTabWallet') }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md px-3 py-1.5 text-xs transition-colors"
+                  :class="refundTab === 'manual' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+                  @click="refundTab = 'manual'"
+                >
+                  {{ t('admin.orders.refundTabManual') }}
+                </button>
+              </div>
+
+              <form
+                v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder)"
+                class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
+                @submit.prevent="submitRefundToWallet"
+              >
+                <Input
+                  class="min-w-0"
+                  v-model="refundForm.amount"
+                  :placeholder="t('admin.orders.refundAmountPlaceholder')"
+                  :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
+                />
+                <Input
+                  class="min-w-0"
+                  v-model="refundForm.remark"
+                  :placeholder="t('admin.orders.refundRemarkPlaceholder')"
+                  :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
                 />
                 <Button
                   class="w-full md:w-auto"
                   type="submit"
-                  :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  :disabled="refundSubmitting || !canRefundToWallet(selectedOrder)"
                 >
-                  {{ manualRefundSubmitting ? t('admin.orders.refunding') : t('admin.orders.manualRefundSubmit') }}
+                  {{ refundSubmitting ? t('admin.orders.refunding') : t('admin.orders.refundSubmit') }}
                 </Button>
+              </form>
+              <form
+                v-else
+                class="space-y-3"
+                @submit.prevent="submitManualRefund"
+              >
+                <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+                  <Input
+                    class="min-w-0"
+                    v-model="manualRefundForm.amount"
+                    :placeholder="t('admin.orders.refundAmountPlaceholder')"
+                    :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  />
+                  <Input
+                    class="min-w-0"
+                    v-model="manualRefundForm.reason"
+                    :placeholder="t('admin.orders.manualRefundReasonPlaceholder')"
+                    :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  />
+                  <Button
+                    class="w-full md:w-auto"
+                    type="submit"
+                    :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  >
+                    {{ manualRefundSubmitting ? t('admin.orders.refunding') : t('admin.orders.manualRefundSubmit') }}
+                  </Button>
+                </div>
+                <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                  <Checkbox
+                    v-model="manualRefundForm.paymentFeeRefunded"
+                    class="mt-0.5"
+                    :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
+                  />
+                  <span class="space-y-0.5">
+                    <span class="block text-sm font-medium text-foreground">{{ t('admin.orders.paymentFeeRefunded') }}</span>
+                    <span class="block text-xs text-muted-foreground">{{ t('admin.orders.paymentFeeRefundedHint') }}</span>
+                  </span>
+                </label>
+              </form>
+              <div
+                v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && !canRefundToWallet(selectedOrder)"
+                class="mt-3 text-xs text-muted-foreground"
+              >
+                {{ t('admin.orders.refundNoRemaining') }}
               </div>
-              <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-background px-3 py-2">
-                <Checkbox
-                  v-model="manualRefundForm.paymentFeeRefunded"
-                  class="mt-0.5"
-                  :disabled="manualRefundSubmitting || !canManualRefund(selectedOrder)"
-                />
-                <span class="space-y-0.5">
-                  <span class="block text-sm font-medium text-foreground">{{ t('admin.orders.paymentFeeRefunded') }}</span>
-                  <span class="block text-xs text-muted-foreground">{{ t('admin.orders.paymentFeeRefundedHint') }}</span>
-                </span>
-              </label>
-            </form>
-            <div
-              v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && !canRefundToWallet(selectedOrder)"
-              class="mt-3 text-xs text-muted-foreground"
-            >
-              {{ t('admin.orders.refundNoRemaining') }}
-            </div>
-            <div
-              v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && !canManualRefund(selectedOrder)"
-              class="mt-3 text-xs text-muted-foreground"
-            >
-              {{ t('admin.orders.refundNoRemaining') }}
-            </div>
-            <div
-              v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && refundError"
-              class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {{ refundError }}
-            </div>
-            <div
-              v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && refundSuccess"
-              class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
-            >
-              {{ refundSuccess }}
-            </div>
-            <div
-              v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && manualRefundError"
-              class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {{ manualRefundError }}
-            </div>
-            <div
-              v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && manualRefundSuccess"
-              class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
-            >
-              {{ manualRefundSuccess }}
-            </div>
+              <div
+                v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && !canManualRefund(selectedOrder)"
+                class="mt-3 text-xs text-muted-foreground"
+              >
+                {{ t('admin.orders.refundNoRemaining') }}
+              </div>
+              <div
+                v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && refundError"
+                class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {{ refundError }}
+              </div>
+              <div
+                v-if="refundTab === 'wallet' && canSelectWalletRefundTab(selectedOrder) && refundSuccess"
+                class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+              >
+                {{ refundSuccess }}
+              </div>
+              <div
+                v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && manualRefundError"
+                class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {{ manualRefundError }}
+              </div>
+              <div
+                v-if="(refundTab !== 'wallet' || !canSelectWalletRefundTab(selectedOrder)) && manualRefundSuccess"
+                class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+              >
+                {{ manualRefundSuccess }}
+              </div>
+              </div>
+            </details>
           </div>
+
+          <aside class="space-y-5 text-sm md:border-l md:border-border md:pl-6">
+            <section>
+              <h3 class="mb-2 font-semibold">{{ t('orderDetail.amountTitle') }}</h3>
+              <dl class="space-y-2">
+                <div class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('orderDetail.amountOriginal') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(selectedOrder.original_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasPositiveAmount(selectedOrder.discount_amount)" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailCouponDiscount') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatDiscountMoney(selectedOrder.discount_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasPositiveAmount(selectedOrder.promotion_discount_amount)" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailPromotionDiscount') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatDiscountMoney(selectedOrder.promotion_discount_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasPositiveAmount(selectedOrder.member_discount_amount)" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailMemberDiscount') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatDiscountMoney(selectedOrder.member_discount_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasPositiveAmount(selectedOrder.wholesale_discount_amount)" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailWholesaleDiscount') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatDiscountMoney(selectedOrder.wholesale_discount_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div class="flex justify-between gap-3 border-t border-border pt-2 text-base font-semibold">
+                  <dt>{{ t('orderDetail.amountTotal') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailPaymentMethod') }}</dt>
+                  <dd class="text-right tabular-nums">{{ orderPaymentMethodLabel(selectedOrder) }}</dd>
+                </div>
+                <div v-if="hasWalletPayment(selectedOrder) && hasOnlinePayment(selectedOrder)" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailWalletPaid') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasWalletPayment(selectedOrder) && hasOnlinePayment(selectedOrder)" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailOnlinePaid') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(selectedOrder.online_paid_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="flex justify-between gap-3 text-blue-700">
+                  <dt class="text-muted-foreground">{{ t('admin.orders.detailRefunded') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="hasPositiveAmount(orderPaymentFee(selectedOrder))" class="flex justify-between gap-3">
+                  <dt class="text-muted-foreground">{{ t('admin.payments.table.feeAmount') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(orderPaymentFee(selectedOrder).toFixed(2), selectedOrder.currency) }}</dd>
+                </div>
+                <div v-if="selectedOrder.paid_at" class="flex justify-between gap-3 font-medium text-emerald-700">
+                  <dt>{{ t('admin.orders.orderProfit') }}</dt>
+                  <dd class="text-right tabular-nums">{{ formatMoney(orderProfit(selectedOrder).toFixed(2), selectedOrder.currency) }}</dd>
+                </div>
+              </dl>
+            </section>
+            <section class="border-t border-border pt-4">
+              <h3 class="mb-2 font-semibold">{{ t('admin.orders.customerSection') }}</h3>
+              <dl class="space-y-2">
+                <div>
+                  <dt class="text-xs text-muted-foreground">{{ selectedOrder.user_id ? t('admin.orders.userLabel') : t('admin.orders.guestLabel') }}</dt>
+                  <dd class="break-all">
+                    <a v-if="selectedOrder.user_id" :href="userDetailLink(selectedOrder.user_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">{{ selectedOrder.user_display_name || selectedOrder.user_email || `#${selectedOrder.user_id}` }}</a>
+                    <span v-else class="inline-flex items-center gap-0.5">{{ selectedOrder.guest_email || '-' }}<CopyButton v-if="selectedOrder.guest_email" :value="selectedOrder.guest_email" /></span>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-muted-foreground">{{ t('admin.orders.detailClientIp') }}</dt>
+                  <dd class="break-all">{{ selectedOrder.client_ip || '-' }}</dd>
+                </div>
+                <div v-if="selectedOrder.coupon_code">
+                  <dt class="text-xs text-muted-foreground">{{ t('admin.orders.itemCouponCode') }}</dt>
+                  <dd><a :href="couponCodeLink(selectedOrder.coupon_code)" target="_blank" rel="noopener" class="break-all text-primary underline-offset-4 hover:underline">{{ selectedOrder.coupon_code }}</a></dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-muted-foreground">{{ t('admin.orders.placedAt') }}</dt>
+                  <dd class="tabular-nums" :title="formatDate(selectedOrder.created_at)">{{ formatShortDate(selectedOrder.created_at) }}</dd>
+                </div>
+                <div v-if="selectedOrder.paid_at">
+                  <dt class="text-xs text-muted-foreground">{{ t('admin.orders.paidAt') }}</dt>
+                  <dd class="tabular-nums" :title="formatDate(selectedOrder.paid_at)">{{ formatShortDate(selectedOrder.paid_at) }}</dd>
+                </div>
+              </dl>
+            </section>
+          </aside>
         </div>
       </div>
     </DialogScrollContent>

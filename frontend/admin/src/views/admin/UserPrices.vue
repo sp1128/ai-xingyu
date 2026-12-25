@@ -369,7 +369,7 @@ const ruleKeys = [
           <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
           <div class="min-w-0">
             <div class="text-sm font-medium">{{ t('admin.userPrices.ruleTitle') }}</div>
-            <ul class="mt-2 space-y-1 text-xs leading-5 text-sky-800 dark:text-sky-200/90">
+            <ul class="mt-2 space-y-1 text-xs leading-5 text-sky-800 dark:text-sky-300">
               <li v-for="key in ruleKeys" :key="key">{{ t(key) }}</li>
             </ul>
           </div>

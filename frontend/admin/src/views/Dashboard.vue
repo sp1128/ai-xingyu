@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { ChevronRight, RefreshCw } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatMoney, getLocalizedText } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import type { AdminDashboardInventoryAlert } from '@/api/types'
 import DashboardAd from '@/components/admin/DashboardAd.vue'
+import TrendColumns from '@/components/admin/TrendColumns.vue'
+import { usePendingOrdersStore } from '@/stores/pendingOrders'
+import { useAdminAuthStore } from '@/stores/auth'
 
 interface DashboardAlertItem {
   type: string
@@ -145,22 +148,25 @@ const rangeOptions = computed(() => [
 const isCustomRange = computed(() => filters.range === 'custom')
 
 const trendPoints = computed(() => trends.value?.points || [])
+const trendLabels = computed(() => trendPoints.value.map((point) => shortDate(point.date)))
 
-const maxOrderTrend = computed(() => {
-  let maxValue = 1
-  trendPoints.value.forEach((point) => {
-    maxValue = Math.max(maxValue, point.orders_total, point.orders_paid)
-  })
-  return maxValue
-})
-
-const maxPaymentTrend = computed(() => {
-  let maxValue = 1
-  trendPoints.value.forEach((point) => {
-    maxValue = Math.max(maxValue, point.payments_success, point.payments_failed)
-  })
-  return maxValue
-})
+const orderTrendSeries = computed(() => [
+  { label: t('admin.dashboard.trends.ordersPaid'), color: 'bg-chart-1', values: trendPoints.value.map((point) => point.orders_paid) },
+  {
+    label: t('admin.dashboard.trends.ordersUnpaid'),
+    color: 'bg-chart-3',
+    // 付款可能发生在下单次日，当天已支付数会大于创建数
+    values: trendPoints.value.map((point) => Math.max(0, point.orders_total - point.orders_paid)),
+  },
+])
+const orderTrendDetails = computed(() => [
+  { label: t('admin.dashboard.kpi.gmvPaid'), values: trendPoints.value.map((point) => formatMoney(point.gmv_paid, overview.value?.currency)) },
+  { label: t('admin.dashboard.trends.profit'), values: trendPoints.value.map((point) => formatMoney(point.profit, overview.value?.currency)) },
+])
+const paymentTrendSeries = computed(() => [
+  { label: t('admin.dashboard.trends.paymentsSuccess'), color: 'bg-chart-1', values: trendPoints.value.map((point) => point.payments_success) },
+  { label: t('admin.dashboard.trends.paymentsFailed'), color: 'bg-chart-2', values: trendPoints.value.map((point) => point.payments_failed) },
+])
 
 const funnelSteps = computed(() => {
   const funnel = overview.value?.funnel
@@ -182,11 +188,7 @@ const maxFunnelValue = computed(() => {
   return maxValue
 })
 
-const orderTotalHeight = (value: number) => `${Math.max(4, Math.round((value / maxOrderTrend.value) * 100))}%`
-const orderPaidHeight = (value: number) => `${Math.max(4, Math.round((value / maxOrderTrend.value) * 100))}%`
-const paymentSuccessHeight = (value: number) => `${Math.max(4, Math.round((value / maxPaymentTrend.value) * 100))}%`
-const paymentFailedHeight = (value: number) => `${Math.max(4, Math.round((value / maxPaymentTrend.value) * 100))}%`
-const funnelWidth = (value: number) => `${Math.max(4, Math.round((value / maxFunnelValue.value) * 100))}%`
+const funnelWidth = (value: number) => `${Math.round((value / maxFunnelValue.value) * 100)}%`
 
 const shortDate = (value?: string) => {
   if (!value) return '-'
@@ -317,20 +319,61 @@ const handleCustomRangeChange = () => {
 }
 
 const refreshDashboard = () => {
+  void pendingOrders.refresh(true)
+  void loadUnpaidCount()
   loadDashboard(true)
 }
 
-const alertClass = (level: string) => {
-  if (level === 'error') return 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
-  if (level === 'warning') return 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-  return 'border-border bg-muted/40 text-foreground'
+const refreshing = computed(() => loadingOverview.value || loadingTrends.value || loadingRankings.value)
+
+// 待办：店主打开后台最先要处理的事，点击直达对应列表
+const pendingOrders = usePendingOrdersStore()
+const authStore = useAdminAuthStore()
+const unpaidCount = ref(0)
+
+const loadUnpaidCount = async () => {
+  if (!authStore.hasPermission('GET:/admin/orders')) return
+  try {
+    const response = await adminAPI.getOrders({ status: 'pending_payment', page: 1, page_size: 1 })
+    unpaidCount.value = Number(response.data.pagination?.total || 0)
+  } catch {
+    // 读取失败时保留上一次的数字
+  }
 }
 
-const alertLabel = (type: string) => {
-  const key = `admin.dashboard.alertTypes.${type}`
-  const translated = t(key)
-  return translated === key ? type : translated
-}
+const todos = computed(() => [
+  { label: t('admin.dashboard.todo.deliver'), value: pendingOrders.count, to: '/orders?tab=todo', permission: 'GET:/admin/orders', urgent: true },
+  { label: t('admin.dashboard.todo.unpaid'), value: unpaidCount.value, to: '/orders?tab=unpaid', permission: 'GET:/admin/orders' },
+  { label: t('admin.dashboard.todo.stock'), value: inventoryAlerts.value.length, to: '/products?stock=low', permission: 'GET:/admin/products', urgent: true },
+  { label: t('admin.dashboard.todo.paymentsFailed'), value: overview.value?.kpi.payments_failed ?? 0, to: '/payments?status=failed', permission: 'GET:/admin/payments' },
+].filter((item) => authStore.hasPermission(item.permission)))
+
+const money = (value?: string) => formatMoney(value, overview.value?.currency)
+
+const kpis = computed(() => {
+  const kpi = overview.value?.kpi
+  return [
+    { label: t('admin.dashboard.kpi.gmvPaid'), value: money(kpi?.gmv_paid), note: `${t('admin.dashboard.kpi.paymentSuccessRate')} ${kpi?.payment_success_rate ?? '0.00'}%` },
+    { label: t('admin.dashboard.kpi.totalProfit'), value: money(kpi?.total_profit), note: `${t('admin.dashboard.kpi.profitMargin')} ${kpi?.profit_margin ?? '0.00'}%` },
+    { label: t('admin.dashboard.kpi.ordersTotal'), value: String(kpi?.orders_total ?? 0), note: `${t('admin.dashboard.kpi.paidOrders')} ${kpi?.paid_orders ?? 0}` },
+    { label: t('admin.dashboard.kpi.newUsers'), value: String(kpi?.new_users ?? 0), note: `${t('admin.dashboard.kpi.totalUserBalance')} ${money(kpi?.total_user_balance)}` },
+  ]
+})
+
+const otherStats = computed(() => {
+  const kpi = overview.value?.kpi
+  return [
+    { label: t('admin.dashboard.kpi.totalCost'), value: money(kpi?.total_cost) },
+    { label: t('admin.dashboard.kpi.paymentFee'), value: money(kpi?.payment_fee) },
+    { label: t('admin.dashboard.kpi.processingOrders'), value: kpi?.processing_orders ?? 0 },
+    { label: t('admin.dashboard.kpi.paymentsSuccess'), value: kpi?.payments_success ?? 0 },
+    { label: t('admin.dashboard.kpi.activeProducts'), value: kpi?.active_products ?? 0 },
+    { label: t('admin.dashboard.kpi.autoAvailableSecrets'), value: kpi?.auto_available_secrets ?? 0 },
+    { label: t('admin.dashboard.kpi.manualAvailableUnits'), value: kpi?.manual_available_units ?? 0 },
+    { label: `${t('admin.dashboard.kpi.outOfStockProducts')} / ${t('admin.dashboard.kpi.lowStockProducts')}`, value: `${kpi?.out_of_stock_products ?? 0} / ${kpi?.low_stock_products ?? 0}` },
+    { label: `${t('admin.dashboard.kpi.outOfStockSKUs')} / ${t('admin.dashboard.kpi.lowStockSKUs')}`, value: `${kpi?.out_of_stock_skus ?? 0} / ${kpi?.low_stock_skus ?? 0}` },
+  ]
+})
 
 const inventoryAlertLabel = (item: AdminDashboardInventoryAlert) => {
   return item.alert_type === 'out_of_stock_products'
@@ -365,35 +408,26 @@ const loadMoreInventoryAlerts = () => {
   inventoryAlertsDisplayLimit.value += 10
 }
 
-const quickActions = computed(() => [
-  { label: t('admin.nav.orders'), path: '/orders' },
-  { label: t('admin.nav.payments'), path: '/payments' },
-  { label: t('admin.nav.products'), path: '/products' },
-  { label: t('admin.nav.cardSecrets'), path: '/card-secrets' },
-  { label: t('admin.nav.users'), path: '/users' },
-])
-
 const channelLabel = (item: DashboardChannelRanking) => {
   if (item.channel_name) return item.channel_name
   return `${item.provider_type || '-'} / ${item.channel_type || '-'}`
 }
 
 onMounted(() => {
+  void pendingOrders.refresh(true)
+  void loadUnpaidCount()
   loadDashboard()
 })
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold tracking-tight">{{ t('admin.dashboard.title') }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.dashboard.subtitle') }}</p>
-      </div>
-      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full sm:w-[150px]">
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-xl font-semibold">{{ t('admin.dashboard.title') }}</h1>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="w-32">
           <Select v-model="filters.range" @update:modelValue="handleRangeChange">
-            <SelectTrigger class="h-9">
+            <SelectTrigger class="h-9 bg-card">
               <SelectValue :placeholder="t('admin.dashboard.filters.range')" />
             </SelectTrigger>
             <SelectContent>
@@ -407,7 +441,7 @@ onMounted(() => {
           v-if="isCustomRange"
           v-model="filters.from"
           type="date"
-          class="h-9 w-full sm:w-[150px]"
+          class="h-9 w-36 bg-card"
           :placeholder="t('admin.dashboard.filters.from')"
           @update:modelValue="handleCustomRangeChange"
         />
@@ -415,372 +449,161 @@ onMounted(() => {
           v-if="isCustomRange"
           v-model="filters.to"
           type="date"
-          class="h-9 w-full sm:w-[150px]"
+          class="h-9 w-36 bg-card"
           :placeholder="t('admin.dashboard.filters.to')"
           @update:modelValue="handleCustomRangeChange"
         />
-        <Button size="sm" variant="outline" class="h-9 w-full sm:w-auto" :disabled="loadingOverview || loadingTrends || loadingRankings" @click="refreshDashboard">
-          {{ t('admin.dashboard.actions.refreshNow') }}
+        <Button size="icon" variant="outline" class="bg-card" :disabled="refreshing" :aria-label="t('admin.common.refresh')" :title="t('admin.common.refresh')" @click="refreshDashboard">
+          <RefreshCw :class="refreshing ? 'animate-spin' : ''" />
         </Button>
       </div>
     </div>
 
-    <div v-if="dashboardError" class="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+    <div v-if="dashboardError" class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
       {{ dashboardError }}
     </div>
 
-    <div class="min-w-0">
-      <DashboardAd slot-code="dashboard_top_banner" layout="banner" />
+    <DashboardAd slot-code="dashboard_top_banner" layout="banner" />
+
+    <!-- 待办 -->
+    <nav v-if="todos.length" class="grid grid-cols-2 gap-3 lg:grid-cols-4" :aria-label="t('admin.dashboard.todo.title')">
+      <router-link
+        v-for="item in todos"
+        :key="item.to"
+        :to="item.to"
+        class="group flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors hover:border-primary"
+        :class="item.urgent && item.value > 0 ? 'border-amber-200 bg-amber-50' : 'border-border bg-card'"
+      >
+        <span>
+          <span class="block text-sm text-muted-foreground">{{ item.label }}</span>
+          <span class="block text-2xl font-semibold" :class="item.value > 0 ? 'text-foreground' : 'text-muted-foreground'">{{ item.value }}</span>
+        </span>
+        <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      </router-link>
+    </nav>
+
+    <!-- 核心指标 -->
+    <section class="rounded-xl border border-border bg-card" :class="loadingOverview ? 'opacity-60' : ''">
+      <dl class="grid grid-cols-2 lg:grid-cols-4">
+        <div
+          v-for="(item, index) in kpis"
+          :key="item.label"
+          class="min-w-0 border-border p-4 sm:p-5"
+          :class="[index % 2 === 1 ? 'border-l' : '', index > 1 ? 'border-t lg:border-t-0' : '', index === 2 ? 'lg:border-l' : '']"
+        >
+          <dt class="text-sm text-muted-foreground">{{ item.label }}</dt>
+          <dd class="mt-1 break-words text-xl font-semibold sm:text-2xl">{{ item.value }}</dd>
+          <dd class="mt-1 text-xs text-muted-foreground">{{ item.note }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <DashboardAd slot-code="dashboard_kpi_card" layout="card" />
+
+    <div class="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+      <section class="rounded-xl border border-border bg-card p-4 sm:p-5" :class="loadingTrends && trendPoints.length ? 'opacity-60' : ''">
+        <TrendColumns v-if="trendPoints.length" :title="t('admin.dashboard.trends.orderTitle')" :labels="trendLabels" :series="orderTrendSeries" :details="orderTrendDetails" />
+        <p v-else class="text-sm text-muted-foreground">{{ loadingTrends ? t('admin.common.loading') : t('admin.dashboard.emptyTrend') }}</p>
+      </section>
+      <section class="rounded-xl border border-border bg-card p-4 sm:p-5" :class="loadingTrends && trendPoints.length ? 'opacity-60' : ''">
+        <TrendColumns v-if="trendPoints.length" :title="t('admin.dashboard.trends.paymentTitle')" :labels="trendLabels" :series="paymentTrendSeries" />
+        <p v-else class="text-sm text-muted-foreground">{{ loadingTrends ? t('admin.common.loading') : t('admin.dashboard.emptyTrend') }}</p>
+      </section>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.ordersTotal') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.orders_total ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.paidOrders') }}: {{ overview?.kpi.paid_orders ?? 0 }}</div>
-        </CardContent>
-      </Card>
+    <div class="grid items-start gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+      <section class="rounded-xl border border-border bg-card p-4 sm:p-5">
+        <h2 class="font-semibold">{{ t('admin.dashboard.rankings.topProductsTitle') }}</h2>
+        <p v-if="!rankings || rankings.top_products.length === 0" class="mt-3 text-sm text-muted-foreground">{{ loadingRankings ? t('admin.common.loading') : t('admin.dashboard.rankings.empty') }}</p>
+        <ol v-else class="mt-1 divide-y divide-border text-sm">
+          <li v-for="item in rankings.top_products" :key="`${item.product_id}-${item.sku_id || 0}`" class="flex items-start justify-between gap-4 py-3">
+            <div class="min-w-0">
+              <router-link :to="{ path: '/products', query: { product_id: item.product_id } }" class="break-words font-medium underline-offset-4 hover:text-primary hover:underline">{{ item.title }}</router-link>
+              <div class="text-xs text-muted-foreground">
+                <template v-if="rankingSkuLabel(item)">{{ rankingSkuLabel(item) }} · </template>{{ t('admin.dashboard.rankings.paidOrders') }} {{ item.paid_orders }} · {{ t('admin.dashboard.rankings.quantity') }} {{ item.quantity }}
+              </div>
+            </div>
+            <div class="shrink-0 text-right tabular-nums">
+              <div class="font-medium">{{ money(item.paid_amount) }}</div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.dashboard.rankings.profit') }} {{ money(item.profit) }}</div>
+            </div>
+          </li>
+        </ol>
+      </section>
 
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.gmvPaid') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ formatMoney(overview?.kpi.gmv_paid, overview?.currency) }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.paymentSuccessRate') }}: {{ overview?.kpi.payment_success_rate ?? '0.00' }}%</div>
-        </CardContent>
-      </Card>
+      <div class="space-y-4">
+        <section class="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h2 class="font-semibold">{{ t('admin.dashboard.rankings.topChannelsTitle') }}</h2>
+          <p v-if="!rankings || rankings.top_channels.length === 0" class="mt-3 text-sm text-muted-foreground">{{ loadingRankings ? t('admin.common.loading') : t('admin.dashboard.rankings.empty') }}</p>
+          <ol v-else class="mt-1 divide-y divide-border text-sm">
+            <li v-for="item in rankings.top_channels" :key="`${item.channel_id}-${item.channel_type}`" class="flex items-start justify-between gap-4 py-3">
+              <div class="min-w-0">
+                <div class="break-words font-medium">{{ channelLabel(item) }}</div>
+                <div class="text-xs text-muted-foreground">{{ t('admin.dashboard.rankings.successCount') }} {{ item.success_count }} · {{ t('admin.dashboard.rankings.failedCount') }} {{ item.failed_count }}</div>
+              </div>
+              <div class="shrink-0 text-right tabular-nums">
+                <div class="font-medium">{{ money(item.success_amount) }}</div>
+                <div class="text-xs text-muted-foreground">{{ t('admin.dashboard.rankings.successRate') }} {{ item.success_rate }}%</div>
+              </div>
+            </li>
+          </ol>
+        </section>
 
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.totalCost') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ formatMoney(overview?.kpi.total_cost, overview?.currency) }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.paymentFee') }}: {{ formatMoney(overview?.kpi.payment_fee, overview?.currency) }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.totalProfit') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ formatMoney(overview?.kpi.total_profit, overview?.currency) }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.profit_margin ?? '0.00' }}%</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.pendingOrders') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.pending_payment_orders ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.processingOrders') }}: {{ overview?.kpi.processing_orders ?? 0 }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.newUsers') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.new_users ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.activeProducts') }}: {{ overview?.kpi.active_products ?? 0 }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.totalUserBalance') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ formatMoney(overview?.kpi.total_user_balance, overview?.currency) }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.lowStockProducts') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.low_stock_products ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.outOfStockProducts') }}: {{ overview?.kpi.out_of_stock_products ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.outOfStockSKUs') }}: {{ overview?.kpi.out_of_stock_skus ?? 0 }} / {{ t('admin.dashboard.kpi.lowStockSKUs') }}: {{ overview?.kpi.low_stock_skus ?? 0 }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.autoAvailableSecrets') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.auto_available_secrets ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.manualAvailableUnits') }}: {{ overview?.kpi.manual_available_units ?? 0 }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.kpi.paymentsSuccess') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-semibold">{{ overview?.kpi.payments_success ?? 0 }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.dashboard.kpi.paymentsFailed') }}: {{ overview?.kpi.payments_failed ?? 0 }}</div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-xs font-medium text-muted-foreground">{{ t('admin.dashboard.period') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-sm font-medium">{{ shortDate(overview?.from) }} - {{ shortDate(overview?.to) }}</div>
-          <div class="mt-1 text-xs text-muted-foreground">{{ overview?.timezone || '-' }}</div>
-        </CardContent>
-      </Card>
-
-      <div class="min-w-0">
-        <DashboardAd slot-code="dashboard_kpi_card" layout="card" />
+        <section v-if="inventoryAlerts.length" class="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h2 class="font-semibold">{{ t('admin.dashboard.todo.stock') }}</h2>
+          <ul class="mt-1 divide-y divide-border text-sm">
+            <li v-for="(item, idx) in displayedInventoryAlerts" :key="`inv-${item.product_id}-${item.sku_id || 0}-${idx}`" class="flex items-center justify-between gap-3 py-2.5">
+              <div class="min-w-0">
+                <router-link :to="{ path: '/products', query: { product_id: item.product_id } }" class="break-words underline-offset-4 hover:text-primary hover:underline">{{ getLocalizedText(item.product_title) }}</router-link>
+                <div v-if="skuSpecLabel(item)" class="text-xs text-muted-foreground">
+                  {{ skuSpecLabel(item) }}<template v-if="item.sku_code"> ({{ item.sku_code }})</template>
+                </div>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <span class="tabular-nums text-muted-foreground">{{ item.available_stock }}</span>
+                <span class="rounded-full px-2 py-0.5 text-xs" :class="inventoryAlertBadgeClass(item)">{{ inventoryAlertLabel(item) }}</span>
+              </div>
+            </li>
+          </ul>
+          <Button v-if="hasMoreInventoryAlerts" variant="outline" size="sm" class="mt-2 w-full" @click="loadMoreInventoryAlerts">
+            {{ t('admin.dashboard.inventoryAlerts.loadMore', { count: inventoryAlerts.length - inventoryAlertsDisplayLimit }) }}
+          </Button>
+        </section>
       </div>
     </div>
 
-    <div class="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.trends.orderTitle') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div v-if="loadingTrends" class="text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
-          <div v-else-if="trendPoints.length === 0" class="text-sm text-muted-foreground">{{ t('admin.dashboard.emptyTrend') }}</div>
-          <div v-else class="space-y-3">
-            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-primary"></span>{{ t('admin.dashboard.trends.ordersTotal') }}</span>
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>{{ t('admin.dashboard.trends.ordersPaid') }}</span>
-            </div>
-            <div class="overflow-x-auto">
-              <div class="inline-flex items-end gap-2 rounded-lg bg-muted/20 px-2 py-3">
-                <div v-for="point in trendPoints" :key="point.date" class="flex shrink-0 flex-col items-center gap-1">
-                  <div class="flex h-32 items-end gap-0.5">
-                    <div class="w-2 rounded-t bg-primary/80" :style="{ height: orderTotalHeight(point.orders_total) }" :title="`${t('admin.dashboard.trends.ordersTotal')}: ${point.orders_total}`"></div>
-                    <div class="w-2 rounded-t bg-emerald-500/80" :style="{ height: orderPaidHeight(point.orders_paid) }" :title="`${t('admin.dashboard.trends.ordersPaid')}: ${point.orders_paid}`"></div>
-                  </div>
-                  <div class="whitespace-nowrap text-[10px] text-muted-foreground">{{ shortDate(point.date) }}</div>
-                  <div class="whitespace-nowrap text-[10px] font-medium text-emerald-600 dark:text-emerald-400">{{ formatMoney(point.profit, overview?.currency) }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <DashboardAd slot-code="dashboard_sponsored" layout="compact" />
 
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.trends.paymentTitle') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div v-if="loadingTrends" class="text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
-          <div v-else-if="trendPoints.length === 0" class="text-sm text-muted-foreground">{{ t('admin.dashboard.emptyTrend') }}</div>
-          <div v-else class="space-y-3">
-            <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-500"></span>{{ t('admin.dashboard.trends.paymentsSuccess') }}</span>
-              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>{{ t('admin.dashboard.trends.paymentsFailed') }}</span>
+    <div class="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+      <section class="rounded-xl border border-border bg-card p-4 sm:p-5">
+        <h2 class="font-semibold">{{ t('admin.dashboard.funnel.title') }}</h2>
+        <p v-if="!overview" class="mt-3 text-sm text-muted-foreground">{{ t('admin.common.loading') }}</p>
+        <div v-else class="mt-3 space-y-3 text-sm">
+          <div v-for="item in funnelSteps" :key="item.key" class="space-y-1">
+            <div class="flex justify-between">
+              <span class="text-muted-foreground">{{ item.label }}</span>
+              <span class="tabular-nums">{{ item.value }}</span>
             </div>
-            <div class="overflow-x-auto">
-              <div class="inline-flex items-end gap-2 rounded-lg bg-muted/20 px-2 py-3">
-                <div v-for="point in trendPoints" :key="`${point.date}-payment`" class="flex shrink-0 flex-col items-center gap-1">
-                  <div class="flex h-32 items-end gap-0.5">
-                    <div class="w-2 rounded-t bg-sky-500/80" :style="{ height: paymentSuccessHeight(point.payments_success) }" :title="`${t('admin.dashboard.trends.paymentsSuccess')}: ${point.payments_success}`"></div>
-                    <div class="w-2 rounded-t bg-rose-500/80" :style="{ height: paymentFailedHeight(point.payments_failed) }" :title="`${t('admin.dashboard.trends.paymentsFailed')}: ${point.payments_failed}`"></div>
-                  </div>
-                  <div class="whitespace-nowrap text-[10px] text-muted-foreground">{{ shortDate(point.date) }}</div>
-                </div>
-              </div>
+            <div class="h-1.5 rounded-full bg-chart-1/15">
+              <div class="h-1.5 rounded-full bg-chart-1" :style="{ width: funnelWidth(item.value) }"></div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          <dl class="space-y-2 border-t border-border pt-3">
+            <div class="flex justify-between"><dt class="text-muted-foreground">{{ t('admin.dashboard.funnel.paymentConversionRate') }}</dt><dd class="font-medium tabular-nums">{{ overview.funnel.payment_conversion_rate }}%</dd></div>
+            <div class="flex justify-between"><dt class="text-muted-foreground">{{ t('admin.dashboard.funnel.completionRate') }}</dt><dd class="font-medium tabular-nums">{{ overview.funnel.completion_rate }}%</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="rounded-xl border border-border bg-card p-4 sm:p-5">
+        <h2 class="font-semibold">{{ t('admin.dashboard.otherStats') }}</h2>
+        <dl class="mt-3 space-y-2.5 text-sm">
+          <div v-for="item in otherStats" :key="item.label" class="flex justify-between gap-3">
+            <dt class="text-muted-foreground">{{ item.label }}</dt>
+            <dd class="shrink-0 tabular-nums">{{ item.value }}</dd>
+          </div>
+        </dl>
+      </section>
     </div>
-
-    <div class="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.funnel.title') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div v-if="!overview" class="text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
-          <div v-else class="space-y-3">
-            <div v-for="item in funnelSteps" :key="item.key" class="space-y-1">
-              <div class="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{{ item.label }}</span>
-                <span class="font-mono text-foreground">{{ item.value }}</span>
-              </div>
-              <div class="h-2 rounded-full bg-muted">
-                <div class="h-2 rounded-full bg-primary/70" :style="{ width: funnelWidth(item.value) }"></div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs">
-              <div class="rounded-md border border-border bg-muted/30 px-2 py-1">
-                <div class="text-muted-foreground">{{ t('admin.dashboard.funnel.paymentConversionRate') }}</div>
-                <div class="font-semibold">{{ overview.funnel.payment_conversion_rate }}%</div>
-              </div>
-              <div class="rounded-md border border-border bg-muted/30 px-2 py-1">
-                <div class="text-muted-foreground">{{ t('admin.dashboard.funnel.completionRate') }}</div>
-                <div class="font-semibold">{{ overview.funnel.completion_rate }}%</div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.rankings.topProductsTitle') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div v-if="loadingRankings" class="text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
-          <div v-else-if="!rankings || rankings.top_products.length === 0" class="text-sm text-muted-foreground">{{ t('admin.dashboard.rankings.empty') }}</div>
-          <div v-else class="space-y-2">
-            <div v-for="item in rankings.top_products" :key="`${item.product_id}-${item.sku_id || 0}`" class="min-w-0 rounded-lg border border-border px-3 py-2">
-              <div class="line-clamp-1 min-w-0 text-sm font-medium">{{ item.title }}</div>
-              <div v-if="rankingSkuLabel(item)" class="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                {{ t('admin.dashboard.rankings.skuLabel') }}: {{ rankingSkuLabel(item) }}
-              </div>
-              <div class="mt-1 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                <span>{{ t('admin.dashboard.rankings.paidOrders') }}: {{ item.paid_orders }}</span>
-                <span>{{ t('admin.dashboard.rankings.quantity') }}: {{ item.quantity }}</span>
-              </div>
-              <div class="mt-1 flex flex-col gap-1 text-xs font-semibold text-foreground sm:flex-row sm:items-center sm:justify-between">
-                <span>{{ t('admin.dashboard.rankings.paidAmount') }}: {{ formatMoney(item.paid_amount, overview?.currency) }}</span>
-                <span>{{ t('admin.dashboard.rankings.profit') }}: {{ formatMoney(item.profit, overview?.currency) }}</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.rankings.topChannelsTitle') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div v-if="loadingRankings" class="text-sm text-muted-foreground">{{ t('admin.common.loading') }}</div>
-          <div v-else-if="!rankings || rankings.top_channels.length === 0" class="text-sm text-muted-foreground">{{ t('admin.dashboard.rankings.empty') }}</div>
-          <div v-else class="space-y-2">
-            <div v-for="item in rankings.top_channels" :key="`${item.channel_id}-${item.channel_type}`" class="min-w-0 rounded-lg border border-border px-3 py-2">
-              <div class="line-clamp-1 min-w-0 text-sm font-medium">{{ channelLabel(item) }}</div>
-              <div class="mt-1 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                <span>{{ t('admin.dashboard.rankings.successCount') }}: {{ item.success_count }}</span>
-                <span>{{ t('admin.dashboard.rankings.failedCount') }}: {{ item.failed_count }}</span>
-              </div>
-              <div class="mt-1 flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
-                <span class="font-semibold text-foreground">{{ t('admin.dashboard.rankings.successAmount') }}: {{ formatMoney(item.success_amount, overview?.currency) }}</span>
-                <span class="text-muted-foreground">{{ t('admin.dashboard.rankings.successRate') }}: {{ item.success_rate }}%</span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-
-    <div class="min-w-0">
-      <DashboardAd slot-code="dashboard_sponsored" layout="compact" />
-    </div>
-
-    <div class="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.alerts.title') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <!-- 通用告警（待支付订单、失败支付等） -->
-          <div v-if="overview && overview.alerts.filter(a => a.type !== 'out_of_stock_products' && a.type !== 'low_stock_products').length > 0" class="space-y-2 mb-3">
-            <div
-              v-for="alert in overview.alerts.filter(a => a.type !== 'out_of_stock_products' && a.type !== 'low_stock_products')"
-              :key="`${alert.type}-${alert.value}`"
-              class="rounded-lg border px-3 py-2 text-sm"
-              :class="alertClass(alert.level)"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-medium">{{ alertLabel(alert.type) }}</span>
-                <span class="font-mono text-xs">{{ alert.value }}</span>
-              </div>
-            </div>
-          </div>
-          <!-- SKU 级别库存告警 -->
-          <div v-if="inventoryAlerts.length > 0" class="space-y-2">
-            <div class="text-xs font-medium text-muted-foreground mb-1">{{ t('admin.dashboard.inventoryAlerts.title') }}</div>
-            <div
-              v-for="(item, idx) in displayedInventoryAlerts"
-              :key="`inv-${item.product_id}-${item.sku_id || 0}-${idx}`"
-              class="rounded-lg border border-border px-3 py-2 text-sm"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <router-link :to="{ path: '/products', query: { product_id: item.product_id } }" class="font-medium text-primary underline-offset-4 hover:underline break-words">
-                    {{ getLocalizedText(item.product_title) }}
-                  </router-link>
-                  <div v-if="skuSpecLabel(item)" class="text-xs text-muted-foreground mt-0.5">
-                    {{ t('admin.dashboard.inventoryAlerts.skuSpec', { spec: skuSpecLabel(item) }) }}
-                    <span v-if="item.sku_code" class="ml-1">({{ item.sku_code }})</span>
-                  </div>
-                </div>
-                <div class="flex shrink-0 items-center gap-2">
-                  <span class="font-mono text-xs text-muted-foreground">{{ item.available_stock }}</span>
-                  <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium" :class="inventoryAlertBadgeClass(item)">
-                    {{ inventoryAlertLabel(item) }}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <Button
-              v-if="hasMoreInventoryAlerts"
-              variant="outline"
-              size="sm"
-              class="w-full mt-2"
-              @click="loadMoreInventoryAlerts"
-            >
-              {{ t('admin.dashboard.inventoryAlerts.loadMore', { count: inventoryAlerts.length - inventoryAlertsDisplayLimit }) }}
-            </Button>
-          </div>
-          <div v-if="(!overview || overview.alerts.length === 0) && inventoryAlerts.length === 0" class="text-sm text-muted-foreground">
-            {{ t('admin.dashboard.alerts.empty') }}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card class="min-w-0">
-        <CardHeader class="pb-2">
-          <CardTitle class="text-sm">{{ t('admin.dashboard.quickActions.title') }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="grid grid-cols-2 gap-2 md:grid-cols-3">
-            <Button
-              v-for="action in quickActions"
-              :key="action.path"
-              variant="outline"
-              size="sm"
-              class="justify-start"
-              as-child
-            >
-              <router-link :to="action.path">{{ action.label }}</router-link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-
   </div>
 </template>

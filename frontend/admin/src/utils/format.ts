@@ -14,6 +14,21 @@ export const formatDate = (raw?: string) => {
   return date.toLocaleString()
 }
 
+// 列表里用的短时间：今年省略年份，不显示秒；完整时间放在 title 里。
+export const formatShortDate = (raw?: string) => {
+  if (!raw) return ''
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return raw
+  return date.toLocaleString(undefined, {
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
 export const formatMoney = (amount?: string | number, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
   if (!currency) return String(amount)
