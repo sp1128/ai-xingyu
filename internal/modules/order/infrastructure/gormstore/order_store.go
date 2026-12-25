@@ -432,27 +432,20 @@ func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order,
 	}
 	if keyword := strings.TrimSpace(filter.UserKeyword); keyword != "" {
 		like := "%" + keyword + "%"
-		query = query.Where(
-			"user_id IN ("+
-				"SELECT users.id FROM users "+
-				"WHERE users.deleted_at IS NULL AND ("+
-				"users.email LIKE ? OR "+
-				"users.display_name LIKE ? OR "+
-				"EXISTS ("+
-				"SELECT 1 FROM user_oauth_identities "+
-				"WHERE user_oauth_identities.user_id = users.id AND ("+
-				"user_oauth_identities.provider LIKE ? OR "+
-				"user_oauth_identities.provider_user_id LIKE ? OR "+
-				"user_oauth_identities.username LIKE ?"+
-				")"+
-				")"+
-				")"+
-				")",
-			like, like, like, like, like,
-		)
+		query = query.Where(adminUserKeywordCondition, gormutil.RepeatLikeArgs(like, adminUserKeywordArgCount)...)
 	}
-	if filter.Status != "" {
-		query = query.Where("status = ?", filter.Status)
+	if keyword := strings.TrimSpace(filter.Keyword); keyword != "" {
+		like := "%" + keyword + "%"
+		conditions := []string{"order_no LIKE ?", "guest_email LIKE ?", adminManualSubmissionKeywordCondition, adminUserKeywordCondition}
+		args := gormutil.RepeatLikeArgs(like, 3+adminUserKeywordArgCount)
+		if condition, conditionArgs := r.adminProductKeywordCondition(like); condition != "" {
+			conditions = append(conditions, condition)
+			args = append(args, conditionArgs...)
+		}
+		query = query.Where("("+strings.Join(conditions, " OR ")+")", args...)
+	}
+	if statuses := splitAdminOrderStatuses(filter.Status); len(statuses) > 0 {
+		query = query.Where("status IN ?", statuses)
 	}
 	if filter.OrderNo != "" {
 		query = query.Where("order_no = ?", filter.OrderNo)
@@ -462,16 +455,8 @@ func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order,
 	}
 	if keyword := strings.TrimSpace(filter.ProductKeyword); keyword != "" {
 		like := "%" + keyword + "%"
-		cond1, argCount1 := gormutil.BuildLocalizedLikeCondition(r.db, nil, []string{"oi.title_json"})
-		cond2, argCount2 := gormutil.BuildLocalizedLikeCondition(r.db, nil, []string{"oi2.title_json"})
-		if cond1 != "" {
-			args1 := gormutil.RepeatLikeArgs(like, argCount1)
-			args2 := gormutil.RepeatLikeArgs(like, argCount2)
-			query = query.Where(
-				"id IN (SELECT DISTINCT oi.order_id FROM order_items oi WHERE oi.deleted_at IS NULL AND oi.order_id IN (SELECT o2.id FROM orders o2 WHERE o2.deleted_at IS NULL AND o2.parent_id IS NULL) AND ("+cond1+")) "+
-					"OR id IN (SELECT DISTINCT o3.parent_id FROM orders o3 WHERE o3.deleted_at IS NULL AND o3.parent_id IS NOT NULL AND o3.id IN (SELECT DISTINCT oi2.order_id FROM order_items oi2 WHERE oi2.deleted_at IS NULL AND "+cond2+"))",
-				append(args1, args2...)...,
-			)
+		if condition, args := r.adminProductKeywordCondition(like); condition != "" {
+			query = query.Where(condition, args...)
 		}
 	}
 	if filter.CreatedFrom != nil {
@@ -494,6 +479,56 @@ func (r *Store) ListAdmin(filter ordercontract.ListFilter) ([]orderdomain.Order,
 		return nil, 0, err
 	}
 	return orders, total, nil
+}
+
+// adminUserKeywordCondition 按用户邮箱、昵称、第三方账号匹配订单，占位符数量见 adminUserKeywordArgCount。
+const adminUserKeywordCondition = "user_id IN (" +
+	"SELECT users.id FROM users " +
+	"WHERE users.deleted_at IS NULL AND (" +
+	"users.email LIKE ? OR " +
+	"users.display_name LIKE ? OR " +
+	"EXISTS (" +
+	"SELECT 1 FROM user_oauth_identities " +
+	"WHERE user_oauth_identities.user_id = users.id AND (" +
+	"user_oauth_identities.provider LIKE ? OR " +
+	"user_oauth_identities.provider_user_id LIKE ? OR " +
+	"user_oauth_identities.username LIKE ?" +
+	")" +
+	")" +
+	")" +
+	")"
+
+const adminUserKeywordArgCount = 5
+
+// adminManualSubmissionKeywordCondition 按客户下单时填写的信息（如充值账号）匹配父订单，占位符 1 个。
+const adminManualSubmissionKeywordCondition = "id IN (" +
+	"SELECT COALESCE(submission_orders.parent_id, submission_orders.id) FROM order_items submission_items " +
+	"JOIN orders submission_orders ON submission_orders.id = submission_items.order_id " +
+	"WHERE submission_items.deleted_at IS NULL AND submission_orders.deleted_at IS NULL " +
+	"AND CAST(submission_items.manual_form_submission_json AS TEXT) LIKE ?" +
+	")"
+
+// adminProductKeywordCondition 按商品名称匹配父订单，同时覆盖父订单与子订单的订单项。
+func (r *Store) adminProductKeywordCondition(like string) (string, []interface{}) {
+	cond1, argCount1 := gormutil.BuildLocalizedLikeCondition(r.db, nil, []string{"oi.title_json"})
+	cond2, argCount2 := gormutil.BuildLocalizedLikeCondition(r.db, nil, []string{"oi2.title_json"})
+	if cond1 == "" {
+		return "", nil
+	}
+	args := append(gormutil.RepeatLikeArgs(like, argCount1), gormutil.RepeatLikeArgs(like, argCount2)...)
+	return "(id IN (SELECT DISTINCT oi.order_id FROM order_items oi WHERE oi.deleted_at IS NULL AND oi.order_id IN (SELECT o2.id FROM orders o2 WHERE o2.deleted_at IS NULL AND o2.parent_id IS NULL) AND (" + cond1 + ")) " +
+		"OR id IN (SELECT DISTINCT o3.parent_id FROM orders o3 WHERE o3.deleted_at IS NULL AND o3.parent_id IS NOT NULL AND o3.id IN (SELECT DISTINCT oi2.order_id FROM order_items oi2 WHERE oi2.deleted_at IS NULL AND (" + cond2 + "))))", args
+}
+
+// splitAdminOrderStatuses 解析状态筛选，支持用英文逗号同时筛选多个状态。
+func splitAdminOrderStatuses(raw string) []string {
+	statuses := make([]string, 0, 2)
+	for _, item := range strings.Split(raw, ",") {
+		if status := strings.TrimSpace(item); status != "" {
+			statuses = append(statuses, status)
+		}
+	}
+	return statuses
 }
 
 // resolveAdminOrderSort 解析排序参数，返回安全的 ORDER BY 子句。

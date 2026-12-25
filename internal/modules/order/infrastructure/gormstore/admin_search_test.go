@@ -122,3 +122,58 @@ func TestOrderRepositoryListAdminSupportsUserKeyword(t *testing.T) {
 		t.Fatalf("unexpected result by provider user id: total=%d rows=%+v", total, rows)
 	}
 }
+
+func TestOrderRepositoryListAdminSupportsUnifiedKeywordAndMultipleStatuses(t *testing.T) {
+	_, orderRepo, db := setupAdminSearchRepositoryTest(t)
+
+	user := userdomain.User{Email: "member@example.com", PasswordHash: "hash", DisplayName: "Member", Status: "active"}
+	if err := db.Create(&user).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+	now := time.Now().UTC()
+	createOrder := func(order orderdomain.Order) orderdomain.Order {
+		order.Currency, order.CreatedAt, order.UpdatedAt = "CNY", now, now
+		if err := db.Create(&order).Error; err != nil {
+			t.Fatalf("create order failed: %v", err)
+		}
+		return order
+	}
+	guest := createOrder(orderdomain.Order{OrderNo: "DJ-GUEST-001", GuestEmail: "buyer@example.com", Status: "paid"})
+	member := createOrder(orderdomain.Order{OrderNo: "DJ-MEMBER-002", UserID: user.ID, Status: "fulfilling"})
+	child := createOrder(orderdomain.Order{OrderNo: "DJ-MEMBER-002-01", ParentID: &member.ID, UserID: user.ID, Status: "fulfilling"})
+	done := createOrder(orderdomain.Order{OrderNo: "DJ-DONE-003", GuestEmail: "done@example.com", Status: "completed"})
+	if err := db.Create(&orderdomain.OrderItem{OrderID: child.ID, TitleJSON: map[string]interface{}{"zh-CN": "Claude 月卡"}, ManualFormSubmissionJSON: map[string]interface{}{"account": "topup@example.org"}}).Error; err != nil {
+		t.Fatalf("create order item failed: %v", err)
+	}
+
+	cases := []struct {
+		name   string
+		filter ordercontract.ListFilter
+		want   []uint
+	}{
+		{"订单号片段", ordercontract.ListFilter{Keyword: "GUEST-0"}, []uint{guest.ID}},
+		{"游客邮箱片段", ordercontract.ListFilter{Keyword: "buyer@"}, []uint{guest.ID}},
+		{"用户邮箱", ordercontract.ListFilter{Keyword: "member@"}, []uint{member.ID}},
+		{"子订单商品名称", ordercontract.ListFilter{Keyword: "月卡"}, []uint{member.ID}},
+		{"客户填写的充值账号", ordercontract.ListFilter{Keyword: "topup@"}, []uint{member.ID}},
+		{"多个状态", ordercontract.ListFilter{Status: "paid, fulfilling"}, []uint{member.ID, guest.ID}},
+		{"关键词与状态同时生效", ordercontract.ListFilter{Keyword: "example.com", Status: "completed"}, []uint{done.ID}},
+		{"无匹配", ordercontract.ListFilter{Keyword: "nothing"}, []uint{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.filter.Page, tc.filter.PageSize = 1, 20
+			rows, total, err := orderRepo.ListAdmin(tc.filter)
+			if err != nil {
+				t.Fatalf("list orders failed: %v", err)
+			}
+			got := make([]uint, 0, len(rows))
+			for _, row := range rows {
+				got = append(got, row.ID)
+			}
+			if int(total) != len(tc.want) || fmt.Sprint(got) != fmt.Sprint(tc.want) {
+				t.Fatalf("want %v, got %v (total=%d)", tc.want, got, total)
+			}
+		})
+	}
+}

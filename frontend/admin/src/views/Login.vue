@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import BrandMark from '@/components/admin/BrandMark.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -182,10 +183,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground flex items-center justify-center px-6">
+  <div class="min-h-screen bg-page text-foreground flex items-center justify-center px-6">
     <div class="w-full max-w-md">
       <Card class="border-border shadow-sm">
         <CardHeader>
+          <BrandMark class="mb-3 h-11 w-11" />
           <CardTitle class="text-2xl">
             {{ step === 'password' ? t('admin.login.title') : t('admin.login.totp.title') }}
           </CardTitle>

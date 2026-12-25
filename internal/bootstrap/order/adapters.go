@@ -49,6 +49,7 @@ func (a orderAdminQueryAdapter) ListOrdersForAdmin(filter ordertransport.OrderLi
 		PageSize:       filter.PageSize,
 		UserID:         filter.UserID,
 		UserKeyword:    filter.UserKeyword,
+		Keyword:        filter.Keyword,
 		Status:         filter.Status,
 		OrderNo:        filter.OrderNo,
 		GuestEmail:     filter.GuestEmail,

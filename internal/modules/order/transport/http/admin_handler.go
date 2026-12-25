@@ -35,6 +35,7 @@ type OrderListFilter struct {
 	PageSize       int
 	UserID         uint
 	UserKeyword    string
+	Keyword        string
 	Status         string
 	OrderNo        string
 	GuestEmail     string
@@ -171,6 +172,7 @@ func (h *AdminHandler) AdminListOrders(c *gin.Context) {
 		PageSize:       pageSize,
 		UserID:         userID,
 		UserKeyword:    userKeyword,
+		Keyword:        strings.TrimSpace(c.Query("keyword")),
 		Status:         status,
 		OrderNo:        orderNo,
 		GuestEmail:     guestEmail,

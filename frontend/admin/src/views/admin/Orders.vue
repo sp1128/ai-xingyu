@@ -1,29 +1,36 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { ListFilter, RefreshCw, Search, X } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder, AdminOrderItem } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
-import { Copy } from 'lucide-vue-next'
+import CopyButton from '@/components/CopyButton.vue'
+import ManualSubmission from '@/components/admin/ManualSubmission.vue'
+import OrderMoreMenu from '@/components/admin/OrderMoreMenu.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
-import { copyText } from '@/utils/clipboard'
-import {
-  orderStatusClass,
-  orderStatusLabel,
-} from '@/utils/status'
-import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
+import { useOrderActions } from '@/composables/useOrderActions'
+import { usePendingOrdersStore } from '@/stores/pendingOrders'
+import { canCompleteOrder, deliverableOrders, ORDER_TODO_STATUS } from '@/utils/orderActions'
+import { orderStatusClass, orderStatusLabel } from '@/utils/status'
+import { formatDate, formatMoney, formatShortDate, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import OrderDetailDialog from './components/OrderDetailDialog.vue'
 import OrderFulfillmentModal from './components/OrderFulfillmentModal.vue'
 import { adminUrl } from '@/utils/adminBase'
+
+const route = useRoute()
+const router = useRouter()
+const { t, locale } = useI18n()
+const pendingOrders = usePendingOrdersStore()
 
 const loading = ref(true)
 const { refreshing, refreshList } = useListRefresh()
@@ -34,34 +41,49 @@ const pagination = ref({
   total: 0,
   total_page: 1,
 })
+
+const statusTabs = computed(() => [
+  { value: 'all', label: t('admin.orders.tabs.all'), status: '' },
+  { value: 'todo', label: t('admin.orders.tabs.todo'), status: ORDER_TODO_STATUS, count: pendingOrders.count },
+  { value: 'unpaid', label: t('order.status.pending_payment'), status: 'pending_payment' },
+  { value: 'delivered', label: t('order.status.delivered'), status: 'delivered' },
+  { value: 'completed', label: t('order.status.completed'), status: 'completed' },
+  { value: 'refund', label: t('admin.orders.tabs.refund'), status: 'partially_refunded,refunded' },
+  { value: 'canceled', label: t('order.status.canceled'), status: 'canceled' },
+])
+
+const toQueryText = (value: unknown) => {
+  if (Array.isArray(value)) return String(value[0] || '').trim()
+  if (value === undefined || value === null) return ''
+  return String(value).trim()
+}
+
+const resolveTab = (value: unknown) => {
+  const text = toQueryText(value)
+  return statusTabs.value.some((tab) => tab.value === text) ? text : 'all'
+}
+
+const activeTab = ref(resolveTab(route.query.tab))
 const filters = reactive({
-  orderNo: '',
-  guestEmail: '',
+  keyword: toQueryText(route.query.order_no),
+  userId: toQueryText(route.query.user_id),
   createdFrom: '',
   createdTo: '',
-  status: '',
-  userId: '',
-  userKeyword: '',
-  productKeyword: '',
-  sortBy: '',
-  sortOrder: '',
+  sort: 'default',
 })
+const showMoreFilters = ref(false)
+const extraFilterCount = computed(
+  () => [filters.userId, filters.createdFrom, filters.createdTo].filter(Boolean).length + (filters.sort === 'default' ? 0 : 1),
+)
 
-const handleCopyOrderNo = async (orderNo: string) => {
-  try { await copyText(orderNo) } catch {}
-}
-const statusEdits = reactive<Record<number, string>>({})
 const showDetail = ref(false)
 const showFulfillmentModal = ref(false)
 const selectedOrder = ref<AdminOrder | null>(null)
 const fulfillmentParentId = ref<number | null>(null)
 const maxRefundDays = ref(30)
-const route = useRoute()
-const { t, locale } = useI18n()
 const userDetailLink = (userId: number) => adminUrl(`/users/${userId}`)
 
-const itemSkuLabel = (item: AdminOrderItem & Record<string, unknown>) =>
-  formatSkuDisplayLabel((item as any)?.sku_snapshot, locale.value)
+const itemSkuLabel = (item: AdminOrderItem) => formatSkuDisplayLabel(item.sku_snapshot, locale.value)
 
 const normalizeMaxRefundDays = (raw: unknown) => {
   const parsed = Number(raw)
@@ -72,52 +94,39 @@ const normalizeMaxRefundDays = (raw: unknown) => {
   return normalized
 }
 
-const normalizeFilterValue = (value: string) => (value === '__all__' ? '' : value)
-
 const parseSortValue = (value: string) => {
-  if (!value) return {}
   const lastUnderscore = value.lastIndexOf('_')
   if (lastUnderscore <= 0) return {}
-  const order = value.slice(lastUnderscore + 1)
-  if (order !== 'asc' && order !== 'desc') return {}
-  const field = value.slice(0, lastUnderscore)
-  return { sort_by: field, sort_order: order }
+  return { sort_by: value.slice(0, lastUnderscore), sort_order: value.slice(lastUnderscore + 1) }
 }
 
-const toQueryText = (value: unknown) => {
-  if (Array.isArray(value)) return String(value[0] || '').trim()
-  if (value === undefined || value === null) return ''
-  return String(value).trim()
-}
+// 连续输入或快速切换标签时，只采用最后一次请求的结果
+let fetchSeq = 0
 
 const fetchOrders = async (page = 1, options: ListFetchOptions = {}) => {
+  const seq = ++fetchSeq
   if (!options.preserveRows) loading.value = true
   try {
     const response = await adminAPI.getOrders({
       page,
       page_size: pagination.value.page_size,
-      status: normalizeFilterValue(filters.status) || undefined,
+      status: statusTabs.value.find((tab) => tab.value === activeTab.value)?.status || undefined,
+      keyword: filters.keyword.trim() || undefined,
       user_id: filters.userId || undefined,
-      user_keyword: filters.userKeyword || undefined,
-      order_no: filters.orderNo || undefined,
-      guest_email: filters.guestEmail || undefined,
-      product_keyword: filters.productKeyword || undefined,
       created_from: toRFC3339(filters.createdFrom),
       created_to: toRFC3339(filters.createdTo),
-      ...parseSortValue(normalizeFilterValue(filters.sortBy)),
+      ...parseSortValue(filters.sort),
     })
+    if (seq !== fetchSeq) return
     orders.value = response.data.data || []
     pagination.value = response.data.pagination || pagination.value
-    orders.value.forEach((order) => {
-      statusEdits[order.id] = order.status
-    })
-  } catch (error) {
-    if (!options.preserveRows) {
+  } catch {
+    if (seq === fetchSeq && !options.preserveRows) {
       orders.value = []
       pagination.value = { page: 1, page_size: pagination.value.page_size, total: 0, total_page: 0 }
     }
   } finally {
-    if (!options.preserveRows) loading.value = false
+    if (seq === fetchSeq) loading.value = false
   }
 }
 
@@ -135,9 +144,48 @@ const handleSearch = () => {
 }
 const debouncedSearch = useDebounceFn(handleSearch, 300)
 
+const selectTab = (value: string) => {
+  if (value === activeTab.value) return
+  router.replace({ query: { ...route.query, tab: value === 'all' ? undefined : value } })
+}
+
+const clearKeyword = () => {
+  filters.keyword = ''
+  handleSearch()
+}
+
+const resetExtraFilters = () => {
+  filters.createdFrom = ''
+  filters.createdTo = ''
+  filters.sort = 'default'
+  if (route.query.user_id !== undefined) {
+    // 路由监听会同步 userId 并重新拉取
+    router.replace({ query: { ...route.query, user_id: undefined } })
+    return
+  }
+  filters.userId = ''
+  handleSearch()
+}
+
+// 操作订单后保留当前行刷新，当前页被清空时回到上一页
+const reloadRows = async () => {
+  await fetchOrders(pagination.value.page, { preserveRows: true })
+  if (orders.value.length === 0 && pagination.value.page > 1) {
+    await fetchOrders(pagination.value.page - 1, { preserveRows: true })
+  }
+}
+
 const refresh = () => {
+  void pendingOrders.refresh(true)
   refreshList(() => fetchOrders(pagination.value.page, { preserveRows: true }))
 }
+
+const handleDetailChanged = () => {
+  void pendingOrders.refresh(true)
+  void reloadRows()
+}
+
+const { acting, startProcessing, complete, cancel, markRefunded } = useOrderActions(reloadRows)
 
 const changePage = (page: number) => {
   if (page < 1 || page > pagination.value.total_page) return
@@ -152,35 +200,6 @@ const changePageSize = (size: number) => {
   fetchOrders(1)
 }
 
-const canUpdateStatus = (order: AdminOrder) => {
-  if (!order) return false
-  return order.status !== 'completed' && order.status !== 'canceled' && order.status !== 'partially_refunded' && order.status !== 'refunded'
-}
-
-const updateStatus = async (order: AdminOrder) => {
-  if (!canUpdateStatus(order)) return
-  const status = statusEdits[order.id]
-  if (!status || status === order.status) return
-  await adminAPI.updateOrderStatus(order.id, { status })
-  fetchOrders(pagination.value.page)
-}
-
-const markCompleted = async (order: AdminOrder) => {
-  if (!order || order.status !== 'delivered') return
-  await adminAPI.updateOrderStatus(order.id, { status: 'completed' })
-  fetchOrders(pagination.value.page)
-}
-
-const canCreateFulfillment = (order: AdminOrder | null) => {
-  if (!order) return false
-  if (order.fulfillment) return false
-  if (order.parent_id == null && Array.isArray(order.children) && order.children.length > 0) return false
-  if (Array.isArray(order.items) && order.items.length > 0 && !order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')) {
-    return false
-  }
-  return order.status === 'paid' || order.status === 'fulfilling'
-}
-
 const openDetail = (order: AdminOrder) => {
   showFulfillmentModal.value = false
   selectedOrder.value = order
@@ -189,9 +208,7 @@ const openDetail = (order: AdminOrder) => {
 
 const openDetailById = (orderId: number) => {
   if (!orderId || orderId <= 0) return
-  showFulfillmentModal.value = false
-  selectedOrder.value = { id: orderId } as AdminOrder
-  showDetail.value = true
+  openDetail({ id: orderId } as AdminOrder)
 }
 
 const openFulfillment = (order: AdminOrder, parentId?: number) => {
@@ -199,6 +216,16 @@ const openFulfillment = (order: AdminOrder, parentId?: number) => {
   fulfillmentParentId.value = parentId || null
   selectedOrder.value = order
   showFulfillmentModal.value = true
+}
+
+// 只有一件待交付时直接打开交付窗口；多件时先进详情，逐件交付
+const handleDeliver = (order: AdminOrder) => {
+  const targets = deliverableOrders(order)
+  if (targets.length === 1 && targets[0]) {
+    openFulfillment(targets[0])
+    return
+  }
+  openDetail(order)
 }
 
 const handleDetailClose = (value: boolean) => {
@@ -217,244 +244,228 @@ const handleFulfillmentClose = (value: boolean) => {
 }
 
 const handleFulfillmentSuccess = (parentId?: number | null) => {
-  showFulfillmentModal.value = false
-  fulfillmentParentId.value = null
+  handleFulfillmentClose(false)
   if (parentId) {
     // Re-open detail dialog for the parent order
-    selectedOrder.value = { id: parentId } as AdminOrder
-    showDetail.value = true
+    openDetailById(parentId)
   }
-  fetchOrders(pagination.value.page)
+  handleDetailChanged()
 }
-
-const handleDetailOpenFulfillment = (order: AdminOrder, parentId?: number) => {
-  openFulfillment(order, parentId)
-}
-
-const statusLabel = (status: string) => orderStatusLabel(t, status)
-
-const statusClass = (status: string) => orderStatusClass(status)
 
 onMounted(() => {
-  const initialUserId = toQueryText(route.query.user_id)
-  filters.userId = initialUserId
-
+  if (filters.userId) showMoreFilters.value = true
   fetchRefundConfig()
   fetchOrders()
-
-  const orderId = Number(route.query.order_id)
-  if (Number.isFinite(orderId) && orderId > 0) {
-    openDetailById(orderId)
-  }
+  openDetailById(Number(route.query.order_id))
 })
 
-watch(
-  () => route.query.order_id,
-  (value) => {
-    const orderId = Number(value)
-    if (Number.isFinite(orderId) && orderId > 0) {
-      openDetailById(orderId)
-    }
-  }
-)
+watch(() => route.query.order_id, (value) => openDetailById(Number(value)))
 
 watch(
-  () => route.query.user_id,
-  (value) => {
-    filters.userId = toQueryText(value)
+  () => [toQueryText(route.query.tab), toQueryText(route.query.user_id), toQueryText(route.query.order_no)],
+  ([tab, userId, orderNo], [, , previousOrderNo]) => {
+    activeTab.value = resolveTab(tab)
+    filters.userId = userId || ''
+    if (orderNo !== previousOrderNo) filters.keyword = orderNo || ''
     fetchOrders(1)
-  }
+  },
 )
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('admin.orders.title') }}</h1>
-      </div>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-xl font-semibold">{{ t('admin.orders.title') }}</h1>
+      <Button size="sm" variant="outline" class="bg-card" :disabled="refreshing" @click="refresh">
+        <RefreshCw :class="refreshing ? 'animate-spin' : ''" />
+        {{ t('admin.common.refresh') }}
+      </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.orders.filterUserId')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-56">
-          <Input v-model="filters.userKeyword" :placeholder="t('admin.orders.filterUserKeyword')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-48">
-          <Input v-model="filters.orderNo" :placeholder="t('admin.orders.filterOrderNo')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-48">
-          <Input v-model="filters.guestEmail" :placeholder="t('admin.orders.filterGuestEmail')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-48">
-          <Input v-model="filters.productKeyword" :placeholder="t('admin.orders.filterProductKeyword')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
-          <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.orders.filterCreatedRange') }}</span>
-          <Input
-            v-model="filters.createdFrom"
-            type="datetime-local"
-            class="h-9 w-full md:w-auto"
-            :placeholder="t('admin.orders.filterCreatedFrom')"
-            @update:modelValue="handleSearch"
-          />
-          <span class="hidden text-muted-foreground md:inline">-</span>
-          <Input
-            v-model="filters.createdTo"
-            type="datetime-local"
-            class="h-9 w-full md:w-auto"
-            :placeholder="t('admin.orders.filterCreatedTo')"
-            @update:modelValue="handleSearch"
-          />
-        </div>
-        <div class="w-full md:w-40">
-          <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
-              <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{{ t('admin.orders.filterStatusAll') }}</SelectItem>
-              <SelectItem value="pending_payment">{{ t('order.status.pending_payment') }}</SelectItem>
-              <SelectItem value="paid">{{ t('order.status.paid') }}</SelectItem>
-              <SelectItem value="fulfilling">{{ t('order.status.fulfilling') }}</SelectItem>
-              <SelectItem value="partially_delivered">{{ t('order.status.partially_delivered') }}</SelectItem>
-              <SelectItem value="partially_refunded">{{ t('order.status.partially_refunded') }}</SelectItem>
-              <SelectItem value="delivered">{{ t('order.status.delivered') }}</SelectItem>
-              <SelectItem value="completed">{{ t('order.status.completed') }}</SelectItem>
-              <SelectItem value="canceled">{{ t('order.status.canceled') }}</SelectItem>
-              <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div class="w-full md:w-48">
-          <Select v-model="filters.sortBy" @update:modelValue="handleSearch">
-            <SelectTrigger class="h-9 w-full">
-              <SelectValue :placeholder="t('admin.orders.sortDefault')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{{ t('admin.orders.sortDefault') }}</SelectItem>
-              <SelectItem value="created_at_desc">{{ t('admin.orders.sortCreatedDesc') }}</SelectItem>
-              <SelectItem value="created_at_asc">{{ t('admin.orders.sortCreatedAsc') }}</SelectItem>
-              <SelectItem value="updated_at_desc">{{ t('admin.orders.sortUpdatedDesc') }}</SelectItem>
-              <SelectItem value="updated_at_asc">{{ t('admin.orders.sortUpdatedAsc') }}</SelectItem>
-              <SelectItem value="total_amount_desc">{{ t('admin.orders.sortAmountDesc') }}</SelectItem>
-              <SelectItem value="total_amount_asc">{{ t('admin.orders.sortAmountAsc') }}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+    <div class="rounded-xl border border-border bg-card">
+      <div class="flex overflow-x-auto border-b border-border px-2" role="tablist" :aria-label="t('admin.orders.table.status')">
+        <button
+          v-for="tab in statusTabs"
+          :key="tab.value"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === tab.value"
+          class="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm transition-colors"
+          :class="activeTab === tab.value ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
+          @click="selectTab(tab.value)"
+        >
+          {{ tab.label }}
+          <span
+            v-if="tab.count"
+            class="min-w-5 rounded-full bg-amber-400 px-1.5 text-center text-[11px] font-semibold leading-5 tabular-nums text-[#3b2600]"
+          >{{ tab.count }}</span>
+        </button>
       </div>
-    </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto relative">
-      <Table class="min-w-[880px]">
-        <TableHeader class="bg-muted/40 text-xs uppercase text-muted-foreground">
-          <TableRow>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.id') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.orderNo') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.items') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px]">{{ t('admin.orders.table.user') }}</TableHead>
-            <TableHead class="px-4 py-3 hidden xl:table-cell">{{ t('admin.orders.table.ip') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.amount') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.status') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.createdAt') }}</TableHead>
-            <TableHead class="px-4 py-3">{{ t('admin.orders.table.updatedAt') }}</TableHead>
-            <TableHead class="px-4 py-3 min-w-[140px] text-right sticky right-0 bg-muted/40 z-10">{{ t('admin.orders.table.action') }}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody class="divide-y divide-border">
-          <TableRow v-if="loading">
-            <TableCell :colspan="10" class="p-0">
-              <TableSkeleton :columns="10" :rows="5" />
-            </TableCell>
-          </TableRow>
-          <TableRow v-else-if="orders.length === 0">
-            <TableCell colspan="10" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.orders.empty') }}</TableCell>
-          </TableRow>
-          <TableRow v-for="order in orders" :key="order.id" class="hover:bg-muted/30">
-            <TableCell class="px-4 py-3">
-              <IdCell :value="order.id" />
-            </TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3">
-              <div class="flex items-center gap-1.5">
-                <span class="break-all font-medium text-foreground text-xs">{{ order.order_no }}</span>
-                <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground hover:border-border" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
-                  <Copy class="h-3 w-3" />
-                </button>
-              </div>
-            </TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3">
-              <div v-if="order.items && order.items.length > 0" class="space-y-1">
-                <div v-for="item in order.items" :key="item.id" class="text-xs">
-                  <span class="text-foreground">{{ getLocalizedText(item.title) || '-' }}</span>
-                  <span v-if="itemSkuLabel(item)" class="ml-1 text-muted-foreground">
-                    ({{ itemSkuLabel(item) }})
-                  </span>
-                  <span class="ml-1 text-muted-foreground">x{{ item.quantity }}</span>
+      <div class="space-y-3 border-b border-border p-3">
+        <div class="flex gap-2">
+          <div class="relative min-w-0 flex-1 md:max-w-md">
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              v-model="filters.keyword"
+              class="px-9"
+              :placeholder="t('admin.orders.searchPlaceholder')"
+              :aria-label="t('admin.orders.searchPlaceholder')"
+              @update:modelValue="debouncedSearch"
+              @keydown.enter="handleSearch"
+            />
+            <button
+              v-if="filters.keyword"
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+              :aria-label="t('admin.common.clear')"
+              @click="clearKeyword"
+            >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+          <Button variant="outline" :aria-expanded="showMoreFilters" @click="showMoreFilters = !showMoreFilters">
+            <ListFilter />
+            <span class="hidden sm:inline">{{ t('admin.common.moreFilters') }}</span>
+            <span v-if="extraFilterCount" class="rounded-full bg-primary px-1.5 text-[11px] leading-5 text-primary-foreground">{{ extraFilterCount }}</span>
+          </Button>
+        </div>
+
+        <div v-if="showMoreFilters" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_8rem_auto] lg:items-end">
+          <div class="space-y-1.5">
+            <Label for="orders-from" class="text-xs text-muted-foreground">{{ t('admin.orders.filterCreatedFrom') }}</Label>
+            <Input id="orders-from" v-model="filters.createdFrom" type="datetime-local" @update:modelValue="handleSearch" />
+          </div>
+          <div class="space-y-1.5">
+            <Label for="orders-to" class="text-xs text-muted-foreground">{{ t('admin.orders.filterCreatedTo') }}</Label>
+            <Input id="orders-to" v-model="filters.createdTo" type="datetime-local" @update:modelValue="handleSearch" />
+          </div>
+          <div class="space-y-1.5">
+            <Label class="text-xs text-muted-foreground">{{ t('admin.common.sort') }}</Label>
+            <Select v-model="filters.sort" @update:modelValue="handleSearch">
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">{{ t('admin.orders.sortDefault') }}</SelectItem>
+                <SelectItem value="created_at_asc">{{ t('admin.orders.sortCreatedAsc') }}</SelectItem>
+                <SelectItem value="updated_at_desc">{{ t('admin.orders.sortUpdatedDesc') }}</SelectItem>
+                <SelectItem value="updated_at_asc">{{ t('admin.orders.sortUpdatedAsc') }}</SelectItem>
+                <SelectItem value="total_amount_desc">{{ t('admin.orders.sortAmountDesc') }}</SelectItem>
+                <SelectItem value="total_amount_asc">{{ t('admin.orders.sortAmountAsc') }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div class="space-y-1.5">
+            <Label for="orders-user" class="text-xs text-muted-foreground">{{ t('admin.orders.filterUserId') }}</Label>
+            <Input id="orders-user" v-model="filters.userId" inputmode="numeric" @update:modelValue="debouncedSearch" />
+          </div>
+          <Button variant="ghost" :disabled="!extraFilterCount" @click="resetExtraFilters">{{ t('admin.common.reset') }}</Button>
+        </div>
+      </div>
+
+      <TableSkeleton v-if="loading" :columns="5" :rows="6" />
+      <div v-else-if="orders.length === 0" class="px-4 py-14 text-center text-sm text-muted-foreground">
+        {{ activeTab === 'todo' && !filters.keyword && !extraFilterCount ? t('admin.orders.emptyTodo') : t('admin.orders.empty') }}
+      </div>
+      <template v-else>
+        <!-- 电脑：表格 -->
+        <div class="hidden xl:block">
+          <Table class="table-fixed">
+            <TableHeader class="text-xs text-muted-foreground">
+              <TableRow class="hover:bg-transparent">
+                <TableHead class="w-[25%] px-4">{{ t('admin.orders.table.items') }}</TableHead>
+                <TableHead class="px-4">{{ t('admin.orders.customerInfo') }}</TableHead>
+                <TableHead class="w-28 px-3 text-right">{{ t('admin.orders.table.amount') }}</TableHead>
+                <TableHead class="w-24 px-3">{{ t('admin.orders.table.status') }}</TableHead>
+                <TableHead class="w-28 px-3">{{ t('admin.orders.placedAt') }}</TableHead>
+                <TableHead class="w-36 px-4 text-right">{{ t('admin.orders.table.action') }}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="order in orders" :key="order.id" class="cursor-pointer align-top hover:bg-secondary/40" @click="openDetail(order)">
+                <TableCell class="px-4 py-3 align-top">
+                  <div v-for="item in order.items || []" :key="item.id" class="font-medium leading-6">
+                    {{ getLocalizedText(item.title) || '-' }}
+                    <span v-if="itemSkuLabel(item)" class="font-normal text-muted-foreground">{{ itemSkuLabel(item) }}</span>
+                    <span class="font-normal" :class="item.quantity > 1 ? 'text-foreground' : 'text-muted-foreground'"> ×{{ item.quantity }}</span>
+                  </div>
+                  <div class="flex items-center gap-0.5 text-xs text-muted-foreground">
+                    <span class="truncate font-mono" :title="order.order_no">{{ order.order_no }}</span>
+                    <CopyButton :value="order.order_no" />
+                  </div>
+                </TableCell>
+                <TableCell class="px-4 py-3 align-top">
+                  <ManualSubmission v-for="item in order.items || []" :key="item.id" :item="item" />
+                  <div class="truncate text-xs leading-6 text-muted-foreground">
+                    <a v-if="order.user_id" :href="userDetailLink(order.user_id)" target="_blank" rel="noopener" class="underline-offset-4 hover:text-primary hover:underline" @click.stop>
+                      {{ order.user_display_name || order.user_email || `#${order.user_id}` }}
+                    </a>
+                    <template v-else>{{ t('admin.orders.guestLabel') }} {{ order.guest_email || '-' }}</template>
+                  </div>
+                </TableCell>
+                <TableCell class="px-3 py-3 text-right align-top font-medium leading-6 tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
+                <TableCell class="px-3 py-3 align-top">
+                  <span class="inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs" :class="orderStatusClass(order.status)">{{ orderStatusLabel(t, order.status) }}</span>
+                </TableCell>
+                <TableCell class="whitespace-nowrap px-3 py-3 align-top text-sm leading-6 tabular-nums text-muted-foreground" :title="formatDate(order.created_at)">{{ formatShortDate(order.created_at) }}</TableCell>
+                <TableCell class="px-4 py-3 align-top" @click.stop>
+                  <div class="flex items-center justify-end gap-1">
+                    <Button v-if="deliverableOrders(order).length" size="sm" @click="handleDeliver(order)">{{ t('admin.orders.deliver') }}</Button>
+                    <Button v-else-if="canCompleteOrder(order)" size="sm" variant="outline" :disabled="acting" @click="complete(order)">{{ t('admin.orders.markCompleted') }}</Button>
+                    <Button v-else size="sm" variant="ghost" @click="openDetail(order)">{{ t('admin.orders.viewShort') }}</Button>
+                    <OrderMoreMenu
+                      :order="order"
+                      :disabled="acting"
+                      @start="startProcessing(order)"
+                      @cancel="cancel(order)"
+                      @refunded="markRefunded(order, 'refunded')"
+                      @partially-refunded="markRefunded(order, 'partially_refunded')"
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+
+        <!-- 手机和平板：卡片 -->
+        <ul class="divide-y divide-border xl:hidden">
+          <li v-for="order in orders" :key="order.id" class="space-y-2 p-4" @click="openDetail(order)">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 font-medium">
+                <div v-for="item in order.items || []" :key="item.id" class="break-words">
+                  {{ getLocalizedText(item.title) || '-' }}
+                  <span v-if="itemSkuLabel(item)" class="font-normal text-muted-foreground">{{ itemSkuLabel(item) }}</span>
+                  <span class="font-normal text-muted-foreground"> ×{{ item.quantity }}</span>
                 </div>
               </div>
-              <span v-else class="text-xs text-muted-foreground">-</span>
-            </TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">
-              <div v-if="order.user_id">
-                <div class="break-words text-foreground">{{ order.user_display_name || '-' }}</div>
-                <div class="break-all text-muted-foreground">{{ order.user_email || '-' }}</div>
-                <div class="mt-0.5">
-                  <a :href="userDetailLink(order.user_id)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
-                    #{{ order.user_id }}
-                  </a>
-                </div>
+              <span class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-xs" :class="orderStatusClass(order.status)">{{ orderStatusLabel(t, order.status) }}</span>
+            </div>
+            <ManualSubmission v-for="item in order.items || []" :key="item.id" :item="item" />
+            <div class="break-all text-xs text-muted-foreground">
+              {{ order.user_id ? (order.user_display_name || order.user_email || `#${order.user_id}`) : `${t('admin.orders.guestLabel')} ${order.guest_email || '-'}` }}
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="text-sm">
+                <span class="font-semibold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</span>
+                <span class="ml-2 text-xs tabular-nums text-muted-foreground">{{ formatShortDate(order.created_at) }}</span>
               </div>
-              <div v-else class="break-all">{{ t('admin.orders.guestLabel') }}: {{ order.guest_email || '-' }}</div>
-            </TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground hidden xl:table-cell">{{ order.client_ip || '-' }}</TableCell>
-            <TableCell class="px-4 py-3 font-mono text-xs text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
-            <TableCell class="px-4 py-3">
-              <span class="inline-flex rounded-full border px-2 py-0.5 text-xs" :class="statusClass(order.status)">
-                {{ statusLabel(order.status) }}
-              </span>
-            </TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{{ formatDate(order.created_at) }}</TableCell>
-            <TableCell class="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{{ formatDate(order.updated_at) }}</TableCell>
-            <TableCell class="min-w-[140px] px-4 py-3 sticky right-0 bg-card z-10">
-              <div class="flex flex-wrap items-center justify-end gap-1.5">
-                <Select v-if="canUpdateStatus(order)" v-model="statusEdits[order.id]">
-                  <SelectTrigger class="h-7 w-[130px] text-xs">
-                    <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending_payment">{{ t('order.status.pending_payment') }}</SelectItem>
-                    <SelectItem value="paid">{{ t('order.status.paid') }}</SelectItem>
-                    <SelectItem value="fulfilling">{{ t('order.status.fulfilling') }}</SelectItem>
-                    <SelectItem value="partially_delivered">{{ t('order.status.partially_delivered') }}</SelectItem>
-                    <SelectItem value="partially_refunded">{{ t('order.status.partially_refunded') }}</SelectItem>
-                    <SelectItem value="delivered">{{ t('order.status.delivered') }}</SelectItem>
-                    <SelectItem value="completed">{{ t('order.status.completed') }}</SelectItem>
-                    <SelectItem v-if="order.status === 'pending_payment'" value="canceled">{{ t('order.status.canceled') }}</SelectItem>
-                    <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button v-if="canUpdateStatus(order)" size="xs" variant="outline" @click="updateStatus(order)">
-                  {{ t('admin.orders.update') }}
-                </Button>
-                <Button v-if="canCreateFulfillment(order)" size="xs" variant="secondary" @click="openFulfillment(order)">
-                  {{ t('admin.orders.fulfillmentCreate') }}
-                </Button>
-                <Button v-if="order.status === 'delivered'" size="xs" variant="outline" @click="markCompleted(order)">
-                  {{ t('admin.orders.markCompleted') }}
-                </Button>
-                <Button size="xs" variant="outline" @click="openDetail(order)">
-                  {{ t('admin.orders.view') }}
-                </Button>
+              <div class="flex items-center gap-1" @click.stop>
+                <OrderMoreMenu
+                  :order="order"
+                  :disabled="acting"
+                  @start="startProcessing(order)"
+                  @cancel="cancel(order)"
+                  @refunded="markRefunded(order, 'refunded')"
+                  @partially-refunded="markRefunded(order, 'partially_refunded')"
+                />
+                <Button v-if="deliverableOrders(order).length" @click="handleDeliver(order)">{{ t('admin.orders.deliver') }}</Button>
+                <Button v-else-if="canCompleteOrder(order)" variant="outline" :disabled="acting" @click="complete(order)">{{ t('admin.orders.markCompleted') }}</Button>
+                <Button v-else variant="outline" @click="openDetail(order)">{{ t('admin.orders.viewShort') }}</Button>
               </div>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+            </div>
+          </li>
+        </ul>
+      </template>
 
       <ListPagination
         :page="pagination.page"
@@ -473,8 +484,8 @@ watch(
       site-currency=""
       :max-refund-days="maxRefundDays"
       @update:model-value="handleDetailClose"
-      @refresh="refresh"
-      @open-fulfillment="handleDetailOpenFulfillment"
+      @refresh="handleDetailChanged"
+      @open-fulfillment="openFulfillment"
     />
 
     <OrderFulfillmentModal

@@ -8,7 +8,8 @@ type ListFilter struct {
 	PageSize       int
 	UserID         uint
 	UserKeyword    string
-	Status         string
+	Keyword        string // 统一搜索：订单号、游客邮箱、用户、商品名称任一命中（仅后台列表使用）
+	Status         string // 后台列表支持英文逗号分隔的多个状态
 	OrderNo        string
 	GuestEmail     string
 	ProductKeyword string

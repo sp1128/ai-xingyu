@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Plus, X } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
+import CopyButton from '@/components/CopyButton.vue'
+import ManualSubmission from '@/components/admin/ManualSubmission.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { notifySuccess } from '@/utils/notify'
+import { getLocalizedText } from '@/utils/format'
+import { formatSkuDisplayLabel } from '@/utils/sku'
 
 const props = defineProps<{
   modelValue: boolean
@@ -22,14 +27,13 @@ const emit = defineEmits<{
   (e: 'success', parentId?: number | null): void
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const detailLoading = ref(false)
 const detailError = ref('')
 const selectedOrder = ref<AdminOrder | null>(null)
 const fulfillmentSubmitting = ref(false)
 const fulfillmentError = ref('')
-const fulfillmentSuccess = ref('')
 const fulfillmentForm = reactive({
   note: '',
   entries: [] as Array<{ key: string; value: string }>,
@@ -43,6 +47,11 @@ const addDeliveryEntry = () => {
 
 const removeDeliveryEntry = (index: number) => {
   fulfillmentForm.entries.splice(index, 1)
+}
+
+// 代充类商品每单回复基本相同，一键填入后仍可修改
+const fillQuickNote = () => {
+  fulfillmentForm.note = t('admin.orders.fulfillmentQuickNote')
 }
 
 const buildDeliveryDataPayload = () => {
@@ -71,9 +80,8 @@ const hasFulfillmentSubmitData = () => {
 
 const resetFulfillmentForm = () => {
   fulfillmentForm.note = ''
-  fulfillmentForm.entries = [createEmptyDeliveryEntry()]
+  fulfillmentForm.entries = []
   fulfillmentError.value = ''
-  fulfillmentSuccess.value = ''
 }
 
 const fetchOrderDetail = async (orderId: number) => {
@@ -93,7 +101,6 @@ const fetchOrderDetail = async (orderId: number) => {
 const submitFulfillment = async () => {
   if (!selectedOrder.value) return
   fulfillmentError.value = ''
-  fulfillmentSuccess.value = ''
   if (!hasFulfillmentSubmitData()) {
     fulfillmentError.value = t('admin.orders.fulfillmentSubmitRequired')
     return
@@ -104,7 +111,7 @@ const submitFulfillment = async () => {
       order_id: Number(selectedOrder.value.id),
       delivery_data: buildDeliveryDataPayload(),
     })
-    fulfillmentSuccess.value = t('admin.orders.fulfillmentSuccess')
+    notifySuccess(t('admin.orders.fulfillmentSuccess'))
     emit('success', props.parentId)
   } catch (err: any) {
     fulfillmentError.value = err?.message || t('admin.orders.fulfillmentFailed')
@@ -147,79 +154,70 @@ watch(
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6">
-      <DialogHeader>
+    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-xl p-4 sm:p-6">
+      <DialogHeader class="text-left">
         <DialogTitle>{{ t('admin.orders.fulfillmentModalTitle') }}</DialogTitle>
       </DialogHeader>
-      <div class="space-y-4">
-        <div v-if="detailLoading" class="h-24 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-          {{ detailError }}
-        </div>
-        <div v-else-if="selectedOrder" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Card class="rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
-                <div class="text-foreground font-mono mt-1">
-                  <IdCell :value="selectedOrder.id" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
-                <div class="text-foreground mt-1 font-mono">{{ selectedOrder.order_no }}</div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <form class="space-y-4" @submit.prevent="submitFulfillment">
-            <div>
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.orders.fulfillmentNote') }}</label>
-              <Textarea
-                v-model="fulfillmentForm.note"
-                rows="3"
-                :placeholder="t('admin.orders.fulfillmentNotePlaceholder')"
-              />
-            </div>
-
-            <div class="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
-              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentDeliveryData') }}</div>
-                <Button class="w-full sm:w-auto" type="button" size="sm" variant="outline" @click="addDeliveryEntry">
-                  {{ t('admin.orders.fulfillmentAddDeliveryField') }}
-                </Button>
-              </div>
-              <div class="space-y-2">
-                <div v-for="(entry, entryIndex) in fulfillmentForm.entries" :key="entryIndex" class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2">
-                  <Input v-model="entry.key" :placeholder="t('admin.orders.fulfillmentDeliveryKeyPlaceholder')" />
-                  <Input v-model="entry.value" :placeholder="t('admin.orders.fulfillmentDeliveryValuePlaceholder')" />
-                  <Button class="w-full md:w-auto" type="button" size="sm" variant="destructive" @click="removeDeliveryEntry(entryIndex)">
-                    {{ t('admin.common.delete') }}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="fulfillmentError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-              {{ fulfillmentError }}
-            </div>
-            <div v-if="fulfillmentSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-              {{ fulfillmentSuccess }}
-            </div>
-
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button class="w-full sm:w-auto" type="button" variant="outline" size="sm" @click="resetFulfillmentForm">
-                {{ t('admin.common.reset') }}
-              </Button>
-              <Button class="w-full sm:w-auto" type="submit" size="sm" :disabled="fulfillmentSubmitting">
-                {{ fulfillmentSubmitting ? t('admin.orders.fulfillmentSubmitting') : t('admin.orders.fulfillmentSubmit') }}
-              </Button>
-            </div>
-          </form>
-        </div>
+      <div v-if="detailLoading" class="h-24 animate-pulse rounded-lg bg-muted"></div>
+      <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        {{ detailError }}
       </div>
+      <form v-else-if="selectedOrder" class="space-y-5" @submit.prevent="submitFulfillment">
+        <div class="space-y-3 rounded-lg bg-secondary/70 p-4">
+          <div v-for="item in selectedOrder.items || []" :key="item.id" class="space-y-1">
+            <div class="font-medium">
+              {{ getLocalizedText(item.title) }}
+              <span class="font-normal text-muted-foreground">{{ formatSkuDisplayLabel(item.sku_snapshot, locale) }} ×{{ item.quantity }}</span>
+            </div>
+            <ManualSubmission :item="item" />
+          </div>
+          <div class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+            <span class="break-all font-mono">{{ selectedOrder.order_no }}</span>
+            <CopyButton :value="selectedOrder.order_no" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <Label for="fulfillment-note">{{ t('admin.orders.fulfillmentNote') }}</Label>
+            <Button type="button" size="xs" variant="ghost" class="text-xs text-primary" @click="fillQuickNote">
+              {{ t('admin.orders.fulfillmentQuickNoteAction') }}
+            </Button>
+          </div>
+          <Textarea
+            id="fulfillment-note"
+            v-model="fulfillmentForm.note"
+            rows="5"
+            :placeholder="t('admin.orders.fulfillmentNotePlaceholder')"
+          />
+          <p class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentNoteHint') }}</p>
+        </div>
+
+        <div class="space-y-2">
+          <div v-for="(entry, entryIndex) in fulfillmentForm.entries" :key="entryIndex" class="flex items-center gap-2">
+            <Input v-model="entry.key" class="w-2/5" :placeholder="t('admin.orders.fulfillmentDeliveryKeyPlaceholder')" />
+            <Input v-model="entry.value" class="flex-1" :placeholder="t('admin.orders.fulfillmentDeliveryValuePlaceholder')" />
+            <Button type="button" size="icon-sm" variant="ghost" :aria-label="t('admin.common.delete')" @click="removeDeliveryEntry(entryIndex)">
+              <X />
+            </Button>
+          </div>
+          <Button type="button" size="sm" variant="outline" @click="addDeliveryEntry">
+            <Plus />
+            {{ t('admin.orders.fulfillmentAddDeliveryField') }}
+          </Button>
+        </div>
+
+        <div v-if="fulfillmentError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          {{ fulfillmentError }}
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-border pt-4">
+          <Button type="button" variant="outline" @click="handleClose">{{ t('admin.common.cancel') }}</Button>
+          <Button type="submit" :disabled="fulfillmentSubmitting">
+            {{ fulfillmentSubmitting ? t('admin.orders.fulfillmentSubmitting') : t('admin.orders.fulfillmentSubmit') }}
+          </Button>
+        </div>
+      </form>
     </DialogScrollContent>
   </Dialog>
 </template>
