@@ -20,7 +20,7 @@ export const badgeVariants = cva(
         warning: "border-warning/30 bg-warning/10 text-warning",
         info: "border-info/30 bg-info/10 text-info",
         accent: "border-primary/30 bg-primary/10 text-primary",
-        neutral: "border-border bg-muted text-muted-foreground",
+        neutral: "border-border bg-muted text-ink-secondary",
       },
       size: {
         default: "px-2.5 py-0.5 text-xs",

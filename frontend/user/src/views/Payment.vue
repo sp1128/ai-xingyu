@@ -85,6 +85,13 @@
       </div>
 
       <div v-if="showResultView" class="space-y-6">
+        <Alert
+          v-if="paymentAlert"
+          :variant="pageAlertVariant(paymentAlert.level)"
+          :class="pageAlertToneClass(paymentAlert.level)"
+        >
+          <AlertDescription>{{ paymentAlert.message }}</AlertDescription>
+        </Alert>
         <div class="theme-float rounded-2xl bg-card p-5 md:p-7">
           <div class="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-center md:justify-between">
             <div>

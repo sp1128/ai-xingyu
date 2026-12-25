@@ -70,7 +70,8 @@
               <!-- 人工交付商品常驻三项保障卡 -->
               <div
                 v-if="product.fulfillment_type !== 'auto'"
-                class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+                class="mt-5 grid grid-cols-1 gap-2.5"
+                :class="product.purchase_type === 'member' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
               >
                 <div class="rounded-xl border bg-card px-3.5 py-3">
                   <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -79,7 +80,7 @@
                   </div>
                   <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ t('storefront.trust.item1Desc') }}</p>
                 </div>
-                <div class="rounded-xl border bg-card px-3.5 py-3">
+                <div v-if="product.purchase_type !== 'member'" class="rounded-xl border bg-card px-3.5 py-3">
                   <div class="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <Check class="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
                     <span>{{ t('storefront.trust.item2Title') }}</span>
@@ -178,7 +179,7 @@
               <p v-if="requiresSKUSelection" class="mt-2 text-xs text-amber-600">{{ t('productDetail.skuRequired') }}</p>
             </div>
 
-            <!-- 前置代充账号填写与免密码安全护栏 -->
+            <!-- 前置订单信息填写与安全提示 -->
             <div v-if="manualFields.length > 0" ref="manualSectionRef" class="mt-5">
               <ProductDirectManualFields
                 v-model="manualFormValues"
@@ -264,6 +265,8 @@
               >
                 {{ t('storefront.directBuy.guestFriendlyHint') }}
               </p>
+
+              <AfterSalesNotice />
 
               <div v-if="canShareAffiliateLink" class="space-y-1 pt-1">
                 <Button variant="ghost" size="sm" class="w-full" @click="copyAffiliateLink">
@@ -370,6 +373,7 @@ import { splitProductTitle } from '../utils/productTitle'
 import { resolveDetailPrice } from '../utils/detailPrice'
 import ProductMobileBar from '../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../components/BreadcrumbNav.vue'
+import AfterSalesNotice from '../components/AfterSalesNotice.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'

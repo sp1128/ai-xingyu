@@ -88,7 +88,7 @@
       </div>
     </div>
 
-    <!-- 免密码安全代充护栏提示 -->
+    <!-- 安全提示 -->
     <div class="flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs leading-relaxed text-success">
       <ShieldCheck class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{{ t('storefront.directBuy.safetyGuard') }}</span>

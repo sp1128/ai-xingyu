@@ -24,7 +24,7 @@
 
       <div v-else class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
         <div class="flex flex-col gap-5 lg:col-span-7">
-          <!-- 商品清单 + 前置已填代充信息核对卡 -->
+          <!-- 商品清单 + 前置已填订单信息核对卡 -->
           <section :class="panel">
             <h2 :class="panelTitle">{{ t('checkout.itemsTitle') }}</h2>
             <div class="mt-4 flex flex-col gap-2">
@@ -63,7 +63,7 @@
               </div>
             </div>
 
-            <!-- 前置代充表单已填妥时：合并展示高可读性的只读核对条，免去重复认表单 -->
+            <!-- 前置订单信息已填妥时：合并展示高可读性的只读核对条，免去重复认表单 -->
             <div v-if="showPrefilledSummary" class="mt-4 rounded-xl border bg-secondary/45 p-4">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -109,7 +109,7 @@
             />
           </div>
 
-          <!-- 免登录查单凭证（自动同步代充邮箱，避免填两次邮箱） -->
+          <!-- 免登录查单凭证（自动同步上方填写的邮箱，避免填两次邮箱） -->
           <section v-if="!userAuthStore.isAuthenticated" :class="panel">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 :class="panelTitle">{{ t('storefront.checkout.guestCredentialTitle') }}</h2>
@@ -333,8 +333,10 @@
             </div>
           </div>
 
+          <AfterSalesNotice class="mt-5" />
+
           <Button
-            class="mt-6 h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover max-lg:hidden"
+            class="mt-4 h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover max-lg:hidden"
             :disabled="submitting"
             @click="submitOrder"
           >
@@ -369,6 +371,7 @@ import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../components/checkout/CheckoutManualForm.vue'
+import AfterSalesNotice from '../components/AfterSalesNotice.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SmartImage from '../components/SmartImage.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'

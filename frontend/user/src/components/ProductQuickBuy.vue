@@ -252,7 +252,7 @@
               </span>
             </div>
 
-            <!-- 核心升级：前置内嵌代充账号填写与免密码安全护栏 -->
+            <!-- 核心升级：前置内嵌订单信息填写与安全提示 -->
             <div v-if="manualFields.length > 0" class="mb-4">
               <ProductDirectManualFields
                 v-model="manualValues"

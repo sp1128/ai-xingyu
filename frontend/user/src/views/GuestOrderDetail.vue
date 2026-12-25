@@ -114,7 +114,7 @@
             v-else
             class="mt-3 rounded-xl border border-dashed bg-secondary/35 p-4 text-xs leading-relaxed text-muted-foreground"
           >
-            {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+            {{ t(receiptPlaceholderKey(order.status)) }}
           </div>
 
           <div v-if="order.fulfillment.status === 'delivered' && instructionBlocks(order.items).length" class="mt-4 space-y-3">
@@ -138,7 +138,7 @@
         >
           <h2 class="text-base font-bold">{{ t('orderDetail.fulfillmentTitle') }}</h2>
           <p class="mt-3 rounded-xl border border-dashed bg-secondary/35 p-4 text-xs leading-relaxed text-muted-foreground">
-            {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+            {{ t(receiptPlaceholderKey(order.status)) }}
           </p>
         </div>
 
@@ -205,7 +205,7 @@
                     {{ child.fulfillment.payload }}
                   </div>
                   <div v-else class="mt-2 rounded-xl border border-dashed bg-card/60 p-3 text-xs text-muted-foreground">
-                    {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+                    {{ t(receiptPlaceholderKey(child.status || order.status)) }}
                   </div>
 
                   <div v-if="child.fulfillment.status === 'delivered' && instructionBlocks(child.items).length" class="mt-3 space-y-2.5">
@@ -223,7 +223,7 @@
                   </div>
                 </div>
                 <div v-else class="rounded-xl border border-dashed bg-card/60 p-3 text-xs text-muted-foreground">
-                  {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+                  {{ t(receiptPlaceholderKey(child.status || order.status)) }}
                 </div>
               </div>
 
@@ -448,6 +448,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import OrderFulfillmentTimeline from '../components/order/OrderFulfillmentTimeline.vue'
+import { receiptPlaceholderKey } from '../utils/orderProgress'
 import { useGuestOrderDetail } from '../composables/useGuestOrderDetail'
 
 const { t } = useI18n()

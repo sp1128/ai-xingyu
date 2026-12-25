@@ -27,7 +27,7 @@
           </div>
         </div>
 
-        <!-- 常驻三项信任保障条（无论是否配置 Banner 始终可见，不丢失代充规则） -->
+        <!-- 常驻三项信任保障条（无论是否配置 Banner 始终可见，不丢失购买说明） -->
         <ol
           class="grid grid-cols-1 gap-3 px-6 py-4 sm:grid-cols-3 sm:gap-6 sm:px-8"
           :class="!compact && 'border-t bg-secondary/45'"

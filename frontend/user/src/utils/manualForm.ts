@@ -206,7 +206,7 @@ export const validateSingleProductManualValues = (
 }
 
 /**
- * 从代充表单填写值中提取有效邮箱（优先 type=email 字段，其次任意符合邮箱格式的文本字段），
+ * 从订单信息表单填写值中提取有效邮箱（优先 type=email 字段，其次任意符合邮箱格式的文本字段），
  * 供游客下单时一键复用为查单与通知邮箱，免去重复输入两次邮箱。
  */
 export const extractEmailFromManualValues = (

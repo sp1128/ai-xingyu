@@ -1819,20 +1819,20 @@
       "orderLookup": "Order Status",
       "support": "Support",
       "supportTitle": "Contact Support",
-      "supportSubtitle": "Reach us via official channels for order updates, account changes, or assistance",
+      "supportSubtitle": "Reach us via official channels for order updates, help redeeming your key, or after-sales support",
       "shopTab": "Plans",
       "orderTab": "Orders",
       "supportTab": "Support",
       "floatingCart": "Cart ({count})"
     },
     "trust": {
-      "liveBadge": "Manual fulfillment · Typically delivered within 24h",
+      "liveBadge": "Keys sent by our team · Usually within 24h",
       "item1Title": "No Password Needed",
-      "item1Desc": "Account email only — your password and chats stay private",
+      "item1Desc": "You receive a key and redeem it yourself",
       "item2Title": "Instant Guest Checkout",
-      "item2Desc": "Pick a plan, enter your email, and pay right away",
-      "item3Title": "Real-Time Order Tracking",
-      "item3Desc": "Track fulfillment progress and receipts on your order page"
+      "item2Desc": "Pick a plan, enter your delivery email, and pay",
+      "item3Title": "Track Your Order Anytime",
+      "item3Desc": "Your key is emailed to you and shown on the order page"
     },
     "card": {
       "skuPreviewLabel": "Available plans (click to select)",
@@ -1841,61 +1841,70 @@
       "moreSkus": "+{count} more"
     },
     "directBuy": {
-      "manualSectionTitle": "Fulfillment Details",
-      "safetyGuard": "Security notice: Enter your account identifier (e.g. login email) only — never enter your password",
+      "manualSectionTitle": "Order Details",
+      "safetyGuard": "Security notice: Fill in only what is asked — never enter any account password",
       "autoDeliveryHint": "Instant auto-delivery: No account input required — credentials appear on your order page right after payment.",
       "proceedToPay": "Proceed to Payment",
       "proceedToPayWithAmount": "Proceed to Pay · {amount}",
       "addToCartHint": "Add to cart (multi-item)",
       "guestFriendlyHint": "No registration required · Choose payment method next",
-      "assuranceTitle": "Service Guarantee & Notes"
+      "assuranceTitle": "Before You Buy"
     },
     "checkout": {
-      "prefilledSummaryTitle": "Verify Fulfillment Details",
-      "prefilledSummaryHint": "Please double-check your account spelling before payment",
+      "prefilledSummaryTitle": "Check Your Order Details",
+      "prefilledSummaryHint": "Please double-check: we will process your order using these details",
       "editManualInfo": "Edit",
       "doneEditingManualInfo": "Done",
-      "syncGuestEmail": "Use fulfillment email above for order lookup",
-      "guestCredentialTitle": "Order Lookup & Notification Credentials",
-      "guestAutoSaveHint": "Credentials are saved automatically in this browser for one-click tracking via Order Status.",
+      "syncGuestEmail": "Use the email above as my delivery email",
+      "guestCredentialTitle": "Delivery Email & Order Password (guest checkout)",
+      "guestAutoSaveHint": "Remember your order password: once you close this tab, you will need your email and order password to look up the order.",
       "toggleCouponOpen": "Have a promo code? Enter here",
       "toggleCouponClose": "Hide promo code",
       "couponAppliedBadge": "Promo code: {code}"
     },
     "payment": {
-      "guestSavedBanner": "Lookup credentials saved in this browser (Order #{orderNo})",
+      "guestSavedBanner": "Save your order number #{orderNo}. After closing this tab, use your email and order password to look it up",
       "copyOrderBackup": "Copy Order No.",
       "orderNoCopied": "Order number copied: {orderNo}"
     },
     "timeline": {
       "step1": "Order Placed",
       "step2": "Payment Confirmed",
-      "step3Manual": "Manual Processing",
+      "step3Manual": "Sending Your Key",
       "step3Auto": "Auto Fulfillment",
       "step4": "Delivered",
       "timePending": "Pending",
       "timeProcessing": "In progress…",
-      "timeEta24h": "Typically within 24h",
-      "timeDelivered": "Completed",
+      "timeEta24h": "Usually within 24h",
+      "timeDelivered": "Delivered",
       "headlinePendingPay": "Order created — awaiting payment",
-      "descPendingPay": "Your order will enter the fulfillment queue immediately after payment.",
-      "headlineProcessingManual": "Payment received — our team is processing your recharge",
-      "descProcessingManual": "Manual fulfillment typically completes within 24 hours. Updates will appear on this page and via email. Click Copy Order No. & Contact Support if you need to update your email.",
+      "descPendingPay": "After payment, we will email your key and the self-service redemption link to your delivery email.",
+      "headlineProcessingManual": "Payment received — we are preparing your key",
+      "descProcessingManual": "We will email your key and the self-service redemption link to your delivery email, usually within 24 hours, and show them on this page. Then follow the instructions to redeem it yourself. Need help? Copy your order number and contact support.",
       "headlineProcessingAuto": "Payment received — preparing your delivery",
       "descProcessingAuto": "Please wait a moment or refresh to view your delivered items below.",
-      "headlineDone": "Order fulfilled — check your delivery receipt below",
-      "descDone": "Thank you for choosing Xingyu AI. Contact support with your order number anytime if you need help.",
-      "headlineClosed": "This order is closed or refunded",
+      "headlineDone": "Your key has been delivered — redeem it yourself",
+      "descDone": "Find the delivered content below or in your email, then follow the instructions to redeem it. Need help? Copy your order number and contact support.",
+      "headlineClosed": "This order is closed",
       "descClosed": "Return to the storefront if you would like to place a new order.",
       "copyAndContact": "Copy Order No. & Contact Support",
       "copyOrderOnly": "Copy Order No.",
       "billingDetailsToggle": "View billing & timestamp breakdown",
-      "waitingReceiptPlaceholder": "Your fulfillment receipt or credentials will appear here once completed."
+      "waitingReceiptPlaceholder": "Once sent, your key and redemption link will appear here and in your delivery email.",
+      "timeStopped": "Stopped",
+      "headlinePartialRefundDone": "Order delivered — partially refunded",
+      "headlineRefunded": "This order has been fully refunded",
+      "descRefunded": "See the refund records on this page for details. Questions? Copy your order number and contact support.",
+      "noReceiptPlaceholder": "This order is closed and has no delivered content."
     },
     "guestLookup": {
-      "savedCardTitle": "Saved order lookup credentials found in this browser",
+      "savedCardTitle": "Lookup details saved for this tab",
       "quickRefresh": "Refresh Orders",
       "switchCredential": "Look up another email"
+    },
+    "afterSales": {
+      "title": "After-Sales Policy",
+      "body": "Keys are non-refundable once sold, except in special circumstances. If your key does not work, please contact support with evidence such as screenshots, and we will look into it and assist you once verified."
     }
   }
 }

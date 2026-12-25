@@ -111,6 +111,7 @@ import { Check, Copy, Headphones } from 'lucide-vue-next'
 import { useAppStore } from '../../stores/app'
 import { copyText } from '../../utils/clipboard'
 import { toast } from '../../composables/useToast'
+import { resolveOrderProgress } from '../../utils/orderProgress'
 import type { BadgeTone } from '../../utils/status'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -142,12 +143,13 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 const status = computed(() => String(props.order?.status || ''))
-const isPendingPay = computed(() => status.value === 'pending_payment')
-const isDone = computed(() => ['delivered', 'completed'].includes(status.value))
-const isProcessing = computed(() =>
-  ['paid', 'fulfilling', 'partially_delivered', 'partially_refunded'].includes(status.value)
-)
-const isClosed = computed(() => ['canceled', 'expired', 'refunded'].includes(status.value))
+const progress = computed(() => resolveOrderProgress(props.order))
+const isPendingPay = computed(() => progress.value.phase === 'pending')
+const isProcessing = computed(() => progress.value.phase === 'processing')
+const isClosed = computed(() => progress.value.phase === 'closed')
+const isRefunded = computed(() => status.value === 'refunded')
+/** 已交付；退款前已经发货的订单也算，进度轴要如实显示 */
+const isDone = computed(() => progress.value.delivered)
 const isClosedBeforePay = computed(() => isClosed.value && !props.order?.paid_at)
 
 const isManualFulfillment = computed(() => {
@@ -165,24 +167,26 @@ const isManualFulfillment = computed(() => {
 
 const headlineText = computed(() => {
   if (isPendingPay.value) return t('storefront.timeline.headlinePendingPay')
-  if (isDone.value) return t('storefront.timeline.headlineDone')
-  if (isProcessing.value) {
-    return isManualFulfillment.value
-      ? t('storefront.timeline.headlineProcessingManual')
-      : t('storefront.timeline.headlineProcessingAuto')
+  if (isRefunded.value) return t('storefront.timeline.headlineRefunded')
+  if (isClosed.value) return t('storefront.timeline.headlineClosed')
+  if (isDone.value) {
+    return status.value === 'partially_refunded'
+      ? t('storefront.timeline.headlinePartialRefundDone')
+      : t('storefront.timeline.headlineDone')
   }
-  return t('storefront.timeline.headlineClosed')
+  return isManualFulfillment.value
+    ? t('storefront.timeline.headlineProcessingManual')
+    : t('storefront.timeline.headlineProcessingAuto')
 })
 
 const descriptionText = computed(() => {
   if (isPendingPay.value) return t('storefront.timeline.descPendingPay')
+  if (isRefunded.value) return t('storefront.timeline.descRefunded')
+  if (isClosed.value) return t('storefront.timeline.descClosed')
   if (isDone.value) return t('storefront.timeline.descDone')
-  if (isProcessing.value) {
-    return isManualFulfillment.value
-      ? t('storefront.timeline.descProcessingManual')
-      : t('storefront.timeline.descProcessingAuto')
-  }
-  return t('storefront.timeline.descClosed')
+  return isManualFulfillment.value
+    ? t('storefront.timeline.descProcessingManual')
+    : t('storefront.timeline.descProcessingAuto')
 })
 
 type StepState = 'done' | 'active' | 'idle'
@@ -209,9 +213,13 @@ const steps = computed<Array<{ key: string; title: string; time: string; state: 
         : t('storefront.timeline.step3Auto'),
       time: isDone.value
         ? t('storefront.timeline.timeDelivered')
-        : isProcessing.value
-          ? t('storefront.timeline.timeProcessing')
-          : t('storefront.timeline.timeEta24h'),
+        : isClosed.value
+          ? t('storefront.timeline.timeStopped')
+          : isProcessing.value
+            ? t('storefront.timeline.timeProcessing')
+            : isManualFulfillment.value
+              ? t('storefront.timeline.timeEta24h')
+              : t('storefront.timeline.timePending'),
       state: isDone.value ? 'done' : (isProcessing.value ? 'active' : 'idle'),
     },
     {
@@ -219,9 +227,11 @@ const steps = computed<Array<{ key: string; title: string; time: string; state: 
       title: t('storefront.timeline.step4'),
       time: isDone.value
         ? t('storefront.timeline.timeDelivered')
-        : isManualFulfillment.value
-          ? t('storefront.timeline.timeEta24h')
-          : t('storefront.timeline.timePending'),
+        : isClosed.value
+          ? t('storefront.timeline.timeStopped')
+          : isManualFulfillment.value
+            ? t('storefront.timeline.timeEta24h')
+            : t('storefront.timeline.timePending'),
       state: isDone.value ? 'done' : 'idle',
     },
   ]

@@ -766,7 +766,7 @@ export function useProductDetail(options: { onLoaded?: () => void; validateInlin
     selectedSkuWholesaleRules,
     selectedSkuPromotionPrice, selectedSkuPromotionFinalIsMember, selectedSkuPromotionFinalPrice,
     showSelectedSkuMemberBadge,
-    // SKU / 库存 / 数量 / 前置代充表单
+    // SKU / 库存 / 数量 / 前置订单信息表单
     isSkuPurchasable, skuDisplayText, skuStockText, skuStockBadgeClass,
     skuOptionFinalPrice, skuOptionHasDiscount,
     manualFields, manualFormValues, manualSubmitAttempted, manualValidation,

@@ -114,7 +114,7 @@
             v-else
             class="mt-3 rounded-xl border border-dashed bg-secondary/35 p-4 text-xs leading-relaxed text-muted-foreground"
           >
-            {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+            {{ t(receiptPlaceholderKey(order.status)) }}
           </div>
 
           <div v-if="order.fulfillment.status === 'delivered' && instructionBlocks(order.items).length" class="mt-4 space-y-3">
@@ -138,7 +138,7 @@
         >
           <h2 class="text-base font-bold">{{ t('orderDetail.fulfillmentTitle') }}</h2>
           <p class="mt-3 rounded-xl border border-dashed bg-secondary/35 p-4 text-xs leading-relaxed text-muted-foreground">
-            {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+            {{ t(receiptPlaceholderKey(order.status)) }}
           </p>
         </div>
 
@@ -206,7 +206,7 @@
                     {{ child.fulfillment.payload }}
                   </div>
                   <div v-else class="mt-2 rounded-xl border border-dashed bg-card/60 p-3 text-xs text-muted-foreground">
-                    {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+                    {{ t(receiptPlaceholderKey(child.status || order.status)) }}
                   </div>
 
                   <div v-if="child.fulfillment.status === 'delivered' && instructionBlocks(child.items).length" class="mt-3 space-y-2.5">
@@ -224,7 +224,7 @@
                   </div>
                 </div>
                 <div v-else class="rounded-xl border border-dashed bg-card/60 p-3 text-xs text-muted-foreground">
-                  {{ t('storefront.timeline.waitingReceiptPlaceholder') }}
+                  {{ t(receiptPlaceholderKey(child.status || order.status)) }}
                 </div>
               </div>
 
@@ -277,7 +277,7 @@
           </div>
         </div>
 
-        <!-- 4. 主订单商品与您提交的代充目标账号 -->
+        <!-- 4. 主订单商品与用户提交的订单信息 -->
         <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-base font-bold">{{ t('orderDetail.itemsTitle') }}</h2>
           <div v-if="order.items && order.items.length > 0" class="space-y-4">
@@ -355,7 +355,7 @@
           <div v-else class="text-sm text-muted-foreground">{{ t('orderDetail.refundRecordsEmpty') }}</div>
         </div>
 
-        <!-- 6. 账单金额与时间明细（折叠收纳，避免干扰首屏代充进度与回执） -->
+        <!-- 6. 账单金额与时间明细（折叠收纳，避免干扰首屏交付进度与回执） -->
         <details class="theme-float group rounded-2xl bg-card">
           <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-semibold text-foreground select-none md:px-6">
             <span>{{ t('storefront.timeline.billingDetailsToggle') }}</span>
@@ -443,6 +443,7 @@ import EmptyState from '../components/EmptyState.vue'
 import BreadcrumbNav from '../components/BreadcrumbNav.vue'
 import SmartImage from '../components/SmartImage.vue'
 import OrderFulfillmentTimeline from '../components/order/OrderFulfillmentTimeline.vue'
+import { receiptPlaceholderKey } from '../utils/orderProgress'
 import { useOrderDetail } from '../composables/useOrderDetail'
 
 const { t } = useI18n()
