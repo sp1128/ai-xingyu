@@ -70,16 +70,17 @@ func (s *Service) SetConfig(cfg *config.EmailConfig) {
 // SendVerifyCode 发送邮箱验证码
 func (s *Service) SendVerifyCode(toEmail, code, purpose, locale string, brand mailbrand.Brand) error {
 	subject, body := buildVerifyCodeContent(code, purpose, locale, brand)
-	return s.sendTextEmail(toEmail, subject, body, brand)
+	return s.sendEmail(toEmail, subject, body, buildVerifyCodeHTML(code, purpose, locale, brand), brand)
 }
 
 // SendOrderStatusEmail 发送订单状态通知
 func (s *Service) SendOrderStatusEmail(toEmail string, input notificationcontract.OrderStatusEmailInput, locale string) error {
 	subject, body := buildOrderStatusContent(input, locale)
+	htmlBody := buildOrderStatusHTML(input, locale, subject)
 	if input.AttachmentName != "" && input.AttachmentContent != "" {
-		return s.sendEmailWithAttachment(toEmail, subject, body, input.AttachmentName, input.AttachmentContent, input.MailBrand)
+		return s.sendEmailWithAttachment(toEmail, subject, body, htmlBody, input.AttachmentName, input.AttachmentContent, input.MailBrand)
 	}
-	return s.sendTextEmail(toEmail, subject, body, input.MailBrand)
+	return s.sendEmail(toEmail, subject, body, htmlBody, input.MailBrand)
 }
 
 // SendOrderStatusEmailWithTemplate 使用可配置模板发送订单状态通知
@@ -88,10 +89,11 @@ func (s *Service) SendOrderStatusEmailWithTemplate(toEmail string, input notific
 		return s.SendOrderStatusEmail(toEmail, input, locale)
 	}
 	subject, body := buildOrderStatusContentFromTemplate(input, locale, *tmplSetting)
+	htmlBody := buildOrderStatusHTML(input, locale, subject)
 	if input.AttachmentName != "" && input.AttachmentContent != "" {
-		return s.sendEmailWithAttachment(toEmail, subject, body, input.AttachmentName, input.AttachmentContent, input.MailBrand)
+		return s.sendEmailWithAttachment(toEmail, subject, body, htmlBody, input.AttachmentName, input.AttachmentContent, input.MailBrand)
 	}
-	return s.sendTextEmail(toEmail, subject, body, input.MailBrand)
+	return s.sendEmail(toEmail, subject, body, htmlBody, input.MailBrand)
 }
 
 func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusEmailInput, locale string, tmplSetting settingsmessaging.OrderEmailTemplateSetting) (string, string) {
@@ -126,6 +128,7 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 		statusLabel = input.Status
 	}
 
+	resolvedSiteName, resolvedSiteURL := resolveBrand(input.MailBrand, input.SiteName, input.SiteURL)
 	variables := map[string]interface{}{
 		"order_no":         input.OrderNo,
 		"status":           statusLabel,
@@ -133,8 +136,8 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 		"refund_amount":    "",
 		"refund_reason":    "",
 		"currency":         strings.TrimSpace(input.Currency),
-		"site_name":        strings.TrimSpace(input.SiteName),
-		"site_url":         strings.TrimSpace(input.SiteURL),
+		"site_name":        resolvedSiteName,
+		"site_url":         resolvedSiteURL,
 		"fulfillment_info": strings.TrimSpace(input.FulfillmentInfo),
 		"instructions":     strings.TrimSpace(input.Instructions),
 	}
@@ -181,10 +184,16 @@ func (s *Service) SendCustomEmail(toEmail, subject, body string) error {
 	if body == "" {
 		body = "这是一封来自 Dujiao-Next 的 SMTP 测试邮件，说明当前配置可正常发送。"
 	}
-	return s.sendTextEmail(toEmail, subject, body)
+	name, url := resolveBrand(mailbrand.Brand{}, "", "")
+	inner := "<tr><td style=\"font-size:15px;color:#52525b;line-height:1.7;white-space:pre-wrap;\">" + htmlEscape(body) + "</td></tr>"
+	return s.sendEmail(toEmail, subject, body, renderBrandedHTML(name, url, subject, inner))
 }
 
 func (s *Service) sendTextEmail(toEmail, subject, body string, brands ...mailbrand.Brand) error {
+	return s.sendEmail(toEmail, subject, body, "", brands...)
+}
+
+func (s *Service) sendEmail(toEmail, subject, body, htmlBody string, brands ...mailbrand.Brand) error {
 	if telegramidentity.IsPlaceholderEmail(toEmail) {
 		return nil
 	}
@@ -194,10 +203,13 @@ func (s *Service) sendTextEmail(toEmail, subject, body string, brands ...mailbra
 		return err
 	}
 	msg := buildEmailMessage(from, toEmail, subject, body, brand.ReplyTo)
+	if strings.TrimSpace(htmlBody) != "" {
+		msg = buildAlternativeEmailMessage(from, toEmail, subject, body, htmlBody, brand.ReplyTo)
+	}
 	return s.sendSMTPMessage(addr, toEmail, []byte(msg))
 }
 
-func (s *Service) sendEmailWithAttachment(toEmail, subject, body, attachName, attachContent string, brands ...mailbrand.Brand) error {
+func (s *Service) sendEmailWithAttachment(toEmail, subject, body, htmlBody, attachName, attachContent string, brands ...mailbrand.Brand) error {
 	if telegramidentity.IsPlaceholderEmail(toEmail) {
 		return nil
 	}
@@ -206,7 +218,7 @@ func (s *Service) sendEmailWithAttachment(toEmail, subject, body, attachName, at
 	if err != nil {
 		return err
 	}
-	msg := buildEmailMessageWithAttachment(from, toEmail, subject, body, attachName, attachContent, brand.ReplyTo)
+	msg := buildEmailMessageWithAttachment(from, toEmail, subject, body, htmlBody, attachName, attachContent, brand.ReplyTo)
 	return s.sendSMTPMessage(addr, toEmail, []byte(msg))
 }
 
@@ -242,7 +254,7 @@ func (s *Service) sendSMTPMessage(addr, toEmail string, msg []byte) error {
 	return normalizeEmailSendError(sendMailPlain(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
 }
 
-func buildEmailMessageWithAttachment(from, to, subject, body, attachName, attachContent, replyTo string) string {
+func buildEmailMessageWithAttachment(from, to, subject, body, htmlBody, attachName, attachContent, replyTo string) string {
 	boundary := "----=_DujiaoNextBoundary_" + fmt.Sprintf("%d", len(body)+len(attachContent))
 
 	var buf bytes.Buffer
@@ -250,13 +262,9 @@ func buildEmailMessageWithAttachment(from, to, subject, body, attachName, attach
 	buf.WriteString(fmt.Sprintf("Content-Type: multipart/mixed; boundary=\"%s\"\r\n", boundary))
 	buf.WriteString("\r\n")
 
-	// 正文部分
+	// 正文部分（纯文本 + HTML 二选一）
 	buf.WriteString(fmt.Sprintf("--%s\r\n", boundary))
-	buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\n")
-	buf.WriteString("Content-Transfer-Encoding: base64\r\n")
-	buf.WriteString("\r\n")
-	buf.WriteString(base64.StdEncoding.EncodeToString([]byte(body)))
-	buf.WriteString("\r\n")
+	writeAlternativePart(&buf, body, htmlBody)
 
 	// 附件部分
 	buf.WriteString(fmt.Sprintf("--%s\r\n", boundary))
@@ -346,11 +354,7 @@ func firstMailBrand(brands []mailbrand.Brand) mailbrand.Brand {
 }
 
 func applyVerifyCodeBrand(locale, subject, body string, brand mailbrand.Brand) (string, string) {
-	siteName := strings.TrimSpace(brand.SiteName)
-	siteURL := strings.TrimRight(strings.TrimSpace(brand.SiteURL), "/")
-	if siteName == "" && siteURL == "" {
-		return subject, body
-	}
+	siteName, siteURL := resolveBrand(brand, "", "")
 	if siteName != "" {
 		subject = siteName + " - " + subject
 	}
@@ -391,8 +395,7 @@ func buildOrderStatusContent(input notificationcontract.OrderStatusEmailInput, l
 	refundAmount := input.RefundAmount.String()
 	refundReason := strings.TrimSpace(input.RefundReason)
 	currency := strings.TrimSpace(input.Currency)
-	siteName := strings.TrimSpace(input.SiteName)
-	siteURL := strings.TrimSpace(input.SiteURL)
+	siteName, siteURL := resolveBrand(input.MailBrand, input.SiteName, input.SiteURL)
 	subject := i18n.Sprintf(normalized, "email.order_status.subject", statusLabel)
 	payload := strings.TrimSpace(input.FulfillmentInfo)
 	status := strings.ToLower(strings.TrimSpace(input.Status))
