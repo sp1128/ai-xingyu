@@ -1813,5 +1813,101 @@
     "label": "购买身份",
     "member": "会员购买",
     "guest": "游客可购"
+  },
+  "storefront": {
+    "nav": {
+      "orderLookup": "查单 / 进度",
+      "support": "在线客服",
+      "supportTitle": "联系在线客服",
+      "supportSubtitle": "订单进度、卡密使用或售后问题，可通过以下官方渠道联系我们",
+      "shopTab": "选购",
+      "orderTab": "查单进度",
+      "supportTab": "联系客服",
+      "floatingCart": "待结算 ({count})"
+    },
+    "trust": {
+      "liveBadge": "人工发卡密 · 通常 24 小时内发到邮箱",
+      "item1Title": "无需提供账号密码",
+      "item1Desc": "买的是卡密，收到后由你自己充值",
+      "item2Title": "免注册极速下单",
+      "item2Desc": "选好规格、填好收货邮箱即可付款",
+      "item3Title": "发货进度随时可查",
+      "item3Desc": "卡密发到收货邮箱，订单页也能查看"
+    },
+    "card": {
+      "skuPreviewLabel": "可选规格（点击直达选购）",
+      "priceFrom": "起",
+      "selectPlan": "立即选购",
+      "moreSkus": "+{count} 个规格"
+    },
+    "directBuy": {
+      "manualSectionTitle": "填写订单信息",
+      "safetyGuard": "安全提示：请按要求填写，切勿填写任何账号的密码",
+      "autoDeliveryHint": "本商品支持自动交付：无需填写账号，付款完成后系统立即在订单页发放凭证。",
+      "proceedToPay": "立即前往支付",
+      "proceedToPayWithAmount": "立即前往支付 · {amount}",
+      "addToCartHint": "加入购物车（多件合买）",
+      "guestFriendlyHint": "支持免注册直接下单 · 下一步选择支付方式",
+      "assuranceTitle": "购买须知"
+    },
+    "checkout": {
+      "prefilledSummaryTitle": "核对订单信息",
+      "prefilledSummaryHint": "请仔细核对，我们会按下方信息处理订单",
+      "editManualInfo": "修改信息",
+      "doneEditingManualInfo": "完成核对",
+      "syncGuestEmail": "收货邮箱与上方填写的邮箱相同",
+      "guestCredentialTitle": "收货邮箱与查单密码（免注册下单）",
+      "guestAutoSaveHint": "请记住订单密码：关闭本页面后，需要用邮箱和订单密码查单。",
+      "toggleCouponOpen": "有优惠码？点击输入",
+      "toggleCouponClose": "收起优惠码",
+      "couponAppliedBadge": "已填优惠码：{code}"
+    },
+    "payment": {
+      "guestSavedBanner": "请保存单号 #{orderNo}，关闭本页面后可用邮箱和订单密码查单",
+      "copyOrderBackup": "复制单号备份",
+      "orderNoCopied": "订单号已复制：{orderNo}"
+    },
+    "timeline": {
+      "step1": "提交订单",
+      "step2": "付款确认",
+      "step3Manual": "人工发卡密",
+      "step3Auto": "系统自动发货",
+      "step4": "交付完成",
+      "timePending": "等待中",
+      "timeProcessing": "正在处理…",
+      "timeEta24h": "通常 24 小时内",
+      "timeDelivered": "已交付",
+      "headlinePendingPay": "订单已创建，请尽快完成支付",
+      "descPendingPay": "付款后，我们会把卡密和自助充值地址发到你的收货邮箱。",
+      "headlineProcessingManual": "已收到你的付款，正在准备卡密",
+      "descProcessingManual": "通常 24 小时内，我们会把卡密和自助充值地址发到你的收货邮箱，本页也会同步显示。收到后请按说明自助充值。如需帮助，请复制单号联系客服。",
+      "headlineProcessingAuto": "已收到您的付款，系统正在为您准备交付内容",
+      "descProcessingAuto": "请稍候或刷新页面查看下方交付内容。",
+      "headlineDone": "卡密已发货，请自助充值",
+      "descDone": "请在下方或收货邮箱查看交付内容，并按说明自助充值。如需帮助，请复制单号联系客服。",
+      "headlineClosed": "订单已关闭",
+      "descClosed": "如需购买，可返回首页重新下单。",
+      "copyAndContact": "复制单号联系客服",
+      "copyOrderOnly": "复制订单号",
+      "billingDetailsToggle": "查看账单金额与时间明细",
+      "waitingReceiptPlaceholder": "发货后，卡密和自助充值地址会显示在这里，并发到你的收货邮箱。",
+      "timeStopped": "已停止",
+      "headlinePartialRefundDone": "订单已交付，部分款项已退回",
+      "headlineRefunded": "订单已全额退款",
+      "descRefunded": "退款详情请查看本页的退款记录。如有疑问，请复制单号联系客服。",
+      "noReceiptPlaceholder": "订单已关闭，没有交付内容。"
+    },
+    "guestLookup": {
+      "savedCardTitle": "当前页面已保存查单信息",
+      "quickRefresh": "刷新订单状态",
+      "switchCredential": "查询其他邮箱订单"
+    },
+    "afterSales": {
+      "title": "售后规则",
+      "body": "卡密一经售出，非特殊情况不支持退款，敬请谅解。如卡密无法使用，请联系客服并提供截图等证据，我们核实后为您处理。",
+      "warrantyLabel": "质保 {days} 天：",
+      "warrantyLabelPartial": "质保 {days} 天（仅限标有质保的商品）：",
+      "warrantyBody": "质保期内会员掉订阅可免费补。账号被封不在质保范围内。质保只补不退款。"
+    }
   }
 }

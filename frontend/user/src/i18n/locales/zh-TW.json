@@ -1813,5 +1813,101 @@
     "authInvalid": "資訊不匹配，請重新輸入",
     "authSubmit": "保存並查詢",
     "authClear": "清除已保存資訊"
+  },
+  "storefront": {
+    "nav": {
+      "orderLookup": "查單 / 進度",
+      "support": "線上客服",
+      "supportTitle": "聯絡線上客服",
+      "supportSubtitle": "訂單進度、卡密使用或售後問題，可透過以下官方管道聯絡我們",
+      "shopTab": "選購",
+      "orderTab": "查單進度",
+      "supportTab": "聯絡客服",
+      "floatingCart": "待結算 ({count})"
+    },
+    "trust": {
+      "liveBadge": "人工發卡密 · 通常 24 小時內寄到信箱",
+      "item1Title": "無需提供帳號密碼",
+      "item1Desc": "買的是卡密，收到後由你自己儲值",
+      "item2Title": "免註冊極速下單",
+      "item2Desc": "選好規格、填好收貨信箱即可付款",
+      "item3Title": "出貨進度隨時可查",
+      "item3Desc": "卡密寄到收貨信箱，訂單頁也能查看"
+    },
+    "card": {
+      "skuPreviewLabel": "可選規格（點擊直達選購）",
+      "priceFrom": "起",
+      "selectPlan": "立即選購",
+      "moreSkus": "+{count} 個規格"
+    },
+    "directBuy": {
+      "manualSectionTitle": "填寫訂單資訊",
+      "safetyGuard": "安全提示：請按要求填寫，切勿填寫任何帳號的密碼",
+      "autoDeliveryHint": "本商品支援自動交付：無需填寫帳號，付款完成後系統立即在訂單頁發放憑證。",
+      "proceedToPay": "立即前往支付",
+      "proceedToPayWithAmount": "立即前往支付 · {amount}",
+      "addToCartHint": "加入購物車（多件合買）",
+      "guestFriendlyHint": "支援免註冊直接下單 · 下一步選擇支付方式",
+      "assuranceTitle": "購買須知"
+    },
+    "checkout": {
+      "prefilledSummaryTitle": "核對訂單資訊",
+      "prefilledSummaryHint": "請仔細核對，我們會按下方資訊處理訂單",
+      "editManualInfo": "修改資訊",
+      "doneEditingManualInfo": "完成核對",
+      "syncGuestEmail": "收貨信箱與上方填寫的信箱相同",
+      "guestCredentialTitle": "收貨信箱與查單密碼（免註冊下單）",
+      "guestAutoSaveHint": "請記住訂單密碼：關閉本頁面後，需要用信箱和訂單密碼查單。",
+      "toggleCouponOpen": "有優惠碼？點擊輸入",
+      "toggleCouponClose": "收起優惠碼",
+      "couponAppliedBadge": "已填優惠碼：{code}"
+    },
+    "payment": {
+      "guestSavedBanner": "請保存單號 #{orderNo}，關閉本頁面後可用信箱和訂單密碼查單",
+      "copyOrderBackup": "複製單號備份",
+      "orderNoCopied": "訂單號已複製：{orderNo}"
+    },
+    "timeline": {
+      "step1": "提交訂單",
+      "step2": "付款確認",
+      "step3Manual": "人工發卡密",
+      "step3Auto": "系統自動發貨",
+      "step4": "交付完成",
+      "timePending": "等待中",
+      "timeProcessing": "正在處理…",
+      "timeEta24h": "通常 24 小時內",
+      "timeDelivered": "已交付",
+      "headlinePendingPay": "訂單已建立，請儘快完成支付",
+      "descPendingPay": "付款後，我們會把卡密和自助儲值地址寄到你的收貨信箱。",
+      "headlineProcessingManual": "已收到你的付款，正在準備卡密",
+      "descProcessingManual": "通常 24 小時內，我們會把卡密和自助儲值地址寄到你的收貨信箱，本頁也會同步顯示。收到後請按說明自助儲值。如需協助，請複製單號聯絡客服。",
+      "headlineProcessingAuto": "已收到您的付款，系統正在為您準備交付內容",
+      "descProcessingAuto": "請稍候或重新整理頁面查看下方交付內容。",
+      "headlineDone": "卡密已出貨，請自助儲值",
+      "descDone": "請在下方或收貨信箱查看交付內容，並按說明自助儲值。如需協助，請複製單號聯絡客服。",
+      "headlineClosed": "訂單已關閉",
+      "descClosed": "如需購買，可返回首頁重新下單。",
+      "copyAndContact": "複製單號聯絡客服",
+      "copyOrderOnly": "複製訂單號",
+      "billingDetailsToggle": "查看帳單金額與時間明細",
+      "waitingReceiptPlaceholder": "出貨後，卡密和自助儲值地址會顯示在這裡，並寄到你的收貨信箱。",
+      "timeStopped": "已停止",
+      "headlinePartialRefundDone": "訂單已交付，部分款項已退回",
+      "headlineRefunded": "訂單已全額退款",
+      "descRefunded": "退款詳情請查看本頁的退款記錄。如有疑問，請複製單號聯絡客服。",
+      "noReceiptPlaceholder": "訂單已關閉，沒有交付內容。"
+    },
+    "guestLookup": {
+      "savedCardTitle": "目前頁面已保存查單資訊",
+      "quickRefresh": "重新整理訂單狀態",
+      "switchCredential": "查詢其他信箱訂單"
+    },
+    "afterSales": {
+      "title": "售後規則",
+      "body": "卡密一經售出，非特殊情況不支援退款，敬請諒解。如卡密無法使用，請聯絡客服並提供截圖等證據，我們核實後為您處理。",
+      "warrantyLabel": "質保 {days} 天：",
+      "warrantyLabelPartial": "質保 {days} 天（僅限標有質保的商品）：",
+      "warrantyBody": "質保期內會員掉訂閱可免費補。帳號被封不在質保範圍內。質保只補不退款。"
+    }
   }
 }

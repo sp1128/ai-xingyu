@@ -90,9 +90,29 @@
           </ol>
         </aside>
       </div>
+      <!-- 有横幅时同样常驻三项购买说明，避免配置 Banner 后丢失免密与时效说明 -->
+      <HomeIntro compact />
     </section>
-    <!-- 没有配置横幅时，用站点介绍和购买流程作首屏 -->
-    <HomeIntro v-else />
+    <!-- 没有配置横幅时，用极简精品站点介绍 + 最新动态摘要 + 常驻信任条作首屏 -->
+    <HomeIntro v-else>
+      <template v-if="leadPost" #aside>
+        <router-link
+          :to="`/blog/${leadPost.slug}`"
+          class="group block rounded-xl bg-secondary/70 p-3.5 transition-colors hover:bg-secondary"
+        >
+          <div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-foreground">
+              <span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true"></span>
+              {{ postTypeLabel(leadPost) }}
+            </span>
+            <time class="tabular-nums">{{ formatDate(leadPost.published_at) }}</time>
+          </div>
+          <div class="mt-1.5 line-clamp-2 text-xs font-medium leading-relaxed text-ink-secondary group-hover:text-foreground">
+            {{ getLocalizedText(leadPost.title) }}
+          </div>
+        </router-link>
+      </template>
+    </HomeIntro>
 
     <ProductCatalog
       class="pb-14 pt-5 lg:pt-6"

@@ -64,51 +64,92 @@
         :action-to="backLink"
       />
 
-      <div v-else-if="showResultView" class="space-y-6">
-        <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <template v-else>
+      <!-- 游客下单防丢单安心提示条：支持一键复制单号备份 -->
+      <div
+        v-if="showGuestBackupBanner"
+        class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-success-soft px-4 py-3 text-xs text-success"
+      >
+        <div class="flex items-center gap-2 font-medium">
+          <ShieldCheck class="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{{ t('storefront.payment.guestSavedBanner', { orderNo: order.order_no }) }}</span>
+        </div>
+        <button
+          type="button"
+          class="inline-flex h-7 items-center gap-1 rounded-md bg-card px-2.5 text-xs font-semibold text-foreground shadow-2xs transition-opacity hover:opacity-85"
+          @click="handleCopyOrderBackup"
+        >
+          <Copy class="h-3 w-3" aria-hidden="true" />
+          <span>{{ t('storefront.payment.copyOrderBackup') }}</span>
+        </button>
+      </div>
+
+      <div v-if="showResultView" class="space-y-6">
+        <Alert
+          v-if="paymentAlert"
+          :variant="pageAlertVariant(paymentAlert.level)"
+          :class="pageAlertToneClass(paymentAlert.level)"
+        >
+          <AlertDescription>{{ paymentAlert.message }}</AlertDescription>
+        </Alert>
+        <div class="theme-float rounded-2xl bg-card p-5 md:p-7">
+          <div class="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 class="text-xl font-bold text-foreground">{{ paymentResultTitle }}</h2>
-              <p class="text-sm text-muted-foreground mt-1">{{ paymentGuideTip }}</p>
-              <div class="mt-2 text-xs text-muted-foreground">
-                {{ t('payment.methodLabel') }}：{{ resultChannelName }}
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl font-bold text-foreground">{{ paymentResultTitle }}</h2>
+                <Badge v-if="showCountdown" :variant="countdownExpired ? 'danger' : 'warning'" size="sm" class="tabular-nums">
+                  {{ t('payment.countdownLabel') }} {{ countdownText }}
+                </Badge>
               </div>
+              <p class="mt-1 text-sm text-muted-foreground">{{ paymentGuideTip }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" class="rounded-xl font-semibold" :disabled="loading" @click="handleRefresh">
+              <Button variant="secondary" size="sm" class="h-9 rounded-lg font-semibold" :disabled="loading" @click="handleRefresh">
                 {{ t('payment.refreshStatus') }}
               </Button>
-              <Button variant="secondary" class="rounded-xl font-semibold" @click="handleChangePaymentMethod">
+              <Button variant="outline" size="sm" class="h-9 rounded-lg font-semibold" @click="handleChangePaymentMethod">
                 {{ t('payment.changeMethod') }}
               </Button>
             </div>
           </div>
 
-          <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-4">
-              <div v-if="showQRCode"
-                class="rounded-2xl bg-secondary/60 p-4 sm:p-6 flex flex-col items-center justify-center text-center">
-                <div class="text-sm text-muted-foreground mb-4">{{ paymentGuideTitle }}</div>
-                <div class="w-full max-w-[280px] sm:max-w-[240px] aspect-square rounded-xl overflow-hidden bg-white p-2">
-                  <img :src="qrImageUrl" alt="QR Code" class="w-full h-full object-contain" />
+          <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div class="lg:col-span-7">
+              <div
+                v-if="showQRCode"
+                class="flex flex-col items-center justify-center rounded-2xl border bg-secondary/45 p-5 text-center sm:p-7"
+              >
+                <div class="text-xs font-medium text-muted-foreground">{{ resultChannelName }} · {{ paymentGuideTitle }}</div>
+                <div class="mt-1.5 text-3xl font-extrabold tracking-tight tabular-nums text-foreground sm:text-4xl">
+                  {{ payableAmountDisplay }}
                 </div>
-                <div v-if="qrUsingPayLinkFallback" class="mt-3 text-xs text-muted-foreground">
+
+                <div class="mt-4 aspect-square w-full max-w-[232px] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-3 shadow-xs">
+                  <img :src="qrImageUrl" alt="QR Code" class="h-full w-full object-contain" />
+                </div>
+
+                <div v-if="pollingActive" class="mt-4 inline-flex items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground">
+                  <span class="h-2 w-2 animate-pulse rounded-full bg-success" aria-hidden="true"></span>
+                  <span>{{ t('payment.pollingHint') }}</span>
+                </div>
+
+                <div v-if="qrUsingPayLinkFallback" class="mt-2.5 text-xs text-muted-foreground">
                   {{ t('payment.qrFallbackHint') }}
                 </div>
-                <div v-if="hasCryptoPaymentDetails" class="mt-4 w-full max-w-xl space-y-2 rounded-2xl bg-card p-3 text-left">
+                <div v-if="hasCryptoPaymentDetails" class="mt-4 w-full max-w-xl space-y-2 rounded-xl border bg-card p-3.5 text-left">
                   <div
                     v-for="item in cryptoPaymentDetails"
                     :key="item.key"
                     class="flex flex-col gap-1 border-b pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
                   >
                     <span class="shrink-0 text-xs text-muted-foreground">{{ item.label }}</span>
-                    <span class="min-w-0 text-sm font-semibold text-foreground break-all sm:text-right">
+                    <span class="min-w-0 break-all text-sm font-semibold text-foreground sm:text-right">
                       {{ item.value }}
                       <span v-if="item.detail" class="ml-1 font-normal text-muted-foreground">({{ item.detail }})</span>
                     </span>
                   </div>
                   <div v-if="cryptoWalletAddress" class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                    <Button variant="secondary" size="sm" class="rounded-xl font-semibold" @click="handleCopyWalletAddress">
+                    <Button variant="secondary" size="sm" class="rounded-lg font-semibold" @click="handleCopyWalletAddress">
                       {{ t('payment.copyWalletAddress') }}
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
@@ -116,34 +157,37 @@
                 </div>
               </div>
 
-              <div v-else class="rounded-2xl bg-secondary/60 p-6">
-                <div class="text-sm text-muted-foreground mb-3">{{ t('payment.openPayLink') }}</div>
-                <Button type="button" variant="default" class="h-11 px-5 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover" @click="handleOpenPayLink">
-                  <ExternalLink class="h-4 w-4" aria-hidden="true" />
-                  {{ t('payment.openPayLink') }}
-                </Button>
+              <div v-else class="rounded-2xl border bg-secondary/45 p-6">
+                <div class="text-xs font-medium text-muted-foreground">{{ resultChannelName }}</div>
+                <div class="mt-1 text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+                  {{ payableAmountDisplay }}
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                  <Button type="button" variant="default" class="h-11 rounded-xl bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover" @click="handleOpenPayLink">
+                    <ExternalLink class="h-4 w-4" aria-hidden="true" />
+                    {{ t('payment.openPayLink') }}
+                  </Button>
+                  <Button type="button" variant="outline" class="h-11 rounded-xl font-semibold" @click="handleCopyPayLink">
+                    <Copy class="h-4 w-4" aria-hidden="true" />
+                    {{ t('payment.copyPayLink') }}
+                  </Button>
+                  <span v-if="copied" class="text-xs text-success">{{ t('payment.copied') }}</span>
+                </div>
                 <div v-if="openedPayWindow" class="mt-3 text-xs text-success">
                   {{ payLinkOpenedTip }}
                 </div>
                 <div v-if="showTelegramPayHint" class="mt-3 text-xs text-muted-foreground">
                   {{ t('payment.telegramExternalHint') }}
                 </div>
-                <div class="mt-3 flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" class="rounded-xl font-semibold" @click="handleCopyPayLink">
-                    <Copy class="h-4 w-4" aria-hidden="true" />
-                    {{ t('payment.copyPayLink') }}
-                  </Button>
-                  <span v-if="copied" class="text-xs text-success">{{ t('payment.copied') }}</span>
-                </div>
               </div>
             </div>
 
-            <div class="space-y-4">
-              <div class="rounded-2xl bg-secondary/60 p-4">
+            <div class="space-y-4 lg:col-span-5">
+              <div class="rounded-xl bg-secondary/60 p-4">
                 <div class="text-xs text-muted-foreground">{{ t('payment.orderNo') }}</div>
-                <div class="text-sm font-semibold text-foreground mt-1">{{ order.order_no }}</div>
-                <div class="mt-3 text-xs text-muted-foreground">{{ t('payment.orderStatus') }}：{{ statusLabel(order.status) }}</div>
-                <div class="mt-2 text-xs text-muted-foreground">
+                <div class="mt-1 font-mono text-sm font-semibold text-foreground">{{ order.order_no }}</div>
+                <div class="mt-2.5 text-xs text-muted-foreground">{{ t('payment.orderStatus') }}：{{ statusLabel(order.status) }}</div>
+                <div class="mt-1.5 text-xs text-muted-foreground">
                   {{ t('payment.methodLabel') }}：{{ resultChannelName }}
                 </div>
               </div>
@@ -163,8 +207,7 @@
                 :format-discount-money="formatDiscountMoney"
                 :has-discount-amount="hasDiscountAmount"
               />
-              <div v-if="paymentResult.expires_at"
-                class="rounded-2xl bg-secondary/60 p-4 text-xs text-muted-foreground">
+              <div v-if="paymentResult.expires_at" class="rounded-xl bg-secondary/60 p-4 text-xs text-muted-foreground">
                 {{ t('payment.expiresAt') }}：{{ formatDate(paymentResult.expires_at) }}
               </div>
             </div>
@@ -485,14 +528,20 @@
           </Button>
         </div>
       </div>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Copy, ExternalLink } from 'lucide-vue-next'
+import { ChevronRight, Copy, ExternalLink, ShieldCheck } from 'lucide-vue-next'
+import { useUserAuthStore } from '../stores/userAuth'
 import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
+import { copyText } from '../utils/clipboard'
+import { loadGuestOrderAuth } from '../utils/guestOrderAuth'
+import { toast } from '../composables/useToast'
 import PaymentAmountBreakdown from '../components/payment/PaymentAmountBreakdown.vue'
 import PaymentChannelSelector from '../components/payment/PaymentChannelSelector.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -505,6 +554,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { usePayment } from '../composables/usePayment'
 
 const { t } = useI18n()
+const userAuthStore = useUserAuthStore()
 
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
@@ -521,4 +571,21 @@ const {
   handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
   handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()
+
+const showGuestBackupBanner = computed(() => {
+  if (userAuthStore.isAuthenticated || !order.value?.order_no) return false
+  const saved = loadGuestOrderAuth()
+  return Boolean(saved.email)
+})
+
+const handleCopyOrderBackup = async () => {
+  const orderNo = String(order.value?.order_no || '').trim()
+  if (!orderNo) return
+  try {
+    await copyText(orderNo)
+    toast.success(t('storefront.payment.orderNoCopied', { orderNo }))
+  } catch {
+    /* ignore */
+  }
+}
 </script>
