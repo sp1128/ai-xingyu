@@ -541,3 +541,61 @@ func TestIsSMTPAlreadyClosedError(t *testing.T) {
 		})
 	}
 }
+
+func TestDeliverFallsBackOnPrimaryFailure(t *testing.T) {
+	orig := smtpSendFunc
+	defer func() { smtpSendFunc = orig }()
+	var hosts []string
+	smtpSendFunc = func(ch smtpChannel, toEmail string, msg []byte) error {
+		hosts = append(hosts, ch.host)
+		if ch.host == "primary.example.com" {
+			return errors.New("451 daily quota exceeded")
+		}
+		return nil
+	}
+	svc := New(&config.EmailConfig{
+		Enabled: true, Host: "primary.example.com", Port: 587, From: "noreply@example.com",
+		Fallback: config.EmailFallbackConfig{Enabled: true, Host: "fallback.example.com", Port: 587, From: "noreply@example.com"},
+	})
+	if err := svc.SendCustomEmail("user@example.com", "hi", "body"); err != nil {
+		t.Fatalf("expected fallback success, got %v", err)
+	}
+	if len(hosts) != 2 || hosts[1] != "fallback.example.com" {
+		t.Fatalf("expected primary then fallback, got %v", hosts)
+	}
+}
+
+func TestDeliverNoFallbackOnRecipientRejected(t *testing.T) {
+	orig := smtpSendFunc
+	defer func() { smtpSendFunc = orig }()
+	calls := 0
+	smtpSendFunc = func(ch smtpChannel, toEmail string, msg []byte) error {
+		calls++
+		return errors.New("550 recipient address rejected: user unknown")
+	}
+	svc := New(&config.EmailConfig{
+		Enabled: true, Host: "primary.example.com", Port: 587, From: "noreply@example.com",
+		Fallback: config.EmailFallbackConfig{Enabled: true, Host: "fallback.example.com", Port: 587, From: "noreply@example.com"},
+	})
+	if err := svc.SendCustomEmail("user@example.com", "hi", "body"); err == nil {
+		t.Fatal("expected error")
+	}
+	if calls != 1 {
+		t.Fatalf("recipient rejected must not switch, calls=%d", calls)
+	}
+}
+
+func TestDeliverBothFailReturnsError(t *testing.T) {
+	orig := smtpSendFunc
+	defer func() { smtpSendFunc = orig }()
+	smtpSendFunc = func(ch smtpChannel, toEmail string, msg []byte) error {
+		return errors.New("connection refused")
+	}
+	svc := New(&config.EmailConfig{
+		Enabled: true, Host: "primary.example.com", Port: 587, From: "noreply@example.com",
+		Fallback: config.EmailFallbackConfig{Enabled: true, Host: "fallback.example.com", Port: 587, From: "noreply@example.com"},
+	})
+	if err := svc.SendCustomEmail("user@example.com", "hi", "body"); err == nil {
+		t.Fatal("expected error when both fail")
+	}
+}

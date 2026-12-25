@@ -21,6 +21,32 @@ type SMTPVerifyCodeSetting struct {
 	Length              int `json:"length"`
 }
 
+// SMTPFallbackSetting 备用 SMTP 通道配置（主通道失败自动切换）。
+type SMTPFallbackSetting struct {
+	Enabled  bool   `json:"enabled"`
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+	From     string `json:"from"`
+	FromName string `json:"from_name"`
+	UseTLS   bool   `json:"use_tls"`
+	UseSSL   bool   `json:"use_ssl"`
+}
+
+// SMTPFallbackPatch 备用 SMTP 配置补丁。
+type SMTPFallbackPatch struct {
+	Enabled  *bool   `json:"enabled"`
+	Host     *string `json:"host"`
+	Port     *int    `json:"port"`
+	Username *string `json:"username"`
+	Password *string `json:"password"`
+	From     *string `json:"from"`
+	FromName *string `json:"from_name"`
+	UseTLS   *bool   `json:"use_tls"`
+	UseSSL   *bool   `json:"use_ssl"`
+}
+
 // SMTPSetting SMTP 配置实体。
 type SMTPSetting struct {
 	Enabled                  bool                  `json:"enabled"`
@@ -34,6 +60,7 @@ type SMTPSetting struct {
 	UseSSL                   bool                  `json:"use_ssl"`
 	OrderNotificationEnabled bool                  `json:"order_notification_enabled"`
 	VerifyCode               SMTPVerifyCodeSetting `json:"verify_code"`
+	Fallback                 SMTPFallbackSetting   `json:"fallback"`
 }
 
 // SMTPVerifyCodePatch SMTP 验证码配置补丁。
@@ -57,6 +84,7 @@ type SMTPSettingPatch struct {
 	UseSSL                   *bool                `json:"use_ssl"`
 	OrderNotificationEnabled *bool                `json:"order_notification_enabled"`
 	VerifyCode               *SMTPVerifyCodePatch `json:"verify_code"`
+	Fallback                 *SMTPFallbackPatch   `json:"fallback"`
 }
 
 // DefaultSMTPSetting 根据静态配置生成默认 SMTP 设置。
@@ -72,6 +100,17 @@ func DefaultSMTPSetting(cfg config.EmailConfig) SMTPSetting {
 		UseTLS:                   cfg.UseTLS,
 		UseSSL:                   cfg.UseSSL,
 		OrderNotificationEnabled: true,
+		Fallback: SMTPFallbackSetting{
+			Enabled:  cfg.Fallback.Enabled,
+			Host:     strings.TrimSpace(cfg.Fallback.Host),
+			Port:     cfg.Fallback.Port,
+			Username: strings.TrimSpace(cfg.Fallback.Username),
+			Password: strings.TrimSpace(cfg.Fallback.Password),
+			From:     strings.TrimSpace(cfg.Fallback.From),
+			FromName: strings.TrimSpace(cfg.Fallback.FromName),
+			UseTLS:   cfg.Fallback.UseTLS,
+			UseSSL:   cfg.Fallback.UseSSL,
+		},
 		VerifyCode: SMTPVerifyCodeSetting{
 			ExpireMinutes:       cfg.VerifyCode.ExpireMinutes,
 			SendIntervalSeconds: cfg.VerifyCode.SendIntervalSeconds,
@@ -92,6 +131,14 @@ func NormalizeSMTPSetting(setting SMTPSetting) SMTPSetting {
 
 	if setting.Port <= 0 || setting.Port > 65535 {
 		setting.Port = 587
+	}
+	setting.Fallback.Host = strings.TrimSpace(setting.Fallback.Host)
+	setting.Fallback.Username = strings.TrimSpace(setting.Fallback.Username)
+	setting.Fallback.Password = strings.TrimSpace(setting.Fallback.Password)
+	setting.Fallback.From = strings.TrimSpace(setting.Fallback.From)
+	setting.Fallback.FromName = strings.TrimSpace(setting.Fallback.FromName)
+	if setting.Fallback.Port <= 0 || setting.Fallback.Port > 65535 {
+		setting.Fallback.Port = 587
 	}
 
 	if setting.VerifyCode.ExpireMinutes <= 0 {
@@ -142,6 +189,20 @@ func ValidateSMTPSetting(setting SMTPSetting) error {
 	if _, err := mail.ParseAddress(setting.From); err != nil {
 		return fmt.Errorf("%w: 发件人邮箱格式无效", ErrSMTPConfigInvalid)
 	}
+	if setting.Fallback.Enabled {
+		if setting.Fallback.UseTLS && setting.Fallback.UseSSL {
+			return fmt.Errorf("%w: 备用 SMTP TLS 与 SSL 不能同时开启", ErrSMTPConfigInvalid)
+		}
+		if strings.TrimSpace(setting.Fallback.Host) == "" {
+			return fmt.Errorf("%w: 备用 SMTP 主机不能为空", ErrSMTPConfigInvalid)
+		}
+		if strings.TrimSpace(setting.Fallback.From) == "" {
+			return fmt.Errorf("%w: 备用 SMTP 发件人邮箱不能为空", ErrSMTPConfigInvalid)
+		}
+		if _, err := mail.ParseAddress(setting.Fallback.From); err != nil {
+			return fmt.Errorf("%w: 备用 SMTP 发件人邮箱格式无效", ErrSMTPConfigInvalid)
+		}
+	}
 	return nil
 }
 
@@ -158,6 +219,17 @@ func SMTPSettingToConfig(setting SMTPSetting) config.EmailConfig {
 		FromName: normalized.FromName,
 		UseTLS:   normalized.UseTLS,
 		UseSSL:   normalized.UseSSL,
+		Fallback: config.EmailFallbackConfig{
+			Enabled:  normalized.Fallback.Enabled,
+			Host:     normalized.Fallback.Host,
+			Port:     normalized.Fallback.Port,
+			Username: normalized.Fallback.Username,
+			Password: normalized.Fallback.Password,
+			From:     normalized.Fallback.From,
+			FromName: normalized.Fallback.FromName,
+			UseTLS:   normalized.Fallback.UseTLS,
+			UseSSL:   normalized.Fallback.UseSSL,
+		},
 		VerifyCode: config.VerifyCodeConfig{
 			ExpireMinutes:       normalized.VerifyCode.ExpireMinutes,
 			SendIntervalSeconds: normalized.VerifyCode.SendIntervalSeconds,
@@ -187,6 +259,17 @@ func EncodeSMTPSetting(setting SMTPSetting) jsonmap.JSON {
 			"max_attempts":          normalized.VerifyCode.MaxAttempts,
 			"length":                normalized.VerifyCode.Length,
 		},
+		"fallback": map[string]interface{}{
+			"enabled":   normalized.Fallback.Enabled,
+			"host":      normalized.Fallback.Host,
+			"port":      normalized.Fallback.Port,
+			"username":  normalized.Fallback.Username,
+			"password":  normalized.Fallback.Password,
+			"from":      normalized.Fallback.From,
+			"from_name": normalized.Fallback.FromName,
+			"use_tls":   normalized.Fallback.UseTLS,
+			"use_ssl":   normalized.Fallback.UseSSL,
+		},
 	}
 }
 
@@ -210,6 +293,18 @@ func MaskSMTPSettingForAdmin(setting SMTPSetting) jsonmap.JSON {
 			"send_interval_seconds": normalized.VerifyCode.SendIntervalSeconds,
 			"max_attempts":          normalized.VerifyCode.MaxAttempts,
 			"length":                normalized.VerifyCode.Length,
+		},
+		"fallback": map[string]interface{}{
+			"enabled":      normalized.Fallback.Enabled,
+			"host":         normalized.Fallback.Host,
+			"port":         normalized.Fallback.Port,
+			"username":     normalized.Fallback.Username,
+			"password":     "",
+			"has_password": normalized.Fallback.Password != "",
+			"from":         normalized.Fallback.From,
+			"from_name":    normalized.Fallback.FromName,
+			"use_tls":      normalized.Fallback.UseTLS,
+			"use_ssl":      normalized.Fallback.UseSSL,
 		},
 	}
 }
@@ -289,6 +384,50 @@ func DecodeSMTPSetting(raw jsonmap.JSON, fallback SMTPSetting) SMTPSetting {
 		}
 	}
 
+	if fallbackRaw, ok := raw["fallback"]; ok {
+		if fallbackMap := settingsvalue.ToStringAnyMap(fallbackRaw); fallbackMap != nil {
+			if value, exists := fallbackMap["enabled"]; exists {
+				next.Fallback.Enabled = settingsvalue.ParseBool(value)
+			}
+			if value, exists := fallbackMap["host"]; exists {
+				if text, ok := value.(string); ok {
+					next.Fallback.Host = text
+				}
+			}
+			if value, exists := fallbackMap["port"]; exists {
+				if parsed, err := settingsvalue.ParseInt(value); err == nil {
+					next.Fallback.Port = parsed
+				}
+			}
+			if value, exists := fallbackMap["username"]; exists {
+				if text, ok := value.(string); ok {
+					next.Fallback.Username = text
+				}
+			}
+			if value, exists := fallbackMap["password"]; exists {
+				if text, ok := value.(string); ok {
+					next.Fallback.Password = text
+				}
+			}
+			if value, exists := fallbackMap["from"]; exists {
+				if text, ok := value.(string); ok {
+					next.Fallback.From = text
+				}
+			}
+			if value, exists := fallbackMap["from_name"]; exists {
+				if text, ok := value.(string); ok {
+					next.Fallback.FromName = text
+				}
+			}
+			if value, exists := fallbackMap["use_tls"]; exists {
+				next.Fallback.UseTLS = settingsvalue.ParseBool(value)
+			}
+			if value, exists := fallbackMap["use_ssl"]; exists {
+				next.Fallback.UseSSL = settingsvalue.ParseBool(value)
+			}
+		}
+	}
+
 	return next
 }
 
@@ -340,6 +479,40 @@ func ApplySMTPSettingPatch(current SMTPSetting, patch SMTPSettingPatch) (SMTPSet
 		}
 		if patch.VerifyCode.Length != nil {
 			next.VerifyCode.Length = *patch.VerifyCode.Length
+		}
+	}
+
+	if patch.Fallback != nil {
+		fb := patch.Fallback
+		if fb.Enabled != nil {
+			next.Fallback.Enabled = *fb.Enabled
+		}
+		if fb.Host != nil {
+			next.Fallback.Host = strings.TrimSpace(*fb.Host)
+		}
+		if fb.Port != nil {
+			next.Fallback.Port = *fb.Port
+		}
+		if fb.Username != nil {
+			next.Fallback.Username = strings.TrimSpace(*fb.Username)
+		}
+		if fb.Password != nil {
+			password := strings.TrimSpace(*fb.Password)
+			if password != "" {
+				next.Fallback.Password = password
+			}
+		}
+		if fb.From != nil {
+			next.Fallback.From = strings.TrimSpace(*fb.From)
+		}
+		if fb.FromName != nil {
+			next.Fallback.FromName = strings.TrimSpace(*fb.FromName)
+		}
+		if fb.UseTLS != nil {
+			next.Fallback.UseTLS = *fb.UseTLS
+		}
+		if fb.UseSSL != nil {
+			next.Fallback.UseSSL = *fb.UseSSL
 		}
 	}
 

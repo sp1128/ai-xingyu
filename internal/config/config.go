@@ -150,16 +150,30 @@ type OrderConfig struct {
 
 // EmailConfig 邮件服务配置
 type EmailConfig struct {
-	Enabled    bool             `mapstructure:"enabled"`
-	Host       string           `mapstructure:"host"`
-	Port       int              `mapstructure:"port"`
-	Username   string           `mapstructure:"username"`
-	Password   string           `mapstructure:"password"`
-	From       string           `mapstructure:"from"`
-	FromName   string           `mapstructure:"from_name"`
-	UseTLS     bool             `mapstructure:"use_tls"`
-	UseSSL     bool             `mapstructure:"use_ssl"`
-	VerifyCode VerifyCodeConfig `mapstructure:"verify_code"`
+	Enabled    bool                `mapstructure:"enabled"`
+	Host       string              `mapstructure:"host"`
+	Port       int                 `mapstructure:"port"`
+	Username   string              `mapstructure:"username"`
+	Password   string              `mapstructure:"password"`
+	From       string              `mapstructure:"from"`
+	FromName   string              `mapstructure:"from_name"`
+	UseTLS     bool                `mapstructure:"use_tls"`
+	UseSSL     bool                `mapstructure:"use_ssl"`
+	VerifyCode VerifyCodeConfig    `mapstructure:"verify_code"`
+	Fallback   EmailFallbackConfig `mapstructure:"fallback"`
+}
+
+// EmailFallbackConfig 备用 SMTP 通道配置（主通道发送失败时自动切换重发一次）。
+type EmailFallbackConfig struct {
+	Enabled  bool   `mapstructure:"enabled"`
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	From     string `mapstructure:"from"`
+	FromName string `mapstructure:"from_name"`
+	UseTLS   bool   `mapstructure:"use_tls"`
+	UseSSL   bool   `mapstructure:"use_ssl"`
 }
 
 // VerifyCodeConfig 邮箱验证码配置

@@ -227,15 +227,12 @@ func (s *Service) sendEmail(toEmail, subject, body, htmlBody string, brands ...m
 		return nil
 	}
 	brand := firstMailBrand(brands)
-	from, addr, err := s.prepareSMTPEnvelope(toEmail, brand.FromName)
-	if err != nil {
-		return err
-	}
-	msg := buildEmailMessage(from, toEmail, subject, body, brand.ReplyTo)
-	if strings.TrimSpace(htmlBody) != "" {
-		msg = buildAlternativeEmailMessage(from, toEmail, subject, body, htmlBody, brand.ReplyTo)
-	}
-	return s.sendSMTPMessage(addr, toEmail, []byte(msg))
+	return s.deliver(toEmail, brand.FromName, func(from string) string {
+		if strings.TrimSpace(htmlBody) != "" {
+			return buildAlternativeEmailMessage(from, toEmail, subject, body, htmlBody, brand.ReplyTo)
+		}
+		return buildEmailMessage(from, toEmail, subject, body, brand.ReplyTo)
+	})
 }
 
 func (s *Service) sendEmailWithAttachment(toEmail, subject, body, htmlBody, attachName, attachContent string, brands ...mailbrand.Brand) error {
@@ -243,44 +240,84 @@ func (s *Service) sendEmailWithAttachment(toEmail, subject, body, htmlBody, atta
 		return nil
 	}
 	brand := firstMailBrand(brands)
-	from, addr, err := s.prepareSMTPEnvelope(toEmail, brand.FromName)
-	if err != nil {
-		return err
-	}
-	msg := buildEmailMessageWithAttachment(from, toEmail, subject, body, htmlBody, attachName, attachContent, brand.ReplyTo)
-	return s.sendSMTPMessage(addr, toEmail, []byte(msg))
+	return s.deliver(toEmail, brand.FromName, func(from string) string {
+		return buildEmailMessageWithAttachment(from, toEmail, subject, body, htmlBody, attachName, attachContent, brand.ReplyTo)
+	})
 }
 
-// prepareSMTPEnvelope 校验配置与收件人，并返回发件地址与 SMTP 服务器地址。
-func (s *Service) prepareSMTPEnvelope(toEmail, fromNameOverride string) (string, string, error) {
+// smtpChannel 一条 SMTP 发送通道（主/备共用）。
+type smtpChannel struct {
+	host     string
+	port     int
+	username string
+	password string
+	from     string
+	fromName string
+	useTLS   bool
+	useSSL   bool
+}
+
+// smtpSendFunc 实际投递函数，单测可替换。
+var smtpSendFunc = func(ch smtpChannel, toEmail string, msg []byte) error {
+	addr := fmt.Sprintf("%s:%d", ch.host, ch.port)
+	recipients := []string{toEmail}
+	if ch.useSSL {
+		return sendMailWithSSL(addr, ch.host, ch.from, recipients, msg, ch.username, ch.password)
+	}
+	if ch.useTLS {
+		return sendMailWithStartTLS(addr, ch.host, ch.from, recipients, msg, ch.username, ch.password)
+	}
+	return sendMailPlain(addr, ch.host, ch.from, recipients, msg, ch.username, ch.password)
+}
+
+// deliver 先走主通道，失败（连接/认证/额度等）且备通道已配置时自动切备通道重发一次。
+// 收件人被拒不切备（换通道也发不出去，避免浪费备通道额度）。
+func (s *Service) deliver(toEmail, fromNameOverride string, build func(from string) string) error {
 	if s.cfg == nil || !s.cfg.Enabled {
-		return "", "", notificationcontract.ErrEmailServiceDisabled
+		return notificationcontract.ErrEmailServiceDisabled
 	}
 	if s.cfg.Host == "" || s.cfg.Port == 0 || s.cfg.From == "" {
-		return "", "", notificationcontract.ErrEmailNotConfigured
+		return notificationcontract.ErrEmailNotConfigured
 	}
 	if _, err := mail.ParseAddress(toEmail); err != nil {
-		return "", "", notificationcontract.ErrInvalidEmail
+		return notificationcontract.ErrInvalidEmail
 	}
-	fromName := strings.TrimSpace(fromNameOverride)
-	if fromName == "" {
-		fromName = s.cfg.FromName
+	primary := smtpChannel{
+		host: s.cfg.Host, port: s.cfg.Port, username: s.cfg.Username,
+		password: s.cfg.Password, from: s.cfg.From, fromName: s.cfg.FromName,
+		useTLS: s.cfg.UseTLS, useSSL: s.cfg.UseSSL,
 	}
-	from := buildFromAddress(s.cfg.From, fromName)
-	addr := fmt.Sprintf("%s:%d", s.cfg.Host, s.cfg.Port)
-	return from, addr, nil
+	err := sendViaChannel(primary, toEmail, fromNameOverride, build)
+	if err == nil {
+		return nil
+	}
+	fb := s.cfg.Fallback
+	if !fb.Enabled || fb.Host == "" || fb.Port == 0 || fb.From == "" {
+		return err
+	}
+	if err == notificationcontract.ErrEmailRecipientRejected {
+		return err
+	}
+	logger.Warnw("smtp_primary_failed_switch_fallback", "primary_host", primary.host, "fallback_host", fb.Host, "error", err)
+	fallback := smtpChannel{
+		host: fb.Host, port: fb.Port, username: fb.Username,
+		password: fb.Password, from: fb.From, fromName: fb.FromName,
+		useTLS: fb.UseTLS, useSSL: fb.UseSSL,
+	}
+	if fbErr := sendViaChannel(fallback, toEmail, fromNameOverride, build); fbErr != nil {
+		return fmt.Errorf("smtp primary failed: %v; fallback failed: %w", err, fbErr)
+	}
+	logger.Infow("smtp_fallback_sent", "fallback_host", fb.Host)
+	return nil
 }
 
-// sendSMTPMessage 根据配置选择 SSL/STARTTLS/明文通道发送邮件。
-func (s *Service) sendSMTPMessage(addr, toEmail string, msg []byte) error {
-	recipients := []string{toEmail}
-	if s.cfg.UseSSL {
-		return normalizeEmailSendError(sendMailWithSSL(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
+func sendViaChannel(ch smtpChannel, toEmail, fromNameOverride string, build func(from string) string) error {
+	fromName := strings.TrimSpace(fromNameOverride)
+	if fromName == "" {
+		fromName = ch.fromName
 	}
-	if s.cfg.UseTLS {
-		return normalizeEmailSendError(sendMailWithStartTLS(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
-	}
-	return normalizeEmailSendError(sendMailPlain(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
+	from := buildFromAddress(ch.from, fromName)
+	return normalizeEmailSendError(smtpSendFunc(ch, toEmail, []byte(build(from))))
 }
 
 func buildEmailMessageWithAttachment(from, to, subject, body, htmlBody, attachName, attachContent, replyTo string) string {
