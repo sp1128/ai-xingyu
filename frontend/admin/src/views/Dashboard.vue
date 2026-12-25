@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatMoney, getLocalizedText } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import type { AdminDashboardInventoryAlert } from '@/api/types'
-import DashboardAd from '@/components/admin/DashboardAd.vue'
 import TrendColumns from '@/components/admin/TrendColumns.vue'
 import { usePendingOrdersStore } from '@/stores/pendingOrders'
 import { useAdminAuthStore } from '@/stores/auth'
@@ -463,8 +462,6 @@ onMounted(() => {
       {{ dashboardError }}
     </div>
 
-    <DashboardAd slot-code="dashboard_top_banner" layout="banner" />
-
     <!-- 待办 -->
     <nav v-if="todos.length" class="grid grid-cols-2 gap-3 lg:grid-cols-4" :aria-label="t('admin.dashboard.todo.title')">
       <router-link
@@ -497,8 +494,6 @@ onMounted(() => {
         </div>
       </dl>
     </section>
-
-    <DashboardAd slot-code="dashboard_kpi_card" layout="card" />
 
     <div class="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <section class="rounded-xl border border-border bg-card p-4 sm:p-5" :class="loadingTrends && trendPoints.length ? 'opacity-60' : ''">
@@ -571,8 +566,6 @@ onMounted(() => {
         </section>
       </div>
     </div>
-
-    <DashboardAd slot-code="dashboard_sponsored" layout="compact" />
 
     <div class="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
       <section class="rounded-xl border border-border bg-card p-4 sm:p-5">
