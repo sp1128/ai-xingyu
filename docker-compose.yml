@@ -1,0 +1,36 @@
+# 星屿AI商城部署（美国老机 1GB 内存适配：应用 384MB + Redis 128MB 上限）
+# 镜像由 GitHub Actions 构建推送，老机只拉取运行，绝不在老机本地 build。
+services:
+  app:
+    image: ghcr.io/sp1128/ai-xingyu:latest
+    container_name: ai-xingyu
+    restart: unless-stopped
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - ./config.yml:/app/config.yml:ro
+      - ./data/db:/app/db
+      - ./data/uploads:/app/uploads
+      - ./data/logs:/app/logs
+    depends_on:
+      - redis
+    networks:
+      - ai-xingyu-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai-xingyu-redis
+    restart: unless-stopped
+    mem_limit: 128m
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - ./data/redis:/data
+    networks:
+      - ai-xingyu-net
+
+networks:
+  ai-xingyu-net:
+    ipam:
+      config:
+        - subnet: 172.30.99.0/24
