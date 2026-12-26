@@ -87,18 +87,17 @@ func signXingyuTicket(c config.XingyuAuthConfig, email string, uid uint, now tim
 		return "", err
 	}
 	nonce := hex.EncodeToString(nonceBytes)
-	claims := xingyuTicketClaims{
-		Email: email,
-		UID:   uid,
-		Nonce: nonce,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    c.Issuer,
-			Audience:  jwt.ClaimStrings{c.PeerAudience},
-			Subject:   strconv.FormatUint(uint64(uid), 10),
-			ID:        nonce,
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(xingyuTicketTTL)),
-		},
+	// aud 用字符串（与主商城票据口径一致），不用 jwt 库默认的数组格式。
+	claims := jwt.MapClaims{
+		"email": email,
+		"uid":   uid,
+		"nonce": nonce,
+		"iss":   c.Issuer,
+		"aud":   c.PeerAudience,
+		"sub":   strconv.FormatUint(uint64(uid), 10),
+		"jti":   nonce,
+		"iat":   now.Unix(),
+		"exp":   now.Add(xingyuTicketTTL).Unix(),
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(c.Secret))
 }
