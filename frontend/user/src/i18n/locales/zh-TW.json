@@ -1099,6 +1099,8 @@
       "telegramOidcHint": "將跳轉到 Telegram 完成授權後返回",
       "googleLoading": "正在載入 Google 登入",
       "googleHint": "透過 Google 官方授權完成安全登入",
+      "xingyuButton": "用星嶼帳號登入",
+      "xingyuHint": "星嶼商城帳號免註冊直接登入",
       "googleLoginFailed": "Google 登入失敗，請稍後重試",
       "googleWidgetLoadFailed": "Google 登入元件載入失敗，請重新整理後重試",
       "googleInvalidCredential": "Google 回傳的登入憑據無效，請重試",
@@ -1126,6 +1128,11 @@
       "processing": "正在處理 Telegram 登入…",
       "failed": "Telegram 登入失敗，請重試",
       "backToLogin": "返回登入"
+    },
+    "xingyuCallback": {
+      "processing": "正在完成星嶼帳號登入…",
+      "failed": "星嶼帳號登入失敗或票據已過期，請重試",
+      "back": "返回登入"
     },
     "googleCallback": {
       "processing": "正在完成 Google 授權…",

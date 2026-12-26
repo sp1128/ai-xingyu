@@ -148,3 +148,19 @@ func RegisterUserGoogleRoutes(user gin.IRoutes, handler *UserGoogleHandler, bind
 	user.POST("/me/google/redirect/exchange", handler.ExchangeGoogleRedirectBind)
 	user.DELETE("/me/google/unbind", handler.UnbindMyGoogle)
 }
+
+// RegisterUserXingyuAuthRoutes 注册公开星屿账号互通验票端点。
+func RegisterUserXingyuAuthRoutes(auth gin.IRoutes, handler *UserXingyuHandler, rateLimit gin.HandlerFunc) {
+	if auth == nil || handler == nil || rateLimit == nil {
+		panic("user xingyu auth routes: required dependency is nil")
+	}
+	auth.POST("/xingyu/callback", rateLimit, handler.XingyuLoginCallback)
+}
+
+// RegisterUserXingyuRoutes 注册登录态星屿账号互通签票端点。
+func RegisterUserXingyuRoutes(user gin.IRoutes, handler *UserXingyuHandler) {
+	if user == nil || handler == nil {
+		panic("user xingyu routes: required dependency is nil")
+	}
+	user.POST("/me/xingyu/ticket", handler.IssueXingyuTicket)
+}

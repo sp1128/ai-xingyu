@@ -159,6 +159,10 @@
               <div v-else-if="showMiniAppLoginHint" class="grid gap-2">
                 <p class="text-center text-xs text-muted-foreground">{{ attemptingMiniAppLogin ? t('auth.login.telegramMiniAppLoggingIn') : t('auth.login.telegramMiniAppHint') }}</p>
               </div>
+              <div v-if="showXingyuLogin" class="grid gap-2">
+                <Button type="button" variant="outline" class="h-11 w-full rounded-full font-semibold" @click="startXingyuLogin">{{ t('auth.login.xingyuButton') }}</Button>
+                <p class="text-center text-xs text-muted-foreground">{{ t('auth.login.xingyuHint') }}</p>
+              </div>
               <div v-if="showGoogleLogin" class="grid gap-2">
                 <GoogleIdentityButton
                   :client-id="googleClientID"
@@ -220,7 +224,7 @@ const {
   showTelegramWidget, telegramWidgetRef, showTelegramOidc, startTelegramOidc,
   showMiniAppLoginHint, attemptingMiniAppLogin, showTelegramMiniAppEntry, openTelegramMiniAppEntry,
   googleClientID, googleButtonLocale, googleIdentityUXMode, googleRedirectLoginURI,
-  prepareGoogleRedirectLogin, showGoogleLogin, showThirdPartyLogin,
+  prepareGoogleRedirectLogin, showGoogleLogin, showXingyuLogin, startXingyuLogin, showThirdPartyLogin,
   handleGoogleCredential, handleGoogleScriptError,
   handleLogin,
 } = useLogin()

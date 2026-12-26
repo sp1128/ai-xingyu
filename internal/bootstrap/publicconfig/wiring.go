@@ -35,7 +35,7 @@ func NewHandler(c *container.Container) *publicconfigtransport.Handler {
 			ClientID: c.Config.GoogleAuth.ClientID,
 		}
 	}
-	return publicconfigtransport.NewHandler(
+	handler := publicconfigtransport.NewHandler(
 		publicConfigCacheAdapter{},
 		publicConfigSettingsAdapter{settings: c.SettingService, cfg: c.Config},
 		publicConfigPaymentAdapter{payments: c.PaymentService},
@@ -46,4 +46,8 @@ func NewHandler(c *container.Container) *publicconfigtransport.Handler {
 		googleFallback,
 		overlay,
 	)
+	if c.UserAuthService != nil {
+		handler.SetXingyuAuthPublicConfig(c.UserAuthService.XingyuPublicConfig())
+	}
+	return handler
 }

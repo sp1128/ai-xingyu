@@ -23,6 +23,7 @@ type Config struct {
 	Bootstrap    BootstrapConfig    `mapstructure:"bootstrap"`
 	TelegramAuth TelegramAuthConfig `mapstructure:"telegram_auth"`
 	GoogleAuth   GoogleAuthConfig   `mapstructure:"google_auth"`
+	XingyuAuth   XingyuAuthConfig   `mapstructure:"xingyu_auth"`
 	Redis        RedisConfig        `mapstructure:"redis"`
 	Queue        QueueConfig        `mapstructure:"queue"`
 	Upload       UploadConfig       `mapstructure:"upload"`
@@ -118,6 +119,19 @@ type TelegramAuthConfig struct {
 type GoogleAuthConfig struct {
 	Enabled  bool   `mapstructure:"enabled"`
 	ClientID string `mapstructure:"client_id"`
+}
+
+// XingyuAuthConfig 星屿主商城账号互通（一次性跳转票据）配置。
+// Secret 为两边服务器共享密钥，只放服务器 config.yml，不进仓库。
+type XingyuAuthConfig struct {
+	Enabled         bool   `mapstructure:"enabled"`
+	Secret          string `mapstructure:"secret"`
+	Issuer          string `mapstructure:"issuer"`            // 本站签票 iss，默认 xingyu-ai
+	PeerIssuer      string `mapstructure:"peer_issuer"`       // 主商城签票 iss，默认 xingyu-store
+	Audience        string `mapstructure:"audience"`          // 本站验票 aud，默认 xingyu-ai
+	PeerAudience    string `mapstructure:"peer_audience"`     // 主商城验票 aud，默认 xingyu-store
+	PeerLoginURL    string `mapstructure:"peer_login_url"`    // 主商城签票入口（登录页按钮跳转），为空隐藏按钮
+	PeerCallbackURL string `mapstructure:"peer_callback_url"` // 主商城验票回调（本站签票后跳转）
 }
 
 // RedisConfig Redis 配置
@@ -369,6 +383,14 @@ func Load() *Config {
 	viper.SetDefault("telegram_auth.replay_ttl_seconds", 300)
 	viper.SetDefault("google_auth.enabled", false)
 	viper.SetDefault("google_auth.client_id", "")
+	viper.SetDefault("xingyu_auth.enabled", false)
+	viper.SetDefault("xingyu_auth.secret", "")
+	viper.SetDefault("xingyu_auth.issuer", "xingyu-ai")
+	viper.SetDefault("xingyu_auth.peer_issuer", "xingyu-store")
+	viper.SetDefault("xingyu_auth.audience", "xingyu-ai")
+	viper.SetDefault("xingyu_auth.peer_audience", "xingyu-store")
+	viper.SetDefault("xingyu_auth.peer_login_url", "")
+	viper.SetDefault("xingyu_auth.peer_callback_url", "")
 	viper.SetDefault("redis.enabled", true)
 	viper.SetDefault("redis.host", "127.0.0.1")
 	viper.SetDefault("redis.port", 6379)

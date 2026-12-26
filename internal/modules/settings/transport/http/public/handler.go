@@ -88,6 +88,7 @@ type Handler struct {
 	fallback       TelegramAuthFallback
 	google         GoogleAuthPublic
 	googleFallback GoogleAuthFallback
+	xingyuAuth     map[string]interface{}
 	overlay        ResellerOverlay
 }
 
@@ -122,6 +123,11 @@ func NewHandler(
 		googleFallback: googleFallback,
 		overlay:        overlay,
 	}
+}
+
+// SetXingyuAuthPublicConfig 注入星屿账号互通公开配置（enabled/login_url，无密钥）。
+func (h *Handler) SetXingyuAuthPublicConfig(cfg map[string]interface{}) {
+	h.xingyuAuth = cfg
 }
 
 // GetConfig 获取全局配置。
@@ -193,6 +199,11 @@ func (h *Handler) GetConfig(c *gin.Context) {
 	data["telegram_auth"] = telegramAuthConfig
 
 	data["google_auth"] = resolveGoogleAuthPublicConfig(h.google, h.googleFallback)
+	if h.xingyuAuth != nil {
+		data["xingyu_auth"] = h.xingyuAuth
+	} else {
+		data["xingyu_auth"] = map[string]interface{}{"enabled": false, "login_url": ""}
+	}
 
 	affiliateSetting, err := h.settings.GetAffiliateSettingMap()
 	if err != nil {

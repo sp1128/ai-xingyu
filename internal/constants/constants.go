@@ -290,6 +290,7 @@ const (
 const (
 	UserOAuthProviderTelegram = "telegram"
 	UserOAuthProviderGoogle   = "google"
+	UserOAuthProviderXingyu   = "xingyu"
 )
 
 // 登录日志状态常量
@@ -329,6 +330,7 @@ const (
 	LoginLogSourceWeb      = "web"
 	LoginLogSourceTelegram = "telegram"
 	LoginLogSourceGoogle   = "google"
+	LoginLogSourceXingyu   = "xingyu"
 )
 
 // 验证码用途常量

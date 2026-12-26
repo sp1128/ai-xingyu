@@ -48,7 +48,7 @@ export function useLogin() {
   const rememberMe = ref(true)
 
   const resumeGoogleRedirect2FAOnMount = shouldResumeGoogleRedirect2FA(
-    route.query.google2fa,
+    (route.query.google2fa === '1' || route.query.xingyu2fa === '1') ? '1' : undefined,
     userAuthStore.challengeToken,
   )
   const step = ref<'password' | 'totp'>(
@@ -83,6 +83,10 @@ export function useLogin() {
   const telegramLoginMode = computed(() => String(telegramConfig.value?.mode || '').trim())
   const isWidgetMode = computed(() => telegramLoginMode.value === 'widget' || (telegramLoginMode.value === '' && telegramEnabled.value))
   const googleConfig = computed(() => appStore.config?.google_auth || null)
+  const xingyuConfig = computed(() => appStore.config?.xingyu_auth || null)
+  const xingyuLoginURL = computed(() => String(xingyuConfig.value?.login_url || '').trim())
+  const showXingyuLogin = computed(() => !!xingyuConfig.value?.enabled && xingyuLoginURL.value !== '')
+  const startXingyuLogin = () => { window.location.href = xingyuLoginURL.value }
   const googleClientID = computed(() => String(googleConfig.value?.client_id || '').trim())
   const googleEnabled = computed(() => !!googleConfig.value?.enabled && googleClientID.value !== '')
   const googleButtonLocale = computed(() => String(appStore.locale || '').trim())
@@ -115,6 +119,7 @@ export function useLogin() {
     showTelegramOidc.value,
     showMiniAppLoginHint.value,
     showGoogleLogin.value,
+    showXingyuLogin.value,
   ))
   const telegramMiniAppEntryLink = computed(() => buildTelegramMiniAppEntryLink(telegramBotUsername.value, telegramMiniAppURL.value))
   const showTelegramMiniAppEntry = computed(() => !isTelegramMiniApp.value && telegramMiniAppEntryLink.value !== '')
@@ -528,6 +533,8 @@ export function useLogin() {
     googleRedirectLoginURI,
     prepareGoogleRedirectLogin,
     showGoogleLogin,
+    showXingyuLogin,
+    startXingyuLogin,
     showThirdPartyLogin,
     handleGoogleCredential,
     handleGoogleScriptError,

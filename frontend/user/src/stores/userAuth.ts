@@ -175,6 +175,16 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         }
     }
 
+    const xingyuLogin = async (ticket: string) => {
+        loading.value = true
+        try {
+            const response = await userAuthAPI.xingyuLogin({ ticket })
+            return handleLoginResponse(response.data.data)
+        } finally {
+            loading.value = false
+        }
+    }
+
     const clearInviteTicket = () => {
         inviteTicket.value = ''
     }
@@ -239,6 +249,7 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         telegramMiniAppLogin,
         googleLogin,
         googleRedirectLogin,
+        xingyuLogin,
         clearInviteTicket,
         completeInviteRegistration,
         forgotPassword,

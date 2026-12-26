@@ -136,6 +136,23 @@ func (a userGoogleTransportAdapter) LoginWithGoogle(ctx context.Context, credent
 	return toUserAuthTransportLoginResult(ctx, a.auth, result)
 }
 
+type userXingyuTransportAdapter struct {
+	auth *userauthapp.Service
+}
+
+func (a userXingyuTransportAdapter) LoginWithXingyuTicket(ctx context.Context, ticket string) (*userauthtransport.AuthLoginResult, error) {
+	result, err := a.auth.LoginWithXingyuTicket(ctx, ticket)
+	if err != nil {
+		return nil, mapUserAuthTransportError(err)
+	}
+	return toUserAuthTransportLoginResult(ctx, a.auth, result)
+}
+
+func (a userXingyuTransportAdapter) IssueXingyuTicket(userID uint) (string, error) {
+	url, err := a.auth.IssueXingyuTicket(userID)
+	return url, mapUserAuthTransportError(err)
+}
+
 func (a userGoogleTransportAdapter) GetGoogleBinding(userID uint) (*userauthtransport.GoogleBindingResult, error) {
 	result, err := a.auth.GetGoogleBinding(userID)
 	if err != nil {
@@ -650,6 +667,9 @@ func mapUserAuthTransportError(err error) error {
 		{userauthapp.ErrUserOAuthNotBound, userauthtransport.ErrUserOAuthNotBound},
 		{userauthapp.ErrTelegramUnbindRequiresEmail, userauthtransport.ErrTelegramUnbindRequiresEmail},
 		{userauthapp.ErrGoogleAutoLinkForbidden, userauthtransport.ErrGoogleAutoLinkForbidden},
+		{userauthapp.ErrXingyuAuthDisabled, userauthtransport.ErrXingyuAuthDisabled},
+		{userauthapp.ErrXingyuTicketInvalid, userauthtransport.ErrXingyuTicketInvalid},
+		{userauthapp.ErrXingyuTicketReplay, userauthtransport.ErrXingyuTicketReplay},
 		{userauthapp.ErrGoogleUnbindLocked, userauthtransport.ErrGoogleUnbindLocked},
 		{userauthapp.ErrGoogleRedirectUnavailable, userauthtransport.ErrGoogleRedirectUnavailable},
 		{userauthapp.ErrGoogleRedirectSessionExpired, userauthtransport.ErrGoogleRedirectSessionExpired},

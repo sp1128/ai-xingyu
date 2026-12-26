@@ -17,6 +17,7 @@ type Handlers struct {
 	TelegramOIDC *userauthtransport.UserTelegramOIDCHandler
 	Telegram     *userauthtransport.UserTelegramHandler
 	Google       *userauthtransport.UserGoogleHandler
+	Xingyu       *userauthtransport.UserXingyuHandler
 	Invite       *userauthtransport.UserInviteHandler
 }
 
@@ -64,6 +65,10 @@ func New(c *container.Container) Handlers {
 		),
 		Google: userauthtransport.NewUserGoogleHandler(
 			userGoogleTransportAdapter{auth: c.UserAuthService},
+			recorder,
+		),
+		Xingyu: userauthtransport.NewUserXingyuHandler(
+			userXingyuTransportAdapter{auth: c.UserAuthService},
 			recorder,
 		),
 		Invite: userauthtransport.NewUserInviteHandler(

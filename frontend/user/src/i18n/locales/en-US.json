@@ -1099,6 +1099,8 @@
       "telegramOidcHint": "You will be redirected to Telegram to authorize and then return.",
       "googleLoading": "Loading Google sign-in",
       "googleHint": "Sign in securely with official Google authorization",
+      "xingyuButton": "Sign in with Xingyu account",
+      "xingyuHint": "Use your Xingyu store account, no registration needed",
       "googleLoginFailed": "Google sign-in failed, please try again later",
       "googleWidgetLoadFailed": "Failed to load Google sign-in, please refresh and retry",
       "googleInvalidCredential": "Google returned an invalid credential, please try again",
@@ -1126,6 +1128,11 @@
       "processing": "Processing Telegram login…",
       "failed": "Telegram login failed, please try again.",
       "backToLogin": "Back to login"
+    },
+    "xingyuCallback": {
+      "processing": "Completing Xingyu sign-in…",
+      "failed": "Xingyu sign-in failed or ticket expired, please retry",
+      "back": "Back to sign in"
     },
     "googleCallback": {
       "processing": "Completing Google authorization…",

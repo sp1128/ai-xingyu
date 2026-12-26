@@ -53,6 +53,7 @@ func registerStorefrontRoutes(
 	userLoginHandler *userauthtransport.UserLoginHandler,
 	user2FAHandler *userauthtransport.User2FAHandler,
 	userInviteHandler *userauthtransport.UserInviteHandler,
+	userXingyuHandler *userauthtransport.UserXingyuHandler,
 	publicConfigHandler *publicconfigtransport.Handler,
 	userCartHandler *carttransport.UserHandler,
 	userOrderHandler *ordertransport.UserHandler,
@@ -123,6 +124,7 @@ func registerStorefrontRoutes(
 		userauthtransport.RegisterUserTelegramOIDCAuthRoutes(auth, userTelegramOIDCHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserGoogleAuthRoutes(auth, userGoogleHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserInviteAuthRoutes(auth, userInviteHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
+		userauthtransport.RegisterUserXingyuAuthRoutes(auth, userXingyuHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserPasswordAuthRoutes(auth, userPasswordHandler, authRateLimit)
 	}
 
@@ -141,6 +143,7 @@ func registerStorefrontRoutes(
 			middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByUserIDAndIP),
 		)
 		userauthtransport.RegisterUserEmailRoutes(user, userEmailHandler)
+		userauthtransport.RegisterUserXingyuRoutes(user, userXingyuHandler)
 		userauthtransport.RegisterUser2FARoutes(user, user2FAHandler)
 		carttransport.RegisterUserRoutes(user, userCartHandler)
 		ordertransport.RegisterUserCreateRoute(user, orderCreateHandler)

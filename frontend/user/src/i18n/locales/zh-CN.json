@@ -1044,6 +1044,8 @@
       "telegramOidcHint": "将跳转到 Telegram 完成授权后返回",
       "googleLoading": "正在加载 Google 登录",
       "googleHint": "通过 Google 官方授权完成安全登录",
+      "xingyuButton": "用星屿账号登录",
+      "xingyuHint": "星屿商城账号免注册直接登录",
       "googleLoginFailed": "Google 登录失败，请稍后重试",
       "googleWidgetLoadFailed": "Google 登录组件加载失败，请刷新后重试",
       "googleInvalidCredential": "Google 返回的登录凭据无效，请重试",
@@ -1071,6 +1073,11 @@
       "processing": "正在处理 Telegram 登录…",
       "failed": "Telegram 登录失败，请重试",
       "backToLogin": "返回登录"
+    },
+    "xingyuCallback": {
+      "processing": "正在完成星屿账号登录…",
+      "failed": "星屿账号登录失败或票据已过期，请重试",
+      "back": "返回登录"
     },
     "googleCallback": {
       "processing": "正在完成 Google 授权…",
