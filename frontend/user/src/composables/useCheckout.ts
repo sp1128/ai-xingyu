@@ -107,7 +107,9 @@ export function useCheckout(options: UseCheckoutOptions = {}) {
 
   // Payment channels
   const paymentChannels = computed(() => {
-    const list = userAuthStore.isAuthenticated
+    // 已登录时订单预览未就绪（如人工交付表单未填完）渠道列表为空，
+    // 回落到 public config 展示，避免误显「暂无可用的支付方式」。
+    const list = userAuthStore.isAuthenticated && orderPaymentChannels.value.length > 0
       ? orderPaymentChannels.value
       : appStore.config?.payment_channels
     if (!Array.isArray(list)) return []
