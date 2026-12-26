@@ -126,10 +126,10 @@ type GoogleAuthConfig struct {
 type XingyuAuthConfig struct {
 	Enabled         bool   `mapstructure:"enabled"`
 	Secret          string `mapstructure:"secret"`
-	Issuer          string `mapstructure:"issuer"`            // 本站签票 iss，默认 xingyu-ai
-	PeerIssuer      string `mapstructure:"peer_issuer"`       // 主商城签票 iss，默认 xingyu-store
-	Audience        string `mapstructure:"audience"`          // 本站验票 aud，默认 xingyu-ai
-	PeerAudience    string `mapstructure:"peer_audience"`     // 主商城验票 aud，默认 xingyu-store
+	Issuer          string `mapstructure:"issuer"`            // 本站签票 iss，默认 ai.xingyu350.com
+	PeerIssuer      string `mapstructure:"peer_issuer"`       // 主商城签票 iss，默认 xingyu350.com
+	Audience        string `mapstructure:"audience"`          // 本站验票 aud，默认 ai.xingyu350.com
+	PeerAudience    string `mapstructure:"peer_audience"`     // 主商城验票 aud，默认 xingyu350.com
 	PeerLoginURL    string `mapstructure:"peer_login_url"`    // 主商城签票入口（登录页按钮跳转），为空隐藏按钮
 	PeerCallbackURL string `mapstructure:"peer_callback_url"` // 主商城验票回调（本站签票后跳转）
 }
@@ -385,10 +385,10 @@ func Load() *Config {
 	viper.SetDefault("google_auth.client_id", "")
 	viper.SetDefault("xingyu_auth.enabled", false)
 	viper.SetDefault("xingyu_auth.secret", "")
-	viper.SetDefault("xingyu_auth.issuer", "xingyu-ai")
-	viper.SetDefault("xingyu_auth.peer_issuer", "xingyu-store")
-	viper.SetDefault("xingyu_auth.audience", "xingyu-ai")
-	viper.SetDefault("xingyu_auth.peer_audience", "xingyu-store")
+	viper.SetDefault("xingyu_auth.issuer", "ai.xingyu350.com")
+	viper.SetDefault("xingyu_auth.peer_issuer", "xingyu350.com")
+	viper.SetDefault("xingyu_auth.audience", "ai.xingyu350.com")
+	viper.SetDefault("xingyu_auth.peer_audience", "xingyu350.com")
 	viper.SetDefault("xingyu_auth.peer_login_url", "")
 	viper.SetDefault("xingyu_auth.peer_callback_url", "")
 	viper.SetDefault("redis.enabled", true)

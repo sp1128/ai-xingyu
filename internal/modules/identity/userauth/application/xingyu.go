@@ -48,16 +48,16 @@ func xingyuConfig(cfg *config.Config) config.XingyuAuthConfig {
 	}
 	c := cfg.XingyuAuth
 	if strings.TrimSpace(c.Issuer) == "" {
-		c.Issuer = "xingyu-ai"
+		c.Issuer = "ai.xingyu350.com"
 	}
 	if strings.TrimSpace(c.PeerIssuer) == "" {
-		c.PeerIssuer = "xingyu-store"
+		c.PeerIssuer = "xingyu350.com"
 	}
 	if strings.TrimSpace(c.Audience) == "" {
-		c.Audience = "xingyu-ai"
+		c.Audience = "ai.xingyu350.com"
 	}
 	if strings.TrimSpace(c.PeerAudience) == "" {
-		c.PeerAudience = "xingyu-store"
+		c.PeerAudience = "xingyu350.com"
 	}
 	return c
 }
@@ -75,8 +75,9 @@ func (s *Service) XingyuPublicConfig() map[string]interface{} {
 	c, ok := s.xingyuEnabled()
 	loginURL := strings.TrimSpace(c.PeerLoginURL)
 	return map[string]interface{}{
-		"enabled":   ok && loginURL != "",
-		"login_url": loginURL,
+		"enabled":      ok && loginURL != "",
+		"login_url":    loginURL,
+		"peer_enabled": ok && strings.TrimSpace(c.PeerCallbackURL) != "",
 	}
 }
 
@@ -85,14 +86,16 @@ func signXingyuTicket(c config.XingyuAuthConfig, email string, uid uint, now tim
 	if _, err := rand.Read(nonceBytes); err != nil {
 		return "", err
 	}
+	nonce := hex.EncodeToString(nonceBytes)
 	claims := xingyuTicketClaims{
 		Email: email,
 		UID:   uid,
-		Nonce: hex.EncodeToString(nonceBytes),
+		Nonce: nonce,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    c.Issuer,
 			Audience:  jwt.ClaimStrings{c.PeerAudience},
 			Subject:   strconv.FormatUint(uint64(uid), 10),
+			ID:        nonce,
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(xingyuTicketTTL)),
 		},
@@ -115,6 +118,14 @@ func parseXingyuTicket(c config.XingyuAuthConfig, ticket string) (*xingyuTicketC
 	)
 	if err != nil || !token.Valid {
 		return nil, ErrXingyuTicketInvalid
+	}
+	if strings.TrimSpace(claims.Nonce) == "" {
+		claims.Nonce = strings.TrimSpace(claims.ID)
+	}
+	if claims.UID == 0 {
+		if subUID, parseErr := strconv.ParseUint(strings.TrimSpace(claims.Subject), 10, 64); parseErr == nil {
+			claims.UID = uint(subUID)
+		}
 	}
 	email, err := normalizeEmail(claims.Email)
 	if err != nil || claims.UID == 0 || strings.TrimSpace(claims.Nonce) == "" {

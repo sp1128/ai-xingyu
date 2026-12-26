@@ -78,10 +78,10 @@ xingyu_auth:
   # 只填服务器 config.yml，不要提交到仓库。
   enabled: false
   secret: ""
-  issuer: "xingyu-ai"
-  peer_issuer: "xingyu-store"
-  audience: "xingyu-ai"
-  peer_audience: "xingyu-store"
+  issuer: "ai.xingyu350.com"
+  peer_issuer: "xingyu350.com"
+  audience: "ai.xingyu350.com"
+  peer_audience: "xingyu350.com"
   peer_login_url: ""     # 主商城签票入口，为空时登录页隐藏按钮
   peer_callback_url: ""  # 主商城验票回调
 

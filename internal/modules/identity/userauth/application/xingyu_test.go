@@ -13,8 +13,8 @@ func testXingyuPeerConfig() config.XingyuAuthConfig {
 	// 本站视角：验主商城（peer）签的票
 	return config.XingyuAuthConfig{
 		Enabled: true, Secret: "test-secret",
-		Issuer: "xingyu-ai", PeerIssuer: "xingyu-store",
-		Audience: "xingyu-ai", PeerAudience: "xingyu-store",
+		Issuer: "ai.xingyu350.com", PeerIssuer: "xingyu350.com",
+		Audience: "ai.xingyu350.com", PeerAudience: "xingyu350.com",
 	}
 }
 
@@ -59,7 +59,7 @@ func TestParseXingyuTicketRejects(t *testing.T) {
 		t.Fatal("wrong secret accepted")
 	}
 	wrongAud := c
-	wrongAud.Audience = "xingyu-store"
+	wrongAud.Audience = "xingyu350.com"
 	if _, err := parseXingyuTicket(wrongAud, good); err == nil {
 		t.Fatal("wrong audience accepted")
 	}
@@ -77,8 +77,8 @@ func TestSignXingyuTicketRoundTripAsPeer(t *testing.T) {
 	}
 	peerView := config.XingyuAuthConfig{
 		Enabled: true, Secret: c.Secret,
-		Issuer: "xingyu-store", PeerIssuer: "xingyu-ai",
-		Audience: "xingyu-store", PeerAudience: "xingyu-ai",
+		Issuer: "xingyu350.com", PeerIssuer: "ai.xingyu350.com",
+		Audience: "xingyu350.com", PeerAudience: "ai.xingyu350.com",
 	}
 	claims, err := parseXingyuTicket(peerView, ticket)
 	if err != nil {
