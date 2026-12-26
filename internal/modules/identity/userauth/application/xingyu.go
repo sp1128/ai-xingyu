@@ -15,6 +15,7 @@ import (
 	"github.com/dujiao-next/internal/cache"
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/logger"
 	externalidentitydomain "github.com/dujiao-next/internal/modules/identity/externalidentity/domain"
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 	"github.com/dujiao-next/internal/telegramidentity"
@@ -133,12 +134,15 @@ func parseXingyuTicket(c config.XingyuAuthConfig, ticket string) (*xingyuTicketC
 		jwt.WithAudience(c.Audience),
 		jwt.WithExpirationRequired(),
 	)
-	if err != nil || !token.Valid {
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrXingyuTicketInvalid, err)
+	}
+	if !token.Valid {
 		return nil, ErrXingyuTicketInvalid
 	}
 	// nonce 只占用 2 倍票据时长，剩余有效期更长的票据会在占用过期后变得可重放。
 	if time.Until(claims.ExpiresAt.Time) > xingyuTicketTTL+xingyuTicketLeeway {
-		return nil, ErrXingyuTicketInvalid
+		return nil, fmt.Errorf("%w: remaining lifetime too long", ErrXingyuTicketInvalid)
 	}
 	if strings.TrimSpace(claims.Nonce) == "" {
 		claims.Nonce = strings.TrimSpace(claims.ID)
@@ -150,7 +154,7 @@ func parseXingyuTicket(c config.XingyuAuthConfig, ticket string) (*xingyuTicketC
 	}
 	email, err := normalizeEmail(claims.Email)
 	if err != nil || claims.UID == 0 || strings.TrimSpace(claims.Nonce) == "" {
-		return nil, ErrXingyuTicketInvalid
+		return nil, fmt.Errorf("%w: email, uid or nonce missing", ErrXingyuTicketInvalid)
 	}
 	claims.Email = email
 	return claims, nil
@@ -167,11 +171,14 @@ func (s *Service) LoginWithXingyuTicket(ctx context.Context, ticket string) (*Us
 	}
 	claims, err := parseXingyuTicket(c, ticket)
 	if err != nil {
+		// 前端只显示统一提示，具体原因留在日志里排查（不含票据内容）。
+		logger.Warnw("xingyu_ticket_rejected", "reason", err)
 		return nil, err
 	}
 	// 防重放：nonce 单次使用。Redis 不可用时拒绝（fail closed），
 	// 不能退化成可重放票据。
 	if !cache.Enabled() {
+		logger.Warnw("xingyu_ticket_rejected", "reason", "redis unavailable")
 		return nil, ErrXingyuTicketInvalid
 	}
 	fresh, err := cache.SetNX(ctx, "xingyu_ticket_nonce:"+claims.Nonce, "1", 2*xingyuTicketTTL)
@@ -179,6 +186,7 @@ func (s *Service) LoginWithXingyuTicket(ctx context.Context, ticket string) (*Us
 		return nil, err
 	}
 	if !fresh {
+		logger.Warnw("xingyu_ticket_rejected", "reason", ErrXingyuTicketReplay)
 		return nil, ErrXingyuTicketReplay
 	}
 
