@@ -57,7 +57,7 @@
       "badge": "人工發卡密 · 郵件交付",
       "titleLead": "買會員卡密，",
       "titleHl": "自助儲值。",
-      "lede": "ChatGPT、Claude 會員卡密 —— 付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱。",
+      "lede": "ChatGPT 會員卡密 —— 付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱。",
       "searchButton": "搜尋",
       "hot": "熱門：",
       "trustFast": "人工發卡密到信箱",
@@ -70,7 +70,7 @@
       "shop": "商城",
       "support": "支援",
       "legal": "條款",
-      "tagline": "ChatGPT、Claude 會員卡密，人工發卡密到收貨信箱，客戶自助儲值。",
+      "tagline": "ChatGPT 會員卡密，人工發卡密到收貨信箱，客戶自助儲值。",
       "faq": "常見問題",
       "payAlipay": "支付寶",
       "payWechat": "微信"
@@ -124,7 +124,7 @@
     "label": "購買流程進度"
   },
   "footer": {
-    "description": "ChatGPT、Claude 會員卡密，付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱，客戶自助儲值。",
+    "description": "ChatGPT 會員卡密，付款後人工處理，通常24小時內把卡密和自助儲值地址發到收貨信箱，客戶自助儲值。",
     "quickLinks": "快速連結",
     "contact": "聯絡我們",
     "rights": "保留所有權利",
@@ -143,7 +143,7 @@
   "home": {
     "hero": {
       "title": "星屿AI",
-      "subtitle": "ChatGPT、Claude 會員卡密 · 自助儲值",
+      "subtitle": "ChatGPT 會員卡密 · 自助儲值",
       "cta": "瀏覽商品",
       "badge": "人工發卡密 · 通常24小時內發到信箱"
     },
@@ -168,7 +168,7 @@
       "description": "隨時掌握我們的最新消息和公告"
     },
     "intro": {
-      "title": "ChatGPT、Claude 會員卡密",
+      "title": "ChatGPT 會員卡密",
       "lede": "人工發卡密：付款後由客服人工處理，通常24小時內把卡密和自助儲值地址透過郵件發到你的收貨信箱，你自助完成儲值；進度在訂單頁查看。",
       "stepsLabel": "購買流程",
       "steps": {
@@ -309,7 +309,7 @@
   "about": {
     "title": "關於我們",
     "subtitle": "了解星屿AI",
-    "introduction": "星屿AI提供 ChatGPT、Claude 會員卡密：付款後由客服人工處理，通常24小時內把卡密和自助儲值地址透過郵件發到你的收貨信箱，由你自助完成儲值，處理進度可在訂單頁查看。下單時請填寫收貨信箱，無需提供帳號密碼。",
+    "introduction": "星屿AI提供 ChatGPT 會員卡密：付款後由客服人工處理，通常24小時內把卡密和自助儲值地址透過郵件發到你的收貨信箱，由你自助完成儲值，處理進度可在訂單頁查看。下單時請填寫收貨信箱，無需提供帳號密碼。",
     "ourServices": "我們的服務",
     "service1": "優質商品推薦與銷售",
     "service2": "專業的售前諮詢服務",

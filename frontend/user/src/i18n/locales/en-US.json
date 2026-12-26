@@ -57,7 +57,7 @@
       "badge": "Manual key delivery · By email",
       "titleLead": "Membership keys — ",
       "titleHl": "redeem it yourself.",
-      "lede": "ChatGPT and Claude membership keys — processed by hand after payment; the key and self-service redemption link are emailed to you, usually within 24 hours.",
+      "lede": "ChatGPT membership keys — processed by hand after payment; the key and self-service redemption link are emailed to you, usually within 24 hours.",
       "searchButton": "Search",
       "hot": "Popular:",
       "trustFast": "Key emailed to you",
@@ -70,7 +70,7 @@
       "shop": "Shop",
       "support": "Support",
       "legal": "Legal",
-      "tagline": "ChatGPT and Claude membership keys, emailed to you for self-service redemption.",
+      "tagline": "ChatGPT membership keys, emailed to you for self-service redemption.",
       "faq": "FAQ",
       "payAlipay": "Alipay",
       "payWechat": "WeChat"
@@ -124,7 +124,7 @@
     "label": "Checkout progress"
   },
   "footer": {
-    "description": "ChatGPT and Claude membership keys, processed by hand after payment; the key and self-service redemption link are emailed to you, usually within 24 hours.",
+    "description": "ChatGPT membership keys, processed by hand after payment; the key and self-service redemption link are emailed to you, usually within 24 hours.",
     "quickLinks": "Quick Links",
     "contact": "Contact Us",
     "rights": "All rights reserved",
@@ -143,7 +143,7 @@
   "home": {
     "hero": {
       "title": "星屿AI",
-      "subtitle": "ChatGPT and Claude membership keys · self-service redemption",
+      "subtitle": "ChatGPT membership keys · self-service redemption",
       "cta": "Browse Products",
       "badge": "Key emailed · usually within 24 hours"
     },
@@ -168,7 +168,7 @@
       "description": "Stay updated with our latest news and announcements"
     },
     "intro": {
-      "title": "ChatGPT and Claude membership keys",
+      "title": "ChatGPT membership keys",
       "lede": "Manual key delivery: after payment our support team processes your order by hand and emails the key and self-service redemption link to your delivery email, usually within 24 hours. Follow progress on your order page.",
       "stepsLabel": "How it works",
       "steps": {
@@ -309,7 +309,7 @@
   "about": {
     "title": "About Us",
     "subtitle": "About 星屿AI",
-    "introduction": "星屿AI provides ChatGPT and Claude membership keys: after payment our support team processes your order by hand and emails the key and self-service redemption link to your delivery email, usually within 24 hours, for you to redeem yourself. Please enter your delivery email at checkout — no account password is needed.",
+    "introduction": "星屿AI provides ChatGPT membership keys: after payment our support team processes your order by hand and emails the key and self-service redemption link to your delivery email, usually within 24 hours, for you to redeem yourself. Please enter your delivery email at checkout — no account password is needed.",
     "ourServices": "Our Services",
     "service1": "Premium Product Recommendations & Sales",
     "service2": "Professional Pre-sales Consulting",

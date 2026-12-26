@@ -13,7 +13,7 @@ initTemplateOverride()
 
 const brandLog = (globalThis as any).console?.log?.bind(console)
 brandLog?.(
-  '%c 星屿AI %c ChatGPT / Claude 会员卡密 ',
+  '%c 星屿AI %c ChatGPT 会员卡密 ',
   'background:#0071e3;color:#fff;padding:4px 8px;border-radius:4px 0 0 4px;font-weight:bold;',
   'background:#1d1d1f;color:#f5f5f7;padding:4px 8px;border-radius:0 4px 4px 0;',
 )
