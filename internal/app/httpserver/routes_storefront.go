@@ -114,6 +114,10 @@ func registerStorefrontRoutes(
 		BlockSeconds:  300,
 		MessageKey:    "error.rate_limited",
 	}
+	// 互通票据有签名且单次有效，猜不出来；自动登录又是打开页面就会触发，
+	// 所以单独计数，不占用其他登录方式的失败额度。
+	xingyuTicketRule := authRule
+	xingyuTicketRule.Prefix = loginRule.Prefix + ":xingyu"
 	authRateLimit := middleware.RateLimitMiddleware(redisClient, authRule, middleware.KeyByIP)
 
 	// 用户认证接口
@@ -127,7 +131,7 @@ func registerStorefrontRoutes(
 		userauthtransport.RegisterUserTelegramOIDCAuthRoutes(auth, userTelegramOIDCHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserGoogleAuthRoutes(auth, userGoogleHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserInviteAuthRoutes(auth, userInviteHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
-		userauthtransport.RegisterUserXingyuAuthRoutes(auth, userXingyuHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP), authRateLimit)
+		userauthtransport.RegisterUserXingyuAuthRoutes(auth, userXingyuHandler, middleware.RateLimitMiddleware(redisClient, xingyuTicketRule, middleware.KeyByIP), authRateLimit)
 		userauthtransport.RegisterUserPasswordAuthRoutes(auth, userPasswordHandler, authRateLimit)
 	}
 

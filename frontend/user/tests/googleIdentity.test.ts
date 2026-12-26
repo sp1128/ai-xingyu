@@ -196,3 +196,10 @@ test('Google stays hidden in Telegram WebView while providers share one third-pa
   assert.equal(hasThirdPartyLoginOption(true, true), true)
   assert.equal(hasThirdPartyLoginOption(false, false), false)
 })
+
+test('Xingyu login endpoints keep their own error page instead of the global 401 redirect', () => {
+  assert.equal(isPublicAuthEndpoint('/auth/xingyu/callback'), true)
+  assert.equal(isPublicAuthEndpoint('/auth/xingyu/link/code'), true)
+  assert.equal(isPublicAuthEndpoint('/auth/xingyu/link/confirm'), true)
+  assert.equal(isPublicAuthEndpoint('/me/xingyu/ticket'), false)
+})
