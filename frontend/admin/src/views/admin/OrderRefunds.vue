@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -10,10 +10,11 @@ import OrderRefundsDialog from './components/OrderRefundsDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import FilterBar from '@/components/FilterBar.vue'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
-import { formatDate, getLocalizedText, toRFC3339 } from '@/utils/format'
+import { formatDate, getLocalizedText, toRFC3339, formatMoney } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import { adminUrl } from '@/utils/adminBase'
 
@@ -41,6 +42,8 @@ const filters = reactive({
   createdFrom: '',
   createdTo: '',
 })
+const extraFilterCount = computed(() =>
+  [filters.userId, filters.userKeyword, filters.guestEmail, filters.productKeyword, filters.createdFrom, filters.createdTo].filter(Boolean).length)
 
 const showDetail = ref(false)
 const selectedRefundId = ref<number | null>(null)
@@ -163,17 +166,14 @@ watch(
       <h1 class="text-2xl font-semibold">{{ t('admin.orderRefunds.title') }}</h1>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.orderRefunds.filterUserId')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-56">
-          <Input v-model="filters.userKeyword" :placeholder="t('admin.orderRefunds.filterUserKeyword')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-48">
-          <Input v-model="filters.orderNo" :placeholder="t('admin.orderRefunds.filterOrderNo')" @update:modelValue="debouncedSearch" />
-        </div>
+    <FilterBar :active-count="extraFilterCount">
+      <template #main>
+        <Input v-model="filters.orderNo" :placeholder="t('admin.orderRefunds.filterOrderNo')" @update:modelValue="debouncedSearch" />
+      </template>
+      <template #actions>
+        <Button variant="outline" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+      </template>
+      <template #more>
         <div class="w-full md:w-48">
           <Input v-model="filters.guestEmail" :placeholder="t('admin.orderRefunds.filterGuestEmail')" @update:modelValue="debouncedSearch" />
         </div>
@@ -198,13 +198,17 @@ watch(
             @update:modelValue="handleSearch"
           />
         </div>
-        <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
-      </div>
-    </div>
+        <div class="w-full md:w-56">
+          <Input v-model="filters.userKeyword" :placeholder="t('admin.orderRefunds.filterUserKeyword')" @update:modelValue="debouncedSearch" />
+        </div>
+        <div class="w-full md:w-32">
+          <Input v-model="filters.userId" :placeholder="t('admin.orderRefunds.filterUserId')" @update:modelValue="debouncedSearch" />
+        </div>
+      </template>
+    </FilterBar>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1040px]">
+      <Table cards class="min-w-[1040px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.orderRefunds.table.id') }}</TableHead>
@@ -271,7 +275,7 @@ watch(
               {{ refundTypeLabel(item) }}
             </TableCell>
             <TableCell class="px-6 py-4 font-mono text-foreground">
-              {{ item.amount }} {{ item.currency }}
+              {{ formatMoney(item.amount, item.currency) }}
             </TableCell>
             <TableCell class="px-6 py-4 text-xs text-foreground">
               <span v-if="item.payment_fee_refunded" class="font-mono text-emerald-700">

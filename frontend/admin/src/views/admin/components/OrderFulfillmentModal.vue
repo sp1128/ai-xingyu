@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus, X } from 'lucide-vue-next'
+import { CircleCheck, Plus, X } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder } from '@/api/types'
 import CopyButton from '@/components/CopyButton.vue'
@@ -13,6 +13,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { notifySuccess } from '@/utils/notify'
 import { getLocalizedText } from '@/utils/format'
+import { buildDeliveryData, hasDeliveryContent, isRedeemUrlValid, loadRedeemUrl, saveRedeemUrl, type DeliveryForm } from '@/utils/delivery'
+import { deliverableOrders, ORDER_TODO_STATUS } from '@/utils/orderActions'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 
 const props = defineProps<{
@@ -34,10 +36,13 @@ const detailError = ref('')
 const selectedOrder = ref<AdminOrder | null>(null)
 const fulfillmentSubmitting = ref(false)
 const fulfillmentError = ref('')
-const fulfillmentForm = reactive({
-  note: '',
-  entries: [] as Array<{ key: string; value: string }>,
-})
+const fulfillmentForm = reactive<DeliveryForm>({ cardKey: '', redeemUrl: '', note: '', entries: [] })
+const cardKeyRef = ref<InstanceType<typeof Textarea> | null>(null)
+
+// 发完一单后留在窗口里，可以直接接着发下一单
+const delivered = ref(false)
+const nextOrder = ref<AdminOrder | null>(null)
+const productId = () => selectedOrder.value?.items?.[0]?.product_id
 
 const createEmptyDeliveryEntry = () => ({ key: '', value: '' })
 
@@ -49,37 +54,12 @@ const removeDeliveryEntry = (index: number) => {
   fulfillmentForm.entries.splice(index, 1)
 }
 
-// 卡密类商品每单回复基本相同，一键填入后仍可修改
-const fillQuickNote = () => {
-  fulfillmentForm.note = t('admin.orders.fulfillmentQuickNote')
-}
-
-const buildDeliveryDataPayload = () => {
-  const note = String(fulfillmentForm.note || '').trim()
-  const entries = fulfillmentForm.entries
-    .map((item) => ({
-      key: String(item.key || '').trim(),
-      value: String(item.value || '').trim(),
-    }))
-    .filter((item) => item.key || item.value)
-
-  const payload: Record<string, unknown> = {}
-  if (note) {
-    payload.note = note
-  }
-  if (entries.length) {
-    payload.entries = entries
-  }
-  return payload
-}
-
-const hasFulfillmentSubmitData = () => {
-  const data = buildDeliveryDataPayload()
-  return Object.keys(data).length > 0
-}
-
 const resetFulfillmentForm = () => {
+  fulfillmentForm.cardKey = ''
+  fulfillmentForm.redeemUrl = ''
   fulfillmentForm.note = ''
+  delivered.value = false
+  nextOrder.value = null
   fulfillmentForm.entries = []
   fulfillmentError.value = ''
 }
@@ -91,28 +71,64 @@ const fetchOrderDetail = async (orderId: number) => {
   try {
     const response = await adminAPI.getOrder(orderId)
     selectedOrder.value = response.data.data
+    fulfillmentForm.redeemUrl = loadRedeemUrl(productId())
+    await nextTick()
   } catch (err: any) {
     detailError.value = err?.message || t('admin.orders.detailFetchFailed')
   } finally {
     detailLoading.value = false
   }
+  await nextTick()
+  cardKeyRef.value?.$el?.focus?.()
+}
+
+// 先付款的先发；一单多件要逐件交付的留给订单详情处理
+const loadNextOrder = async () => {
+  try {
+    const response = await adminAPI.getOrders({ status: ORDER_TODO_STATUS, sort_by: 'created_at', sort_order: 'asc', page: 1, page_size: 20 })
+    const targets = (response.data.data || []).map(deliverableOrders).find((list: AdminOrder[]) => list.length === 1)
+    nextOrder.value = targets?.[0] ?? null
+  } catch {
+    nextOrder.value = null
+  }
+}
+
+const openNextOrder = () => {
+  const next = nextOrder.value
+  if (!next) return
+  resetFulfillmentForm()
+  void fetchOrderDetail(next.id)
 }
 
 const submitFulfillment = async () => {
   if (!selectedOrder.value) return
   fulfillmentError.value = ''
-  if (!hasFulfillmentSubmitData()) {
+  if (!hasDeliveryContent(fulfillmentForm)) {
     fulfillmentError.value = t('admin.orders.fulfillmentSubmitRequired')
+    return
+  }
+  if (!isRedeemUrlValid(fulfillmentForm.redeemUrl)) {
+    fulfillmentError.value = t('admin.orders.redeemUrlInvalid')
     return
   }
   fulfillmentSubmitting.value = true
   try {
     await adminAPI.createFulfillment({
       order_id: Number(selectedOrder.value.id),
-      delivery_data: buildDeliveryDataPayload(),
+      delivery_data: buildDeliveryData(fulfillmentForm, {
+        cardKey: t('admin.orders.cardKeyLabel'),
+        redeemUrl: t('admin.orders.redeemUrlLabel'),
+      }),
     })
-    notifySuccess(t('admin.orders.fulfillmentSuccess'))
+    saveRedeemUrl(productId(), fulfillmentForm.redeemUrl)
     emit('success', props.parentId)
+    if (props.parentId) {
+      // 从订单详情进来的，父组件会回到详情继续处理其余商品
+      notifySuccess(t('admin.orders.fulfillmentSuccess'))
+      return
+    }
+    delivered.value = true
+    void loadNextOrder()
   } catch (err: any) {
     fulfillmentError.value = err?.message || t('admin.orders.fulfillmentFailed')
   } finally {
@@ -162,6 +178,17 @@ watch(
       <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
         {{ detailError }}
       </div>
+      <div v-else-if="delivered" class="space-y-5 py-4 text-center">
+        <CircleCheck class="mx-auto h-10 w-10 text-emerald-600" />
+        <div class="space-y-1">
+          <p class="font-medium">{{ t('admin.orders.fulfillmentSuccess') }}</p>
+          <p class="text-sm text-muted-foreground">{{ nextOrder ? t('admin.orders.hasNextOrder') : t('admin.orders.noNextOrder') }}</p>
+        </div>
+        <div class="flex flex-col-reverse justify-center gap-2 sm:flex-row">
+          <Button variant="outline" @click="handleClose">{{ t('admin.common.close') }}</Button>
+          <Button v-if="nextOrder" @click="openNextOrder">{{ t('admin.orders.deliverNext') }}</Button>
+        </div>
+      </div>
       <form v-else-if="selectedOrder" class="space-y-5" @submit.prevent="submitFulfillment">
         <div class="space-y-3 rounded-lg bg-secondary/70 p-4">
           <div v-for="item in selectedOrder.items || []" :key="item.id" class="space-y-1">
@@ -178,18 +205,19 @@ watch(
         </div>
 
         <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <Label for="fulfillment-note">{{ t('admin.orders.fulfillmentNote') }}</Label>
-            <Button type="button" size="xs" variant="ghost" class="text-xs text-primary" @click="fillQuickNote">
-              {{ t('admin.orders.fulfillmentQuickNoteAction') }}
-            </Button>
-          </div>
-          <Textarea
-            id="fulfillment-note"
-            v-model="fulfillmentForm.note"
-            rows="5"
-            :placeholder="t('admin.orders.fulfillmentNotePlaceholder')"
-          />
+          <Label for="fulfillment-card-key">{{ t('admin.orders.cardKeyLabel') }}</Label>
+          <Textarea id="fulfillment-card-key" ref="cardKeyRef" v-model="fulfillmentForm.cardKey" rows="2" class="font-mono" autocomplete="off" spellcheck="false" :placeholder="t('admin.orders.cardKeyPlaceholder')" />
+        </div>
+
+        <div class="space-y-2">
+          <Label for="fulfillment-redeem-url">{{ t('admin.orders.redeemUrlLabel') }}</Label>
+          <Input id="fulfillment-redeem-url" v-model="fulfillmentForm.redeemUrl" inputmode="url" autocomplete="off" placeholder="https://" />
+          <p class="text-xs text-muted-foreground">{{ t('admin.orders.redeemUrlHint') }}</p>
+        </div>
+
+        <div class="space-y-2">
+          <Label for="fulfillment-note">{{ t('admin.orders.fulfillmentNote') }}</Label>
+          <Textarea id="fulfillment-note" v-model="fulfillmentForm.note" rows="2" :placeholder="t('admin.orders.fulfillmentNotePlaceholder')" />
           <p class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentNoteHint') }}</p>
         </div>
 

@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Search } from 'lucide-vue-next'
+import { ChevronDown, Ellipsis, Search } from 'lucide-vue-next'
 import { useAdminAuthStore } from '@/stores/auth'
 import { usePendingOrdersStore } from '@/stores/pendingOrders'
 import { findActiveNavPath, navGroups, primaryNavItems, type NavItem } from '@/layouts/navigation'
@@ -20,6 +20,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
 const navRoot = ref<HTMLElement | null>(null)
 const keyword = ref('')
 const openGroupId = ref('')
+const showAdvanced = ref(false)
 
 const isAllowed = (item: NavItem) => authStore.hasPermission(item.permission)
 const primaryItems = computed(() => primaryNavItems.filter(isAllowed))
@@ -37,7 +38,12 @@ const activeGroupId = computed(
 )
 
 // 一次只展开一个分组，切换页面时自动跟到当前页面所在的分组。
-watch(activeGroupId, (id) => { openGroupId.value = id }, { immediate: true })
+const visibleGroups = computed(() => groups.value.filter((group) => !group.advanced || showAdvanced.value))
+const hasAdvanced = computed(() => groups.value.some((group) => group.advanced))
+watch(activeGroupId, (id) => {
+  openGroupId.value = id
+  if (groups.value.some((group) => group.id === id && group.advanced)) showAdvanced.value = true
+}, { immediate: true })
 
 const toggleGroup = (id: string) => {
   if (props.collapsed) {
@@ -156,7 +162,7 @@ defineExpose({ focusSearch })
         <div class="my-3 border-t border-border" />
 
         <div class="space-y-0.5">
-          <div v-for="group in groups" :key="group.id" :data-nav-group="group.id">
+          <div v-for="group in visibleGroups" :key="group.id" :data-nav-group="group.id">
             <button
               type="button"
               class="flex w-full items-center gap-3 rounded-md py-2 text-sm transition-colors hover:bg-secondary hover:text-foreground"
@@ -188,6 +194,18 @@ defineExpose({ focusSearch })
               </RouterLink>
             </div>
           </div>
+          <button
+            v-if="hasAdvanced"
+            type="button"
+            class="flex w-full items-center gap-3 rounded-md py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            :class="collapsed ? 'justify-center px-2' : 'px-3'"
+            :title="collapsed ? t('admin.layout.moreFeatures') : undefined"
+            :aria-expanded="showAdvanced"
+            @click="showAdvanced = !showAdvanced"
+          >
+            <Ellipsis class="h-[18px] w-[18px] shrink-0" />
+            <span :class="collapsed ? 'sr-only' : 'flex-1 truncate text-left'">{{ t(showAdvanced ? 'admin.layout.lessFeatures' : 'admin.layout.moreFeatures') }}</span>
+          </button>
         </div>
       </template>
     </nav>

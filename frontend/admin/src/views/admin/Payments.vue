@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import FilterBar from '@/components/FilterBar.vue'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
@@ -19,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { extractPaymentIPCheck, paymentExceptionLabel, paymentIPCheckReasonLabel, paymentStatusClass, paymentStatusLabel } from '@/utils/status'
 import ComplianceGuardWrapper from '@/components/ComplianceGuardWrapper.vue'
 import { copyText } from '@/utils/clipboard'
-import { formatDate, toRFC3339 } from '@/utils/format'
+import { formatDate, formatMoney, toRFC3339 } from '@/utils/format'
 import { adminUrl } from '@/utils/adminBase'
 
 const loading = ref(true)
@@ -42,6 +43,8 @@ const filters = reactive({
   status: '__all__',
 })
 const normalizeFilterValue = (value: string) => (value === '__all__' ? '' : value)
+const extraFilterCount = computed(() =>
+  [filters.userId, filters.channelId, normalizeFilterValue(filters.channelType), normalizeFilterValue(filters.providerType), filters.createdFrom, filters.createdTo, normalizeFilterValue(filters.status)].filter(Boolean).length)
 const { t } = useI18n()
 const route = useRoute()
 const showDetail = ref(false)
@@ -308,12 +311,6 @@ const formatFeeRate = (channel: AdminPayment | { fee_rate: number | string; fixe
   return display
 }
 
-const formatMoney = (value: string | number | null | undefined, currency?: string) => {
-  if (value === undefined || value === null || value === '') return '-'
-  const displayCurrency = currency ? ` ${currency}` : ''
-  return `${value}${displayCurrency}`
-}
-
 const formatPayload = (payload: unknown) => {
   if (!payload) return '-'
   try {
@@ -366,14 +363,17 @@ watch(
       <h1 class="text-2xl font-semibold">{{ t('admin.payments.title') }}</h1>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.payments.filterUserId')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-48">
-          <Input v-model="filters.orderId" :placeholder="t('admin.payments.filterOrderId')" @update:modelValue="debouncedSearch" />
-        </div>
+    <FilterBar :active-count="extraFilterCount">
+      <template #main>
+        <Input v-model="filters.orderId" :placeholder="t('admin.payments.filterOrderId')" @update:modelValue="debouncedSearch" />
+      </template>
+      <template #actions>
+        <Button variant="outline" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button :disabled="exporting" @click="handleExport">
+          {{ exporting ? t('admin.payments.exporting') : t('admin.payments.export') }}
+        </Button>
+      </template>
+      <template #more>
         <div class="w-full md:w-48">
           <Input v-model="filters.channelId" :placeholder="t('admin.payments.filterChannelId')" @update:modelValue="debouncedSearch" />
         </div>
@@ -393,10 +393,10 @@ watch(
         <div class="w-full md:w-40">
           <Select v-model="filters.channelType" @update:modelValue="handleSearch">
             <SelectTrigger class="h-9 w-full">
-              <SelectValue placeholder="全部支付方式" />
+              <SelectValue :placeholder="t('admin.common.allPaymentMethods')" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">全部支付方式</SelectItem>
+              <SelectItem value="__all__">{{ t('admin.common.allPaymentMethods') }}</SelectItem>
               <SelectItem v-for="opt in availableChannelTypes" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </SelectItem>
@@ -436,20 +436,18 @@ watch(
             </SelectContent>
           </Select>
         </div>
-        <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
-        <Button size="sm" :disabled="exporting" @click="handleExport">
-          {{ exporting ? t('admin.payments.exporting') : t('admin.payments.export') }}
-        </Button>
-      </div>
-    </div>
+        <div class="w-full md:w-32">
+          <Input v-model="filters.userId" :placeholder="t('admin.payments.filterUserId')" @update:modelValue="debouncedSearch" />
+        </div>
+      </template>
+    </FilterBar>
 
     <div v-if="exportError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
       {{ exportError }}
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[900px]">
+      <Table cards class="min-w-[900px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.payments.table.paymentId') }}</TableHead>
@@ -522,7 +520,7 @@ watch(
                 </div>
               </div>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-foreground">{{ payment.amount }} {{ payment.currency }}</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
             <TableCell class="px-6 py-4 font-mono text-foreground">{{ formatMoney(payment.fee_amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
@@ -633,7 +631,7 @@ watch(
               <Card class="rounded-lg border-border bg-background shadow-none">
                 <CardContent class="p-4">
                   <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailAmount') }}</div>
-                  <div class="text-foreground font-mono text-sm">{{ detailPayment.amount }} {{ detailPayment.currency }}</div>
+                  <div class="text-foreground font-mono text-sm">{{ formatMoney(detailPayment.amount, detailPayment.currency) }}</div>
                 </CardContent>
               </Card>
               <Card class="rounded-lg border-border bg-background shadow-none">

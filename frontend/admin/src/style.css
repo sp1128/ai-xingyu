@@ -189,3 +189,54 @@
 @utility menu-item {
   @apply flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50;
 }
+
+/* 手机上把列表的每一行显示成卡片，避免左右滑动才能看到操作按钮 */
+@media (max-width: 767px) {
+  .table-cards {
+    min-width: 0;
+  }
+  .table-cards > thead {
+    display: none;
+  }
+  .table-cards > tbody,
+  .table-cards > tbody > tr {
+    display: block;
+  }
+  .table-cards > tbody > tr:has(> td[data-label]) {
+    padding: 0.75rem 1rem;
+  }
+  .table-cards > tbody > tr > td {
+    display: block;
+  }
+  .table-cards > tbody > tr > td[data-label] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    min-width: 0;
+    max-width: none;
+    padding: 0.25rem 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .table-cards > tbody > tr > td[data-label] > * {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .table-cards > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    /* 单元格里有多行内容时，列名占满左侧，内容依次排在右侧 */
+    grid-row: 1 / span 12;
+    font-family: var(--font-sans, inherit);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    color: var(--muted-foreground);
+  }
+  .table-cards > tbody > tr > td[data-label='']::before,
+  .table-cards > tbody > tr > td[data-empty] {
+    display: none;
+  }
+  .table-cards > tbody > tr > td[data-label=''] {
+    display: block;
+    text-align: left;
+  }
+}

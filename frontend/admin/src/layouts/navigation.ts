@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import {
   BadgePercent,
   Bot,
+  Gift,
   CreditCard,
   LayoutDashboard,
   Newspaper,
@@ -9,6 +10,7 @@ import {
   Plug,
   Settings,
   Share2,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Users,
@@ -27,6 +29,8 @@ export interface NavGroup {
   labelKey: string
   icon: Component
   items: NavItem[]
+  /** 单店经营一般用不到的功能，收在「更多功能」里 */
+  advanced?: boolean
 }
 
 // 每天都要用的页面固定在最上面，不收进分组。
@@ -35,6 +39,8 @@ export const primaryNavItems: NavItem[] = [
   { labelKey: 'admin.navItems.orderList', to: '/orders', icon: ShoppingBag, permission: 'GET:/admin/orders' },
   { labelKey: 'admin.navItems.productList', to: '/products', icon: Package, permission: 'GET:/admin/products' },
   { labelKey: 'admin.navItems.userList', to: '/users', icon: Users, permission: 'GET:/admin/users' },
+  { labelKey: 'admin.navItems.coupons', to: '/coupons', icon: BadgePercent, permission: 'GET:/admin/coupons' },
+  { labelKey: 'admin.navItems.siteSettings', to: '/settings', icon: Settings, permission: 'GET:/admin/settings' },
 ]
 
 // 其余页面按职责分组，默认只展开当前页面所在的分组。
@@ -90,9 +96,8 @@ export const navGroups: NavGroup[] = [
   {
     id: 'marketing',
     labelKey: 'admin.navGroups.marketingManagement',
-    icon: BadgePercent,
+    icon: Gift,
     items: [
-      { labelKey: 'admin.navItems.coupons', to: '/coupons', permission: 'GET:/admin/coupons' },
       { labelKey: 'admin.navItems.promotions', to: '/promotions', permission: 'GET:/admin/promotions' },
       { labelKey: 'admin.navItems.giftCards', to: '/gift-cards', permission: 'GET:/admin/gift-cards' },
       { labelKey: 'admin.navItems.inviteCodes', to: '/invite-codes', permission: 'GET:/admin/invite-codes' },
@@ -100,6 +105,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     id: 'affiliate',
+    advanced: true,
     labelKey: 'admin.navGroups.affiliateManagement',
     icon: Share2,
     items: [
@@ -111,6 +117,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     id: 'reseller',
+    advanced: true,
     labelKey: 'admin.navGroups.resellerManagement',
     icon: Store,
     items: [
@@ -126,6 +133,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     id: 'integration',
+    advanced: true,
     labelKey: 'admin.navGroups.integrationManagement',
     icon: Plug,
     items: [
@@ -138,6 +146,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     id: 'telegramBot',
+    advanced: true,
     labelKey: 'admin.navGroups.telegramBot',
     icon: Bot,
     items: [
@@ -153,9 +162,8 @@ export const navGroups: NavGroup[] = [
   {
     id: 'system',
     labelKey: 'admin.navGroups.systemSettings',
-    icon: Settings,
+    icon: ShieldCheck,
     items: [
-      { labelKey: 'admin.navItems.siteSettings', to: '/settings', permission: 'GET:/admin/settings' },
       { labelKey: 'admin.navItems.notificationCenter', to: '/settings/notifications', permission: 'GET:/admin/settings/notification-center' },
       { labelKey: 'admin.navItems.authz', to: '/authz', permission: 'GET:/admin/authz/roles' },
       { labelKey: 'admin.navItems.authzAudit', to: '/authz-audit-logs', permission: 'GET:/admin/authz/audit-logs' },

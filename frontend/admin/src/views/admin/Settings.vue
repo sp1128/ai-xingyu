@@ -850,7 +850,13 @@ onMounted(() => {
     </div>
 
     <Tabs v-model="currentTab" class="flex flex-col gap-6">
-      <TabsList class="h-auto flex-wrap gap-1">
+      <Select v-model="currentTab">
+        <SelectTrigger class="w-full bg-card md:hidden" :aria-label="t('admin.settings.title')"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="tab in tabs" :key="tab.value" :value="tab.value">{{ tab.label }}</SelectItem>
+        </SelectContent>
+      </Select>
+      <TabsList class="h-auto flex-wrap justify-start gap-1 max-md:hidden">
         <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value">{{ tab.label }}</TabsTrigger>
       </TabsList>
 

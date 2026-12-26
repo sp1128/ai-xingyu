@@ -14,6 +14,7 @@ import { toggleArrayMember } from '@/lib/utils'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import FilterBar from '@/components/FilterBar.vue'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
@@ -42,6 +43,8 @@ const filters = reactive({
   lastLoginFrom: '',
   lastLoginTo: '',
 })
+const extraFilterCount = computed(() =>
+  [filters.userId, normalizeFilterValue(filters.status), filters.createdFrom, filters.createdTo, filters.lastLoginFrom, filters.lastLoginTo].filter(Boolean).length)
 const normalizeFilterValue = (value: string) => (value === '__all__' ? '' : value)
 
 // 可排序列 + 三态排序状态（by 为空 = 默认 id 倒序）
@@ -284,14 +287,14 @@ onMounted(() => {
       <h1 class="text-2xl font-semibold">{{ t('admin.users.title') }}</h1>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-32">
-          <Input v-model="filters.userId" :placeholder="t('admin.users.filterUserId')" @update:modelValue="debouncedSearch" />
-        </div>
-        <div class="w-full md:w-64">
-          <Input v-model="filters.keyword" :placeholder="t('admin.users.filterKeyword')" @update:modelValue="debouncedSearch" />
-        </div>
+    <FilterBar :active-count="extraFilterCount">
+      <template #main>
+        <Input v-model="filters.keyword" :placeholder="t('admin.users.filterKeyword')" @update:modelValue="debouncedSearch" />
+      </template>
+      <template #actions>
+        <Button variant="outline" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+      </template>
+      <template #more>
         <div class="w-full md:w-40">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
             <SelectTrigger class="h-9 w-full">
@@ -340,16 +343,15 @@ onMounted(() => {
             @update:modelValue="handleSearch"
           />
         </div>
-        <div class="hidden flex-1 sm:block"></div>
-        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
-          <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <div class="w-full md:w-32">
+          <Input v-model="filters.userId" :placeholder="t('admin.users.filterUserId')" @update:modelValue="debouncedSearch" />
         </div>
-      </div>
-    </div>
+        <Button variant="ghost" :disabled="!extraFilterCount" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
+      </template>
+    </FilterBar>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1020px]">
+      <Table cards class="min-w-[1020px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">

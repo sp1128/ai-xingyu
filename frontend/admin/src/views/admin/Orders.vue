@@ -244,19 +244,29 @@ const handleFulfillmentClose = (value: boolean) => {
 }
 
 const handleFulfillmentSuccess = (parentId?: number | null) => {
-  handleFulfillmentClose(false)
   if (parentId) {
+    handleFulfillmentClose(false)
     // Re-open detail dialog for the parent order
     openDetailById(parentId)
   }
   handleDetailChanged()
 }
 
-onMounted(() => {
+// 从菜单直接进来时，有待交付的订单就先看待交付；带了筛选条件的链接照原样打开
+const openTodoFirst = async () => {
+  const { tab, order_no, user_id, order_id } = route.query
+  if (tab || order_no || user_id || order_id) return false
+  await pendingOrders.refresh()
+  if (pendingOrders.count <= 0 || route.name !== 'orders' || route.query.tab) return false
+  await router.replace({ query: { ...route.query, tab: 'todo' } })
+  return true
+}
+
+onMounted(async () => {
   if (filters.userId) showMoreFilters.value = true
   fetchRefundConfig()
-  fetchOrders()
   openDetailById(Number(route.query.order_id))
+  if (!(await openTodoFirst())) fetchOrders()
 })
 
 watch(() => route.query.order_id, (value) => openDetailById(Number(value)))
