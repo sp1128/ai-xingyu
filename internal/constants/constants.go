@@ -340,6 +340,7 @@ const (
 	VerifyPurposeTelegramBind   = "telegram_bind"
 	VerifyPurposeChangeEmailOld = "change_email_old"
 	VerifyPurposeChangeEmailNew = "change_email_new"
+	VerifyPurposeXingyuLink     = "xingyu_link"
 )
 
 // 验证码提供方常量

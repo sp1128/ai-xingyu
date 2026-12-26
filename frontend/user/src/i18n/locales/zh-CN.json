@@ -1087,6 +1087,13 @@
     "xingyuCallback": {
       "processing": "正在完成星屿账号登录…",
       "failed": "星屿账号登录失败或票据已过期，请重试",
+      "linkTitle": "确认关联已有账号",
+      "linkDesc": "{email} 在星屿AI 已有账号。为保护账号安全，第一次关联需要填写发到这个邮箱的验证码，之后就能直接登录。",
+      "codePlaceholder": "邮箱验证码",
+      "sendCode": "发送验证码",
+      "resendIn": "{seconds} 秒后重发",
+      "confirm": "确认并登录",
+      "skip": "暂不关联，继续浏览",
       "back": "返回登录"
     },
     "googleCallback": {
