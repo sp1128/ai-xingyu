@@ -13,7 +13,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { paymentStatusClass, paymentStatusLabel, rechargeStatusClass, rechargeStatusLabel } from '@/utils/status'
-import { formatDate, toRFC3339 } from '@/utils/format'
+import { formatDate, toRFC3339, formatMoney } from '@/utils/format'
 import { providerTypeLabel as providerTypeLabelMap, channelTypeLabel as channelTypeLabelMap } from '@/utils/paymentChannelDisplay'
 import ComplianceGuardWrapper from '@/components/ComplianceGuardWrapper.vue'
 import { adminUrl } from '@/utils/adminBase'
@@ -209,7 +209,7 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[960px]">
+      <Table cards class="min-w-[960px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.walletRecharges.table.id') }}</TableHead>
@@ -280,7 +280,7 @@ onMounted(() => {
               </span>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="font-mono text-foreground">{{ item.amount }} {{ item.currency }}</div>
+              <div class="font-mono text-foreground">{{ formatMoney(item.amount, item.currency) }}</div>
               <div class="mt-1">{{ t('admin.walletRecharges.payableAmount') }}: <span class="font-mono text-foreground">{{ item.payable_amount }} {{ item.currency }}</span></div>
               <div class="mt-1">{{ t('admin.walletRecharges.feeAmount') }}: <span class="font-mono text-foreground">{{ item.fee_amount }} {{ item.currency }}</span></div>
             </TableCell>

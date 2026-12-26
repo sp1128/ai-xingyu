@@ -20,7 +20,7 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatDate } from '@/utils/format'
+import { formatDate, formatMoney } from '@/utils/format'
 import { confirmAction } from '@/utils/confirm'
 
 interface RedeemedUser {
@@ -97,11 +97,6 @@ const toLocalInput = (raw?: string) => {
   const offset = date.getTimezoneOffset()
   const local = new Date(date.getTime() - offset * 60000)
   return local.toISOString().slice(0, 16)
-}
-
-const formatMoney = (amount?: string | number, currency?: string) => {
-  if (!amount) return '-'
-  return `${amount} ${currency || ''}`.trim()
 }
 
 const statusLabel = (card: GiftCardWithRelations) => {
@@ -525,7 +520,7 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1060px]">
+      <Table cards class="min-w-[1060px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="min-w-[56px] px-4 py-3">

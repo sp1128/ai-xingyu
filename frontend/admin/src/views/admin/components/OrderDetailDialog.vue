@@ -693,11 +693,13 @@ watch(
               </p>
             </section>
 
-            <div
+            <!-- 只有回调失败时才用得上，默认收起 -->
+            <details
               v-if="canManualConfirmPayment(selectedOrder)"
               class="rounded-xl border border-warning/40 bg-warning/5 p-4"
             >
-              <h3 class="mb-2 text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</h3>
+              <summary class="cursor-pointer text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</summary>
+              <div class="mt-3">
               <p class="mb-3 text-xs text-muted-foreground">{{ t('admin.orders.manualConfirmHint') }}</p>
               <div class="mb-3">
                 <div class="mb-2 text-xs font-medium text-foreground">{{ t('admin.orders.manualConfirmSelectPayment') }}</div>
@@ -781,6 +783,7 @@ watch(
                 {{ manualConfirmSuccess }}
               </div>
             </div>
+            </details>
 
             <details v-if="shouldShowRefundCard(selectedOrder)" :open="refundOpen" class="group rounded-lg border border-border" @toggle="(event) => { refundOpen = (event.target as HTMLDetailsElement).open }">
               <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-4 text-sm hover:bg-secondary/50 [&::-webkit-details-marker]:hidden">

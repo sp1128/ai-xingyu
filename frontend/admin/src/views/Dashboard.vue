@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatMoney, getLocalizedText } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import type { AdminDashboardInventoryAlert } from '@/api/types'
+import PendingDeliveries from '@/components/admin/PendingDeliveries.vue'
 import TrendColumns from '@/components/admin/TrendColumns.vue'
 import { usePendingOrdersStore } from '@/stores/pendingOrders'
 import { useAdminAuthStore } from '@/stores/auth'
@@ -478,6 +479,8 @@ onMounted(() => {
         <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
       </router-link>
     </nav>
+
+    <PendingDeliveries v-if="authStore.hasPermission('GET:/admin/orders')" />
 
     <!-- 核心指标 -->
     <section class="rounded-xl border border-border bg-card" :class="loadingOverview ? 'opacity-60' : ''">

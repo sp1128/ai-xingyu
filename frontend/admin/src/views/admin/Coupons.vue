@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import FilterBar from '@/components/FilterBar.vue'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
@@ -41,6 +42,7 @@ const filters = reactive({
 })
 const autoOpenId = ref<number | null>(null)
 const normalizeFilterValue = (value: string) => (value === '__all__' ? '' : value)
+const extraFilterCount = computed(() => [normalizeFilterValue(filters.scopeRefId), normalizeFilterValue(filters.isActive)].filter(Boolean).length)
 const normalizeScopeFilterValue = (value: string) => (value === '__all__' ? '' : value)
 
 const showModal = ref(false)
@@ -669,11 +671,14 @@ watch(
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-48">
-          <Input v-model="filters.code" :placeholder="t('admin.coupons.filterCode')" @update:modelValue="debouncedSearch" />
-        </div>
+    <FilterBar :active-count="extraFilterCount">
+      <template #main>
+        <Input v-model="filters.code" :placeholder="t('admin.coupons.filterCode')" @update:modelValue="debouncedSearch" />
+      </template>
+      <template #actions>
+        <Button variant="outline" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+      </template>
+      <template #more>
         <div class="flex w-full flex-col gap-2 md:w-72 sm:flex-row sm:items-center">
           <Input
             v-model="scopeFilterKeyword"
@@ -719,13 +724,11 @@ watch(
             </SelectContent>
           </Select>
         </div>
-        <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
-      </div>
-    </div>
+      </template>
+    </FilterBar>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[920px]">
+      <Table cards class="min-w-[920px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">{{ t('admin.coupons.table.id') }}</TableHead>

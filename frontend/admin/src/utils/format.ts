@@ -29,9 +29,10 @@ export const formatShortDate = (raw?: string) => {
   })
 }
 
-export const formatMoney = (amount?: string | number, currency?: string) => {
+export const formatMoney = (amount?: string | number | null, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
   if (!currency) return String(amount)
+  if (currency.toUpperCase() === 'CNY') return String(amount).startsWith('-') ? `-¥${String(amount).slice(1)}` : `¥${amount}`
   return `${amount} ${currency}`
 }
 
