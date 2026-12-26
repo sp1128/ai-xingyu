@@ -1,6 +1,6 @@
 <template>
   <div v-if="fields.length > 0" class="space-y-3">
-    <div class="flex items-center justify-between gap-2">
+    <div v-if="!compact" class="flex items-center justify-between gap-2">
       <h3 class="text-xs font-semibold text-muted-foreground">
         {{ t('storefront.directBuy.manualSectionTitle') }}
       </h3>
@@ -74,13 +74,15 @@
           v-else
           :model-value="getFieldValue(field.key)"
           :type="field.type === 'number' ? 'number' : field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : 'text'"
+          :autocomplete="field.type === 'email' ? 'email' : undefined"
           :placeholder="getFieldPlaceholder(field)"
-          class="h-10 bg-card text-base sm:text-sm"
+          class="h-11 bg-card text-base sm:text-sm"
           @update:model-value="updateField(field.key, $event)"
         />
 
         <p
           v-if="showErrors && errors[field.key]"
+          data-direct-field-error
           class="text-xs font-medium text-destructive"
         >
           {{ errors[field.key] }}
@@ -89,7 +91,8 @@
     </div>
 
     <!-- 安全提示 -->
-    <div class="flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs leading-relaxed text-success">
+    <p v-if="compact" class="text-xs leading-relaxed text-muted-foreground">{{ t('storefront.directBuy.safetyGuard') }}</p>
+    <div v-else class="flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs leading-relaxed text-success">
       <ShieldCheck class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{{ t('storefront.directBuy.safetyGuard') }}</span>
     </div>
@@ -111,6 +114,8 @@ const props = defineProps<{
   modelValue: Record<string, any>
   errors: Record<string, string>
   showErrors: boolean
+  /** 付款面板用：省掉小标题，提示改为一行小字 */
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{

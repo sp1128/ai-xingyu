@@ -7,9 +7,9 @@
             {{ t('payment.title') }}
             <router-link :to="backLink" class="theme-pill-link tracking-normal">{{ t('payment.backToOrders') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
           </h1>
-          <p class="mt-1 text-sm text-muted-foreground">{{ t('payment.subtitle') }}</p>
+          <p class="mt-1 text-sm text-muted-foreground max-sm:hidden">{{ t('payment.subtitle') }}</p>
         </div>
-        <CheckoutSteps plain class="w-full sm:w-[26rem]" current-step="payment" />
+        <CheckoutSteps plain class="max-sm:hidden sm:w-[18rem]" current-step="payment" :step-keys="['checkout', 'payment']" />
       </div>
 
       <!-- Loading Skeleton -->
@@ -65,24 +65,47 @@
       />
 
       <template v-else>
-      <!-- 游客下单防丢单安心提示条：支持一键复制单号备份 -->
-      <div
-        v-if="showGuestBackupBanner"
-        class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-success-soft px-4 py-3 text-xs text-success"
-      >
-        <div class="flex items-center gap-2 font-medium">
-          <ShieldCheck class="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{{ t('storefront.payment.guestSavedBanner', { orderNo: order.order_no }) }}</span>
+      <!-- 跳转付款：一屏只做一件事，付款按钮放在最显眼的位置 -->
+      <div v-if="showResultView && !showQRCode" class="mx-auto max-w-md space-y-4">
+        <div class="theme-float rounded-2xl bg-card p-6 text-center">
+          <p class="text-sm text-muted-foreground">
+            {{ t('storefront.payment.waiting') }}
+            <span v-if="showCountdown"> · {{ t('payment.countdownLabel') }} <span class="font-semibold tabular-nums text-foreground">{{ countdownText }}</span></span>
+          </p>
+          <p class="mt-2 text-[42px] font-extrabold leading-tight tracking-tight tabular-nums">{{ payableAmountDisplay }}</p>
+          <p v-if="customerFeeApplied" class="mt-1 text-xs text-muted-foreground">{{ t('payment.feeLabel') }} {{ customerFeeAmountDisplay }}</p>
+
+          <Button variant="default" class="mt-5 h-13 w-full rounded-xl text-base font-semibold" @click="handleOpenPayLink">
+            <PaymentChannelIcon :type="paymentResult?.channel_type" />
+            {{ t(openedPayWindow ? 'storefront.payment.reopen' : 'storefront.payment.open', { name: resultChannelName }) }}
+          </Button>
+
+          <Alert v-if="paymentAlert" class="mt-3 text-left" :variant="pageAlertVariant(paymentAlert.level)" :class="pageAlertToneClass(paymentAlert.level)">
+            <AlertDescription>{{ paymentAlert.message }}</AlertDescription>
+          </Alert>
+
+          <p class="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+            {{ showTelegramPayHint ? t('payment.telegramExternalHint') : t(openedPayWindow ? 'storefront.payment.openedHint' : 'storefront.payment.openHint') }}
+          </p>
+
+          <div class="mt-5 grid grid-cols-2 gap-2 border-t pt-4">
+            <Button variant="secondary" class="h-10 rounded-lg text-[13px] font-semibold" :disabled="loading" @click="handleRefresh">{{ t('storefront.payment.paidRefresh') }}</Button>
+            <Button variant="secondary" class="h-10 rounded-lg text-[13px] font-semibold" @click="handleChangePaymentMethod">{{ t('payment.changeMethod') }}</Button>
+          </div>
+          <Button variant="outline" class="mt-2 h-10 w-full rounded-lg text-[13px] font-medium" @click="handleCopyPayLink">
+            {{ copied ? t('payment.copied') : t('payment.copyPayLink') }}
+          </Button>
         </div>
-        <button
-          type="button"
-          class="inline-flex h-7 items-center gap-1 rounded-md bg-card px-2.5 text-xs font-semibold text-foreground shadow-2xs transition-opacity hover:opacity-85"
-          @click="handleCopyOrderBackup"
-        >
-          <Copy class="h-3 w-3" aria-hidden="true" />
-          <span>{{ t('storefront.payment.copyOrderBackup') }}</span>
-        </button>
+
+        <div class="flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
+          <span class="min-w-0 truncate">{{ t('payment.orderNo') }} <span class="font-mono text-foreground">{{ order.order_no }}</span></span>
+          <button type="button" class="shrink-0 font-semibold text-foreground underline underline-offset-4" @click="handleCopyOrderBackup">{{ t('storefront.payment.copyOrderNo') }}</button>
+        </div>
+        <GuestLookupCard v-if="showGuestLookup" :order-no="order.order_no" :auth="guestAuth" />
       </div>
+
+      <template v-else>
+      <GuestLookupCard v-if="showGuestLookup" class="mb-5" :order-no="order.order_no" :auth="guestAuth" />
 
       <div v-if="showResultView" class="space-y-6">
         <Alert
@@ -116,7 +139,6 @@
           <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div class="lg:col-span-7">
               <div
-                v-if="showQRCode"
                 class="flex flex-col items-center justify-center rounded-2xl border bg-secondary/45 p-5 text-center sm:p-7"
               >
                 <div class="text-xs font-medium text-muted-foreground">{{ resultChannelName }} · {{ paymentGuideTitle }}</div>
@@ -154,30 +176,6 @@
                     </Button>
                     <span v-if="walletAddressCopied" class="text-xs text-success">{{ t('payment.copied') }}</span>
                   </div>
-                </div>
-              </div>
-
-              <div v-else class="rounded-2xl border bg-secondary/45 p-6">
-                <div class="text-xs font-medium text-muted-foreground">{{ resultChannelName }}</div>
-                <div class="mt-1 text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-                  {{ payableAmountDisplay }}
-                </div>
-                <div class="mt-4 flex flex-wrap items-center gap-2.5">
-                  <Button type="button" variant="default" class="h-11 rounded-xl bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary-hover" @click="handleOpenPayLink">
-                    <ExternalLink class="h-4 w-4" aria-hidden="true" />
-                    {{ t('payment.openPayLink') }}
-                  </Button>
-                  <Button type="button" variant="outline" class="h-11 rounded-xl font-semibold" @click="handleCopyPayLink">
-                    <Copy class="h-4 w-4" aria-hidden="true" />
-                    {{ t('payment.copyPayLink') }}
-                  </Button>
-                  <span v-if="copied" class="text-xs text-success">{{ t('payment.copied') }}</span>
-                </div>
-                <div v-if="openedPayWindow" class="mt-3 text-xs text-success">
-                  {{ payLinkOpenedTip }}
-                </div>
-                <div v-if="showTelegramPayHint" class="mt-3 text-xs text-muted-foreground">
-                  {{ t('payment.telegramExternalHint') }}
                 </div>
               </div>
             </div>
@@ -250,8 +248,9 @@
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6">
-        <div class="lg:col-span-2 space-y-5">
-          <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
+        <!-- 小屏先选支付方式再付款，订单信息放后面 -->
+        <div class="max-lg:contents lg:col-span-2 lg:space-y-5">
+          <div class="theme-float rounded-2xl bg-card p-5 max-lg:order-3 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.orderInfo') }}</h2>
             <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
               <div>
@@ -331,7 +330,7 @@
           </div>
 
           <div v-if="orderItems.length"
-            class="theme-float rounded-2xl bg-card p-5 md:p-6">
+            class="theme-float rounded-2xl bg-card p-5 max-lg:order-3 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.itemsTitle') }}</h2>
             <div class="space-y-3 text-sm text-muted-foreground">
               <div v-for="(item, idx) in orderItems" :key="idx"
@@ -353,7 +352,7 @@
             </div>
           </div>
 
-          <div class="theme-float rounded-2xl bg-card p-5 md:p-6">
+          <div class="theme-float rounded-2xl bg-card p-5 max-lg:order-1 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.channelTitle') }}</h2>
             <div v-if="!configReady" class="text-sm text-muted-foreground">
               {{ t('common.loading') }}
@@ -417,7 +416,7 @@
           </div>
 
           <div v-if="paymentResult"
-            class="theme-float rounded-2xl bg-card p-5 md:p-6">
+            class="theme-float rounded-2xl bg-card p-5 max-lg:order-3 md:p-6">
             <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.infoTitle') }}</h2>
             <div class="text-sm text-muted-foreground space-y-2">
               <div>{{ t('payment.methodLabel') }}：{{ resultChannelName }}</div>
@@ -482,7 +481,7 @@
           </div>
         </div>
 
-        <div class="theme-float h-fit rounded-2xl bg-card p-5 md:p-6 lg:sticky lg:top-24">
+        <div class="theme-float h-fit rounded-2xl bg-card p-5 max-lg:order-2 md:p-6 lg:sticky lg:top-24">
           <h2 class="mb-4 text-[17px] font-bold">{{ t('payment.actionTitle') }}</h2>
           <div v-if="showCountdown" class="text-xs text-muted-foreground mb-3">
             {{ t('payment.countdownLabel') }}：<span class="tabular-nums">{{ countdownText }}</span>
@@ -529,6 +528,7 @@
         </div>
       </div>
       </template>
+      </template>
     </div>
   </div>
 </template>
@@ -536,14 +536,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Copy, ExternalLink, ShieldCheck } from 'lucide-vue-next'
+import { ChevronRight, Copy, ExternalLink } from 'lucide-vue-next'
 import { useUserAuthStore } from '../stores/userAuth'
 import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
 import { copyText } from '../utils/clipboard'
-import { loadGuestOrderAuth } from '../utils/guestOrderAuth'
 import { toast } from '../composables/useToast'
 import PaymentAmountBreakdown from '../components/payment/PaymentAmountBreakdown.vue'
 import PaymentChannelSelector from '../components/payment/PaymentChannelSelector.vue'
+import PaymentChannelIcon from '../components/payment/PaymentChannelIcon.vue'
+import GuestLookupCard from '../components/order/GuestLookupCard.vue'
 import EmptyState from '../components/EmptyState.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
@@ -561,7 +562,7 @@ const {
   openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
   backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
-  paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
+  paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint,
   cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
   orderExpired, orderCanceled, paymentAlert, countdownExpired, countdownText, showCountdown, showResultView, pollingActive, orderItems,
   customerFeeApplied, customerFeeAmountDisplay, payableAmountDisplay, walletBalanceDisplay,
@@ -572,11 +573,7 @@ const {
   handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()
 
-const showGuestBackupBanner = computed(() => {
-  if (userAuthStore.isAuthenticated || !order.value?.order_no) return false
-  const saved = loadGuestOrderAuth()
-  return Boolean(saved.email)
-})
+const showGuestLookup = computed(() => !userAuthStore.isAuthenticated && Boolean(guestAuth.value.email && guestAuth.value.order_password))
 
 const handleCopyOrderBackup = async () => {
   const orderNo = String(order.value?.order_no || '').trim()

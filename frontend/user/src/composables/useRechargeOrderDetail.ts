@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../i18n/money'
 import QRCode from 'qrcode'
 import { walletAPI } from '../api/wallet'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
@@ -123,7 +124,7 @@ export function useRechargeOrderDetail() {
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
     if (currency === null || currency === undefined || currency === '') return String(amount)
-    return `${amount} ${currency}`
+    return formatMoneyText(amount, currency)
   }
 
   const formatDate = (raw?: string) => {

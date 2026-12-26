@@ -8,7 +8,7 @@
       :class="channelClass(props.modelValue === channel.id && !isDisabled(channel))">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <img v-if="channel.icon" :src="getImageUrl(channel.icon)" loading="lazy" class="h-5 w-5 rounded object-contain shrink-0" />
+          <PaymentChannelIcon :icon="channel.icon" :type="channel.channel_type" />
           <div class="text-foreground font-medium">{{ channel.name }}</div>
         </div>
         <Check v-if="props.ink && props.modelValue === channel.id && !isDisabled(channel)" class="h-4 w-4 shrink-0" :stroke-width="3" :aria-label="t('payment.selected')" />
@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Check } from 'lucide-vue-next'
-import { getImageUrl } from '../../utils/image'
+import PaymentChannelIcon from './PaymentChannelIcon.vue'
 import { Badge } from '@/components/ui/badge'
 
 const emit = defineEmits<{

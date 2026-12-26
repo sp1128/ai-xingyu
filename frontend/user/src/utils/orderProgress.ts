@@ -32,3 +32,17 @@ export const receiptPlaceholderKey = (status?: string): string =>
   CLOSED_STATUSES.has(String(status || ''))
     ? 'storefront.timeline.noReceiptPlaceholder'
     : 'storefront.timeline.waitingReceiptPlaceholder'
+
+export interface OrderReceipt {
+  fulfillment: any
+  items: any[]
+  orderNo: string
+}
+
+/** 整单只有一份交付内容时返回它（在主订单上，或在唯一的子订单上）；拆成多单时各自显示，返回 null */
+export const resolveOrderReceipt = (order: any): OrderReceipt | null => {
+  const children = Array.isArray(order?.children) ? order.children : []
+  const unit = order?.fulfillment ? order : children.length === 1 ? children[0] : null
+  if (!unit?.fulfillment) return null
+  return { fulfillment: unit.fulfillment, items: unit.items ?? [], orderNo: String(unit.order_no || order.order_no || '') }
+}

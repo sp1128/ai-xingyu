@@ -1,17 +1,18 @@
 <template>
-  <section :class="compact ? 'pt-3' : 'pt-22'">
+  <section :class="compact ? 'pt-3 max-sm:hidden' : 'pt-22 max-sm:pt-19'">
     <div class="container mx-auto px-4">
-      <div class="theme-float overflow-hidden rounded-2xl bg-card">
+      <div class="theme-float overflow-hidden rounded-2xl bg-card max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none">
         <!-- 完整首屏主视觉（无轮播横幅时展示） -->
         <div
           v-if="!compact"
-          class="flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between"
+          class="flex flex-col gap-5 p-6 max-sm:gap-3 max-sm:p-0 sm:p-8 lg:flex-row lg:items-end lg:justify-between"
         >
           <div class="max-w-2xl">
-            <h1 class="text-balance text-[26px] font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+            <h1 class="text-balance text-[26px] font-bold leading-tight max-sm:text-[22px] tracking-tight text-foreground sm:text-4xl">
               {{ t('home.intro.title') }}
             </h1>
-            <p class="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+            <p class="mt-1 text-[13px] leading-relaxed text-muted-foreground sm:hidden">{{ t('home.intro.ledeShort') }}</p>
+            <p class="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted-foreground max-sm:hidden">
               {{ t('home.intro.lede') }}
             </p>
           </div>
@@ -19,7 +20,7 @@
           <!-- 右侧可选最新公告槽位；若无公告则展示简洁服务承诺 -->
           <div class="shrink-0 lg:max-w-xs">
             <slot name="aside">
-              <div class="inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs font-medium text-foreground">
+              <div class="inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 max-sm:hidden text-xs font-medium text-foreground">
                 <span class="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true"></span>
                 <span>{{ t('storefront.trust.liveBadge') }}</span>
               </div>
@@ -29,7 +30,7 @@
 
         <!-- 常驻三项信任保障条（无论是否配置 Banner 始终可见，不丢失购买说明） -->
         <ol
-          class="grid grid-cols-1 gap-3 px-6 py-4 sm:grid-cols-3 sm:gap-6 sm:px-8"
+          class="grid grid-cols-1 gap-3 px-6 py-4 max-sm:hidden sm:grid-cols-3 sm:gap-6 sm:px-8"
           :class="!compact && 'border-t bg-secondary/45'"
           :aria-label="t('home.intro.stepsLabel')"
         >

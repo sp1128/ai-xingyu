@@ -42,7 +42,22 @@
       </div>
 
       <div v-else-if="viewState === 'detail' && order" class="space-y-5">
-        <!-- 1. 四节点可视化交付进度看板 + 一键复制单号联系客服 -->
+        <!-- 1. 发货后卡密放在最上面，打开就能复制 -->
+        <OrderReceipt
+          v-if="receipt"
+          :fulfillment="receipt.fulfillment"
+          :lines="fulfillmentDeliveryLines(receipt.fulfillment)"
+          :instructions="instructionBlocks(receipt.items)"
+          :status-text="fulfillmentStatusLabelText(receipt.fulfillment.status)"
+          :placeholder="t(receiptPlaceholderKey(order.status))"
+          :truncated="isFulfillmentTruncated(receipt.fulfillment)"
+          :copied="fulfillmentCopied"
+          :downloading="fulfillmentDownloading"
+          @copy="handleCopyFulfillment(receipt.fulfillment)"
+          @download="handleDownloadFulfillment(receipt.orderNo)"
+        />
+
+        <!-- 2. 四节点可视化交付进度看板 + 一键复制单号联系客服 -->
         <OrderFulfillmentTimeline
           :order="order"
           :status-text="statusLabel(order.status)"
@@ -54,86 +69,8 @@
           :pay-label="t('orders.payNow')"
         />
 
-        <!-- 2. 置顶交付回执 -->
-        <div v-if="order.fulfillment" class="theme-float rounded-2xl bg-card p-5 md:p-6">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <h2 class="text-base font-bold">{{ t('orderDetail.fulfillmentTitle') }}</h2>
-              <Badge :variant="order.fulfillment.status === 'delivered' ? 'success' : 'neutral'" size="xs">
-                {{ fulfillmentStatusLabelText(order.fulfillment.status) }}
-              </Badge>
-            </div>
-            <div class="flex items-center gap-2">
-              <Button
-                v-if="isFulfillmentTruncated(order.fulfillment)"
-                size="sm"
-                class="rounded-lg"
-                :disabled="fulfillmentDownloading"
-                @click="handleDownloadFulfillment(order.order_no)"
-              >
-                <Download class="h-4 w-4" :stroke-width="2" />
-                {{ fulfillmentDownloading ? t('orderDetail.fulfillmentDownloading') : t('orderDetail.fulfillmentDownload') }}
-              </Button>
-              <Button
-                v-if="order.fulfillment.status === 'delivered' && !isFulfillmentTruncated(order.fulfillment)"
-                size="sm"
-                class="rounded-lg"
-                @click="handleCopyFulfillment(order.fulfillment)"
-              >
-                <Copy v-if="!fulfillmentCopied" class="h-4 w-4" :stroke-width="2" />
-                <Check v-else class="h-4 w-4" :stroke-width="2" />
-                {{ fulfillmentCopied ? t('orderDetail.fulfillmentCopied') : t('orderDetail.fulfillmentCopy') }}
-              </Button>
-            </div>
-          </div>
-
-          <div class="text-xs text-muted-foreground">
-            {{ t('orderDetail.fulfillmentType') }}：{{ fulfillmentTypeLabelText(order.fulfillment.type) }}
-          </div>
-
-          <div v-if="isFulfillmentTruncated(order.fulfillment)" class="mt-3">
-            <div class="mb-2 text-xs text-muted-foreground">{{ t('orderDetail.fulfillmentTotalLines', { count: order.fulfillment.payload_line_count }) }}</div>
-            <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
-              {{ t('orderDetail.fulfillmentTruncatedHint') }}
-            </div>
-            <div class="max-h-64 overflow-y-auto whitespace-pre-wrap break-all rounded-xl bg-secondary/60 p-4 font-mono text-sm text-foreground">{{ order.fulfillment.payload }}</div>
-          </div>
-          <div
-            v-else-if="fulfillmentDeliveryLines(order.fulfillment).length"
-            class="mt-3 space-y-1 overflow-hidden break-all rounded-xl bg-secondary/60 p-4 font-mono text-sm text-foreground"
-          >
-            <div v-for="(line, index) in fulfillmentDeliveryLines(order.fulfillment)" :key="`fulfillment-${order.order_no || 'order'}-${index}`">{{ line }}</div>
-          </div>
-          <div
-            v-else-if="order.fulfillment.payload"
-            class="mt-3 overflow-hidden whitespace-pre-wrap break-all rounded-xl bg-secondary/60 p-4 font-mono text-sm text-foreground"
-          >
-            {{ order.fulfillment.payload }}
-          </div>
-          <div
-            v-else
-            class="mt-3 rounded-xl border border-dashed bg-secondary/35 p-4 text-xs leading-relaxed text-muted-foreground"
-          >
-            {{ t(receiptPlaceholderKey(order.status)) }}
-          </div>
-
-          <div v-if="order.fulfillment.status === 'delivered' && instructionBlocks(order.items).length" class="mt-4 space-y-3">
-            <div
-              v-for="(block, bi) in instructionBlocks(order.items)"
-              :key="`guest-order-inst-${bi}`"
-              class="rounded-xl bg-secondary/60 p-4"
-            >
-              <div class="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Info class="h-4 w-4" :stroke-width="2" />
-                {{ t('orderDetail.instructionsTitle') }}
-              </div>
-              <div class="prose prose-sm max-w-none break-words text-muted-foreground dark:prose-invert [&_img]:max-h-80 [&_img]:w-auto" v-html="block.html"></div>
-            </div>
-          </div>
-        </div>
-
         <div
-          v-else-if="!(order.children && order.children.length > 0) && ['paid', 'fulfilling'].includes(order.status)"
+          v-if="!receipt && !hasSplitOrders && ['paid', 'fulfilling'].includes(order.status)"
           class="theme-float rounded-2xl bg-card p-5 md:p-6"
         >
           <h2 class="text-base font-bold">{{ t('orderDetail.fulfillmentTitle') }}</h2>
@@ -143,7 +80,7 @@
         </div>
 
         <!-- 3. 子订单 -->
-        <div v-if="order.children && order.children.length > 0" class="theme-float rounded-2xl bg-card p-5 md:p-6">
+        <div v-if="hasSplitOrders" class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-base font-bold">{{ t('orderDetail.childOrdersTitle') }}</h2>
           <div class="space-y-4">
             <div v-for="child in order.children" :key="child.id" class="rounded-xl border bg-secondary/45 p-4">
@@ -349,6 +286,8 @@
           <div v-else class="text-sm text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
         </div>
 
+        <GuestLookupCard v-if="auth.order_password" :order-no="order.order_no" :auth="auth" />
+
         <!-- 5. 退款记录 -->
         <div v-if="showRefundRecordsCard" class="theme-float rounded-2xl bg-card p-5 md:p-6">
           <h2 class="mb-4 text-base font-bold">{{ t('orderDetail.refundRecordsTitle') }}</h2>
@@ -440,6 +379,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { ArrowLeft, ChevronDown, Copy, Check, Download, Info, Image as ImageIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -448,7 +388,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import OrderFulfillmentTimeline from '../components/order/OrderFulfillmentTimeline.vue'
-import { receiptPlaceholderKey } from '../utils/orderProgress'
+import GuestLookupCard from '../components/order/GuestLookupCard.vue'
+import OrderReceipt from '../components/order/OrderReceipt.vue'
+import { receiptPlaceholderKey, resolveOrderReceipt } from '../utils/orderProgress'
 import { useGuestOrderDetail } from '../composables/useGuestOrderDetail'
 
 const { t } = useI18n()
@@ -464,4 +406,8 @@ const {
   fulfillmentDeliveryLines, instructionBlocks, isFulfillmentTruncated,
   fulfillmentCopied, handleCopyFulfillment,
 } = useGuestOrderDetail()
+
+const receipt = computed(() => resolveOrderReceipt(order.value))
+// 只有一个子订单时，内容和主订单完全重复，不再单独列出
+const hasSplitOrders = computed(() => (order.value?.children?.length ?? 0) > 1)
 </script>

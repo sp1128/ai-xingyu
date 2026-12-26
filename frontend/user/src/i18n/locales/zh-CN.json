@@ -178,7 +178,8 @@
         "payDesc": "可用的支付方式会在结算页列出",
         "track": "邮箱收卡密，自助充值",
         "trackDesc": "通常24小时内把卡密和自助充值地址发到收货邮箱，按邮件说明自助充值"
-      }
+      },
+      "ledeShort": "付款后通常 24 小时内发到邮箱，自己充值"
     }
   },
   "products": {
@@ -1344,7 +1345,9 @@
       "failed": "失败",
       "expired": "已过期"
     },
-    "redirectBlockedTip": "浏览器拦截了支付页面打开，请点击下方「打开支付链接」在新标签页完成支付。"
+    "redirectBlockedTip": "付款页面没有自动打开，请再点一次付款按钮。",
+    "openingPage": "正在打开付款页面…",
+    "backupChannelName": "{name}（备用{index}）"
   },
   "resellerConsole": {
     "title": "分销中心",
@@ -1725,13 +1728,13 @@
   },
   "guestOrders": {
     "title": "游客订单查询",
-    "subtitle": "输入邮箱与订单密码查看历史订单",
+    "subtitle": "输入收货邮箱和查单码（以前自己设的订单密码也可以）",
     "emailPlaceholder": "邮箱",
-    "passwordPlaceholder": "订单密码",
+    "passwordPlaceholder": "查单码 / 订单密码",
     "orderNoPlaceholder": "订单号（可选）",
     "savedHint": "已保存邮箱：{email}",
     "clearSaved": "清除已保存信息",
-    "tip": "请输入下单时的邮箱与订单密码",
+    "tip": "没有查单码？卡密会直接发到收货邮箱，也可以联系客服查询。",
     "search": "查询订单",
     "searching": "查询中...",
     "empty": "暂无订单记录",
@@ -1837,7 +1840,7 @@
     "card": {
       "skuPreviewLabel": "可选规格（点击直达选购）",
       "priceFrom": "起",
-      "selectPlan": "立即选购",
+      "selectPlan": "购买",
       "moreSkus": "+{count} 个规格"
     },
     "directBuy": {
@@ -1848,24 +1851,31 @@
       "proceedToPayWithAmount": "立即前往支付 · {amount}",
       "addToCartHint": "加入购物车（多件合买）",
       "guestFriendlyHint": "支持免注册直接下单 · 下一步选择支付方式",
-      "assuranceTitle": "购买须知"
+      "assuranceTitle": "购买须知",
+      "pay": "支付 {amount}",
+      "couponAfterEmail": "填好收货邮箱后会自动计算优惠"
     },
     "checkout": {
       "prefilledSummaryTitle": "核对订单信息",
       "prefilledSummaryHint": "请仔细核对，我们会按下方信息处理订单",
       "editManualInfo": "修改信息",
       "doneEditingManualInfo": "完成核对",
-      "syncGuestEmail": "收货邮箱与上方填写的邮箱相同",
-      "guestCredentialTitle": "收货邮箱与查单密码（免注册下单）",
-      "guestAutoSaveHint": "请记住订单密码：关闭本页面后，需要用邮箱和订单密码查单。",
+      "guestCredentialTitle": "收货邮箱（免注册下单）",
+      "guestAutoSaveHint": "不用设置密码。下单后会显示查单码，换设备时用邮箱和查单码查订单。",
       "toggleCouponOpen": "有优惠码？点击输入",
       "toggleCouponClose": "收起优惠码",
-      "couponAppliedBadge": "已填优惠码：{code}"
+      "couponAppliedBadge": "已填优惠码：{code}",
+      "guestEmailFromForm": "卡密会发到上方填写的邮箱。"
     },
     "payment": {
-      "guestSavedBanner": "请保存单号 #{orderNo}，关闭本页面后可用邮箱和订单密码查单",
-      "copyOrderBackup": "复制单号备份",
-      "orderNoCopied": "订单号已复制：{orderNo}"
+      "orderNoCopied": "订单号已复制：{orderNo}",
+      "waiting": "等待付款",
+      "open": "打开{name}付款",
+      "reopen": "重新打开{name}付款",
+      "openHint": "付款页会在新标签页打开。付完回到这里，页面会自动更新。",
+      "openedHint": "付款页已在新标签页打开。付完回到这里，页面会自动更新。",
+      "paidRefresh": "我已付款，刷新",
+      "copyOrderNo": "复制"
     },
     "timeline": {
       "step1": "提交订单",
@@ -1884,7 +1894,7 @@
       "headlineProcessingAuto": "已收到您的付款，系统正在为您准备交付内容",
       "descProcessingAuto": "请稍候或刷新页面查看下方交付内容。",
       "headlineDone": "卡密已发货，请自助充值",
-      "descDone": "请在下方或收货邮箱查看交付内容，并按说明自助充值。如需帮助，请复制单号联系客服。",
+      "descDone": "请在本页或收货邮箱查看交付内容，并按说明自助充值。如需帮助，请复制单号联系客服。",
       "headlineClosed": "订单已关闭",
       "descClosed": "如需购买，可返回首页重新下单。",
       "copyAndContact": "复制单号联系客服",
@@ -1908,6 +1918,17 @@
       "warrantyLabel": "质保 {days} 天：",
       "warrantyLabelPartial": "质保 {days} 天（仅限标有质保的商品）：",
       "warrantyBody": "质保期内会员掉订阅可免费补。账号被封不在质保范围内。质保只补不退款。"
+    },
+    "guestCode": {
+      "label": "查单码",
+      "copy": "复制查单信息",
+      "hint": "关闭页面或换设备后，用收货邮箱和查单码就能查到订单，建议先复制保存。",
+      "copyText": "订单号：{orderNo}\n收货邮箱：{email}\n查单码：{code}"
+    },
+    "receipt": {
+      "title": "卡密和充值地址",
+      "copy": "复制卡密",
+      "openLink": "打开充值地址"
     }
   }
 }

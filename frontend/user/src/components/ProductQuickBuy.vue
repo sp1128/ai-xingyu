@@ -165,7 +165,7 @@
             <div class="h-px bg-border -mx-4 md:-mx-5 mb-4" />
 
             <!-- Product description -->
-            <p v-if="productDescription" class="mb-4 text-xs leading-relaxed text-muted-foreground line-clamp-3">
+            <p v-if="productDescription && !directPay" class="mb-4 text-xs leading-relaxed text-muted-foreground line-clamp-3">
               {{ productDescription }}
             </p>
 
@@ -241,7 +241,7 @@
             </div>
 
             <!-- 单规格时紧凑显示库存 -->
-            <div v-else-if="selectedSku" class="mb-4 flex items-center gap-2 text-xs">
+            <div v-else-if="selectedSku && !directPay" class="mb-4 flex items-center gap-2 text-xs">
               <span class="text-muted-foreground">{{ t('quickBuy.stock') }}:</span>
               <span
                 class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
@@ -259,6 +259,7 @@
                 :fields="manualFields"
                 :errors="manualValidation.errors"
                 :show-errors="manualSubmitAttempted"
+                :compact="directPay"
               />
             </div>
             <div
@@ -300,6 +301,19 @@
               </div>
             </div>
 
+            <!-- 在面板里直接完成付款，不再进结算页 -->
+            <DirectCheckout
+              v-if="directPay && selectedSku"
+              class="mb-4"
+              :item="directItem"
+              :manual-values="manualValues"
+              :has-manual-email="hasManualEmail"
+              :estimated-total="estimatedTotal"
+              :disabled="!canPurchase || quantityExceeded"
+              :action-target="actionTarget"
+              @attempt="handleDirectAttempt"
+            />
+
             <!-- Warning -->
             <p v-if="stockBelowMinPurchase" class="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
               {{ t('productDetail.stockBelowMinPurchase', { count: effectiveMin }) }}
@@ -325,6 +339,19 @@
                 @click="goToDetail"
               >
                 {{ t('quickBuy.viewDetail') }}
+              </Button>
+            </div>
+            <div v-else-if="directPay" class="flex items-center gap-2.5">
+              <div ref="actionTarget" class="min-w-0 flex-1"></div>
+              <Button
+                variant="secondary"
+                :disabled="!canPurchase"
+                class="h-12 w-12 shrink-0 rounded-xl px-0"
+                :title="t('storefront.directBuy.addToCartHint')"
+                :aria-label="t('storefront.directBuy.addToCartHint')"
+                @click="handleAddToCart"
+              >
+                <ShoppingCart class="h-4 w-4" />
               </Button>
             </div>
             <div v-else class="space-y-2">
@@ -364,11 +391,11 @@
 
 
 <script setup lang="ts">
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
-import { useCartStore } from '../stores/cart'
+import { useCartStore, type CartItem } from '../stores/cart'
 import { useBuyNowStore } from '../stores/buyNow'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
@@ -383,6 +410,7 @@ import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { normalizeAutoStock, resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { toast } from '../composables/useToast'
+import DirectCheckout from './checkout/DirectCheckout.vue'
 import ProductDirectManualFields from './product/ProductDirectManualFields.vue'
 import { ArrowRight, X, Tag, Minus, Plus, ShoppingCart, Zap } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -392,8 +420,11 @@ const props = withDefaults(defineProps<{
   product: any
   visible: boolean
   initialSkuId?: number
+  /** 在面板里直接选支付方式并付款；否则点按钮进结算页 */
+  direct?: boolean
 }>(), {
   initialSkuId: 0,
+  direct: false,
 })
 
 const emit = defineEmits<{
@@ -648,7 +679,7 @@ const manualValidation = computed(() =>
   validateSingleProductManualValues(manualFields.value, manualValues.value, appStore.locale, t)
 )
 
-const directPayButtonLabel = computed(() => {
+const estimatedTotal = computed(() => {
   let unitRaw: any = props.product?.price_amount
   if (selectedSku.value && hasSelectedSkuWholesalePrice.value) {
     unitRaw = selectedSkuWholesaleFinalPrice.value
@@ -662,9 +693,12 @@ const directPayButtonLabel = computed(() => {
     unitRaw = getPromotionPriceAmount(props.product)
   }
   const unitCents = amountToCents(unitRaw)
-  if (unitCents === null) return t('storefront.directBuy.proceedToPay')
-  const totalDisplay = formatPrice(centsToAmount(unitCents * quantity.value), siteCurrency.value)
-  return t('storefront.directBuy.proceedToPayWithAmount', { amount: totalDisplay })
+  return unitCents === null ? '' : centsToAmount(unitCents * quantity.value)
+})
+
+const directPayButtonLabel = computed(() => {
+  if (!estimatedTotal.value) return t('storefront.directBuy.proceedToPay')
+  return t('storefront.directBuy.proceedToPayWithAmount', { amount: formatPrice(estimatedTotal.value, siteCurrency.value) })
 })
 
 const syncSelectedSku = () => {
@@ -884,32 +918,10 @@ const handleAddToCart = () => {
   close()
 }
 
-const handleBuyNow = () => {
-  purchaseWarning.value = ''
-  if (!canPurchase.value) return
-  if (!props.product) return
-
-  if (manualFields.value.length > 0 && !manualValidation.value.valid) {
-    manualSubmitAttempted.value = true
-    return
-  }
-
+const buildBuyNowItem = (): CartItem => {
   const sku = selectedSku.value
-  const available = skuAvailableStock(sku)
-  const productLimit = normalizeOptionalLimitNumber(props.product?.max_purchase_quantity)
-  let limit: number | null = productLimit
-  if (available !== null) {
-    limit = limit === null ? available : Math.min(limit, available)
-  }
-  if (limit !== null && quantity.value > limit) {
-    purchaseWarning.value = available !== null && limit === available && (productLimit === null || available <= productLimit)
-      ? (available > 0 ? t('productDetail.addCartStockExceeded', { count: available }) : t('productDetail.stockUnavailable'))
-      : t('productDetail.addCartLimitExceeded', { count: limit })
-    return
-  }
-
   const images = getProductImages()
-  buyNowStore.setItem({
+  return {
     productId: props.product.id,
     skuId: normalizeSkuId(sku?.id),
     skuCode: String(sku?.sku_code || ''),
@@ -938,7 +950,54 @@ const handleBuyNow = () => {
     manualFormSchema: props.product.manual_form_schema || {},
     paymentChannelIds: Array.isArray(props.product.payment_channel_ids) && props.product.payment_channel_ids.length > 0 ? props.product.payment_channel_ids : undefined,
     quantity: quantity.value,
-  }, manualFields.value.length > 0 ? manualValues.value : null)
+  }
+}
+
+/** 游客下单要过验证码时，仍走结算页完成验证 */
+const guestCaptchaRequired = computed(() => {
+  const captcha = appStore.config?.captcha
+  return !userAuthStore.isAuthenticated
+    && Boolean(captcha?.scenes?.guest_create_order)
+    && String(captcha?.provider || 'none') !== 'none'
+})
+const directPay = computed(() => props.direct && !requiresLogin.value && !isSoldOut(props.product) && !guestCaptchaRequired.value)
+const directItem = computed(buildBuyNowItem)
+const hasManualEmail = computed(() => manualFields.value.some((field) => field.type === 'email' && field.required))
+const quantityExceeded = computed(() => effectiveLimit.value !== null && quantity.value > effectiveLimit.value)
+const actionTarget = ref<HTMLElement | null>(null)
+
+const handleDirectAttempt = async () => {
+  manualSubmitAttempted.value = true
+  if (manualValidation.value.valid) return
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-direct-field-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+const handleBuyNow = () => {
+  purchaseWarning.value = ''
+  if (!canPurchase.value) return
+  if (!props.product) return
+
+  if (manualFields.value.length > 0 && !manualValidation.value.valid) {
+    manualSubmitAttempted.value = true
+    return
+  }
+
+  const sku = selectedSku.value
+  const available = skuAvailableStock(sku)
+  const productLimit = normalizeOptionalLimitNumber(props.product?.max_purchase_quantity)
+  let limit: number | null = productLimit
+  if (available !== null) {
+    limit = limit === null ? available : Math.min(limit, available)
+  }
+  if (limit !== null && quantity.value > limit) {
+    purchaseWarning.value = available !== null && limit === available && (productLimit === null || available <= productLimit)
+      ? (available > 0 ? t('productDetail.addCartStockExceeded', { count: available }) : t('productDetail.stockUnavailable'))
+      : t('productDetail.addCartLimitExceeded', { count: limit })
+    return
+  }
+
+  buyNowStore.setItem(buildBuyNowItem(), manualFields.value.length > 0 ? manualValues.value : null)
   close()
   router.push('/checkout?mode=buynow')
 }

@@ -17,7 +17,7 @@
           type="button"
           class="flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           :class="supportSheetOpen ? 'font-semibold text-primary' : 'text-muted-foreground'"
-          @click="supportSheetOpen = true"
+          @click="openSupport"
         >
           <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />
           <span>{{ item.label }}</span>
@@ -91,6 +91,15 @@
         </div>
 
         <div class="space-y-2">
+          <button
+            v-if="liveChatAvailable"
+            type="button"
+            class="flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
+            @click="openLiveChat"
+          >
+            <span>{{ t('storefront.nav.support') }}</span>
+            <MessageCircle class="h-4 w-4" aria-hidden="true" />
+          </button>
           <a
             v-if="contactConfig?.telegram"
             :href="contactConfig.telegram"
@@ -140,10 +149,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ClipboardList, ExternalLink, Headphones, LayoutGrid, Mail, ShoppingCart, User, X } from 'lucide-vue-next'
+import { ClipboardList, ExternalLink, Headphones, LayoutGrid, Mail, MessageCircle, ShoppingCart, User, X } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { useCartStore } from '../stores/cart'
 import { useUserAuthStore } from '../stores/userAuth'
@@ -156,11 +165,27 @@ const userAuthStore = useUserAuthStore()
 
 const supportSheetOpen = ref(false)
 
+// 站点脚本里接入的 Chatwoot 在线客服。小屏上它的悬浮气泡会挡住商品和付款按钮，
+// 所以收起气泡，从这里打开（见 style.css）
+const chatwoot = () => (window as Window & { $chatwoot?: { toggle?: (state: 'open') => void } }).$chatwoot
+const liveChatAvailable = ref(false)
+const openSupport = () => {
+  liveChatAvailable.value = typeof chatwoot()?.toggle === 'function'
+  supportSheetOpen.value = true
+}
+const openLiveChat = () => {
+  supportSheetOpen.value = false
+  chatwoot()?.toggle?.('open')
+}
+
 const contactConfig = computed(() => appStore.config?.contact)
 const hasContact = computed(() => {
   const c = contactConfig.value
   return Boolean(c?.telegram || c?.whatsapp || c?.email || c?.support_url)
 })
+
+watch(hasContact, (value) => document.body.classList.toggle('support-in-nav', value), { immediate: true })
+onUnmounted(() => document.body.classList.remove('support-in-nav'))
 
 const showFloatingCart = computed(() => {
   if (!hasContact.value || cartStore.totalItems <= 0) return false

@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../i18n/money'
 import { useAppStore } from '../stores/app'
 import { amountToCents, centsToAmount } from '../utils/money'
 import { resolveCardDisplayPrice, resolveMemberPriceAmount } from '../utils/productPricing'
@@ -28,7 +29,7 @@ export function useLocalized() {
     if (cur === null || cur === undefined || cur === '') {
       return displayAmount
     }
-    return `${displayAmount} ${cur}`
+    return formatMoneyText(displayAmount, cur)
   }
 
   return { getLocalizedText, siteCurrency, formatPrice }

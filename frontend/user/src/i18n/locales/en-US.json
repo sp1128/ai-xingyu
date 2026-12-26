@@ -178,7 +178,8 @@
         "payDesc": "Available payment methods are listed at checkout",
         "track": "Key by email, redeem yourself",
         "trackDesc": "Key and redemption link emailed usually within 24 hours; follow the email to redeem"
-      }
+      },
+      "ledeShort": "Emailed usually within 24 hours, redeem it yourself"
     }
   },
   "products": {
@@ -1399,7 +1400,9 @@
       "failed": "Failed",
       "expired": "Expired"
     },
-    "redirectBlockedTip": "Your browser blocked the payment tab. Click \"Open payment link\" below to pay in a new tab."
+    "redirectBlockedTip": "The payment page did not open. Please tap the pay button again.",
+    "openingPage": "Opening the payment page…",
+    "backupChannelName": "{name} (backup{index})"
   },
   "resellerConsole": {
     "title": "Reseller Center",
@@ -1780,13 +1783,13 @@
   },
   "guestOrders": {
     "title": "Guest Order Lookup",
-    "subtitle": "Enter email and order password to view orders",
+    "subtitle": "Enter your email and lookup code (an order password you set earlier also works)",
     "emailPlaceholder": "Email",
-    "passwordPlaceholder": "Order password",
+    "passwordPlaceholder": "Lookup code / order password",
     "orderNoPlaceholder": "Order No (optional)",
     "savedHint": "Saved email: {email}",
     "clearSaved": "Clear saved info",
-    "tip": "Use the email and order password from checkout",
+    "tip": "No lookup code? Your card key is emailed to you, or contact support.",
     "search": "Search orders",
     "searching": "Searching...",
     "empty": "No order records",
@@ -1837,7 +1840,7 @@
     "card": {
       "skuPreviewLabel": "Available plans (click to select)",
       "priceFrom": "from",
-      "selectPlan": "Select Plan",
+      "selectPlan": "Buy",
       "moreSkus": "+{count} more"
     },
     "directBuy": {
@@ -1848,24 +1851,31 @@
       "proceedToPayWithAmount": "Proceed to Pay · {amount}",
       "addToCartHint": "Add to cart (multi-item)",
       "guestFriendlyHint": "No registration required · Choose payment method next",
-      "assuranceTitle": "Before You Buy"
+      "assuranceTitle": "Before You Buy",
+      "pay": "Pay {amount}",
+      "couponAfterEmail": "The discount is calculated once your email is filled in"
     },
     "checkout": {
       "prefilledSummaryTitle": "Check Your Order Details",
       "prefilledSummaryHint": "Please double-check: we will process your order using these details",
       "editManualInfo": "Edit",
       "doneEditingManualInfo": "Done",
-      "syncGuestEmail": "Use the email above as my delivery email",
-      "guestCredentialTitle": "Delivery Email & Order Password (guest checkout)",
-      "guestAutoSaveHint": "Remember your order password: once you close this tab, you will need your email and order password to look up the order.",
+      "guestCredentialTitle": "Delivery email (no sign-up needed)",
+      "guestAutoSaveHint": "No password needed. You will get a lookup code after ordering; use it with your email to find the order on another device.",
       "toggleCouponOpen": "Have a promo code? Enter here",
       "toggleCouponClose": "Hide promo code",
-      "couponAppliedBadge": "Promo code: {code}"
+      "couponAppliedBadge": "Promo code: {code}",
+      "guestEmailFromForm": "Your card key will be sent to the email entered above."
     },
     "payment": {
-      "guestSavedBanner": "Save your order number #{orderNo}. After closing this tab, use your email and order password to look it up",
-      "copyOrderBackup": "Copy Order No.",
-      "orderNoCopied": "Order number copied: {orderNo}"
+      "orderNoCopied": "Order number copied: {orderNo}",
+      "waiting": "Waiting for payment",
+      "open": "Pay with {name}",
+      "reopen": "Reopen {name}",
+      "openHint": "Payment opens in a new tab. Come back here afterwards; this page updates by itself.",
+      "openedHint": "Payment is open in a new tab. Come back here afterwards; this page updates by itself.",
+      "paidRefresh": "I have paid, refresh",
+      "copyOrderNo": "Copy"
     },
     "timeline": {
       "step1": "Order Placed",
@@ -1884,7 +1894,7 @@
       "headlineProcessingAuto": "Payment received — preparing your delivery",
       "descProcessingAuto": "Please wait a moment or refresh to view your delivered items below.",
       "headlineDone": "Your key has been delivered — redeem it yourself",
-      "descDone": "Find the delivered content below or in your email, then follow the instructions to redeem it. Need help? Copy your order number and contact support.",
+      "descDone": "Find the delivered content on this page or in your email, then follow the instructions to redeem it. Need help? Copy your order number and contact support.",
       "headlineClosed": "This order is closed",
       "descClosed": "Return to the storefront if you would like to place a new order.",
       "copyAndContact": "Copy Order No. & Contact Support",
@@ -1908,6 +1918,17 @@
       "warrantyLabel": "{days}-day warranty:",
       "warrantyLabelPartial": "{days}-day warranty (only for products marked with a warranty):",
       "warrantyBody": "If your subscription drops during the warranty period, we will restore it for free. Account bans are not covered. The warranty covers replacement only, not refunds."
+    },
+    "guestCode": {
+      "label": "Lookup code",
+      "copy": "Copy lookup details",
+      "hint": "After closing this page or on another device, use your email and this code to find the order. Save it now.",
+      "copyText": "Order: {orderNo}\nEmail: {email}\nLookup code: {code}"
+    },
+    "receipt": {
+      "title": "Card key and redemption link",
+      "copy": "Copy key",
+      "openLink": "Open redemption page"
     }
   }
 }

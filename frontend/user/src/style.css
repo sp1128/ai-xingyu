@@ -729,3 +729,9 @@ body:not(.vault-tokens):not(.atelier-tokens) .toast-item.bg-card {
   background-color: var(--ui-text-primary);
   color: var(--ui-bg-page);
 }
+/* 小屏底栏已有「联系客服」入口（内含在线客服）时，收起第三方客服气泡，避免挡住商品和付款按钮 */
+@media (max-width: 1023px) {
+  body.support-in-nav .woot-widget-bubble {
+    display: none !important;
+  }
+}

@@ -1,9 +1,12 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NavigationFailureType, isNavigationFailure, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../i18n/money'
 import { guestOrderAPI, paymentAPI, userOrderAPI, walletAPI } from '../api'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
+import { publicChannelName, withPublicChannelNames } from '../utils/paymentChannels'
+import { closePaymentWindow, navigatePaymentWindow, reservePaymentWindow, wasPaymentOpened } from '../utils/paymentWindow'
 import { orderStatusLabel } from '../utils/status'
 import { fulfillmentTypeLabel } from '../utils/fulfillment'
 import { debounceAsync } from '../utils/debounce'
@@ -48,14 +51,6 @@ export function usePayment() {
   const redirecting = ref(false)
   const redirected = ref(false)
   const openedPayWindow = ref(false)
-  // 点击支付时同步预开的空白标签页，支付链接返回后填入，避免异步 window.open 被浏览器拦截。
-  let preopenedPayWindow: Window | null = null
-  const closePreopenedPayWindow = () => {
-    if (preopenedPayWindow && !preopenedPayWindow.closed) {
-      preopenedPayWindow.close()
-    }
-    preopenedPayWindow = null
-  }
   const latestLoaded = ref(false)
   const cachedPayment = ref<any>(null)
   const guestAuth = ref({
@@ -153,7 +148,10 @@ export function usePayment() {
       const allowedSet = new Set(allowedIds.map(Number))
       filtered = filtered.filter((ch: any) => allowedSet.has(Number(ch?.id)))
     }
-    return filtered.filter((ch: any) => !isChannelHiddenForAmount(ch))
+    return withPublicChannelNames(
+      filtered.filter((ch: any) => !isChannelHiddenForAmount(ch)),
+      (name, index) => t('payment.backupChannelName', { name, index: index > 1 ? index : '' }),
+    )
   }
 
   const configReady = computed(() => !appStore.loading && (!!appStore.config || (!isGuest.value && orderPaymentChannelsLoaded.value)))
@@ -766,27 +764,22 @@ export function usePayment() {
   const openPayLinkInCompatibleWindow = (automatic = false) => {
     if (!payLink.value) return
     if (isTelegramMiniApp.value) {
-      closePreopenedPayWindow()
+      closePaymentWindow()
       telegramMiniAppStore.openLink(payLink.value)
     } else if (resolvePaymentLinkNavigationTarget(automatic) === 'current-tab') {
       window.location.assign(payLink.value)
       return
     } else {
       // 网关支付页经常不回跳商城：支付在新标签页打开，原订单页保留并轮询状态。
-      // 先创建同源空白页，让浏览器按规范复制当前标签页的 sessionStorage；
-      // 随后立即切断 opener 再跳转到支付站。这样第三方回跳仍能恢复游客订单，
-      // 同时不给外部收银台保留反向控制原页面的能力。
-      const paymentWindow = (preopenedPayWindow && !preopenedPayWindow.closed)
-        ? preopenedPayWindow
-        : window.open('', '_blank')
-      preopenedPayWindow = null
-      if (!paymentWindow) {
-        // 弹窗被拦截时留在原页（轮询继续），提示用户点「打开支付链接」手动打开。
-        error.value = t('payment.redirectBlockedTip')
-        return
+      if (!navigatePaymentWindow(payLink.value)) {
+        // 先开同源空白页，让新标签页复制当前的 sessionStorage，付完跳回商城时才能恢复游客订单
+        reservePaymentWindow(t('payment.openingPage'))
+        if (!navigatePaymentWindow(payLink.value)) {
+          // 弹窗被拦截时留在原页（轮询继续），提示买家手动打开。
+          error.value = t('payment.redirectBlockedTip')
+          return
+        }
       }
-      paymentWindow.opener = null
-      paymentWindow.location.replace(payLink.value)
     }
     openedPayWindow.value = true
   }
@@ -820,8 +813,10 @@ export function usePayment() {
         startPolling()
         void captureCurrentPayment({ silent: true })
         startCountdown()
-        // 对 redirect / WAP / page 跳转类模式自动进入收银台。
-        if (shouldAutoOpenPaymentLink(data)) {
+        openedPayWindow.value = wasPaymentOpened(orderNoResolved.value)
+        // 普通浏览器里，付款页在下单点击时已经打开；这里没有点击手势，再开新标签页会被拦截，
+        // 由买家点页面上的付款按钮。Telegram 内不受此限制，仍自动打开。
+        if (isTelegramMiniApp.value && shouldAutoOpenPaymentLink(data)) {
           openPayLinkInCompatibleWindow(true)
         }
       }
@@ -999,14 +994,13 @@ export function usePayment() {
     // 在点击手势内同步预开空白标签页，支付链接返回后填入新页，
     // 原订单页保留轮询；若最终是扫码类支付或创建失败，再关掉预开页。
     if (requiresOnlineChannel.value && !isTelegramMiniApp.value) {
-      closePreopenedPayWindow()
-      preopenedPayWindow = window.open('', '_blank')
+      reservePaymentWindow(t('payment.openingPage'))
     }
     submitting.value = true
     try {
       if (isGuest.value) {
         if (!hasGuestAuth.value) {
-          closePreopenedPayWindow()
+          closePaymentWindow()
           error.value = t('payment.guestAuthRequired')
           return
         }
@@ -1034,7 +1028,7 @@ export function usePayment() {
         const response = await paymentAPI.create(payload)
         const created = response.data.data || {}
         if (created.order_paid && !created.payment_id) {
-          closePreopenedPayWindow()
+          closePaymentWindow()
           paymentResult.value = null
           cachedPayment.value = null
           selectedChannelId.value = null
@@ -1061,10 +1055,10 @@ export function usePayment() {
       if (shouldAutoOpenPaymentLink(paymentResult.value)) {
         openPayLinkInCompatibleWindow(true)
       } else {
-        closePreopenedPayWindow()
+        closePaymentWindow()
       }
     } catch (err: any) {
-      closePreopenedPayWindow()
+      closePaymentWindow()
       error.value = err.message || t('payment.createFailed')
     } finally {
       submitting.value = false
@@ -1190,7 +1184,7 @@ export function usePayment() {
     if (currency === null || currency === undefined || currency === '') {
       return String(amount)
     }
-    return `${amount} ${currency}`
+    return formatMoneyText(amount, currency)
   }
 
   const hasDiscountAmount = (amount?: string) => {
@@ -1237,7 +1231,7 @@ export function usePayment() {
 
   const resolveChannelName = (channel?: any, fallbackChannelType?: unknown, apiChannelName?: unknown) => {
     if (channel?.name) return channel.name
-    const name = String(apiChannelName || '').trim()
+    const name = publicChannelName(apiChannelName, fallbackChannelType)
     if (name) return name
     const channelType = String(fallbackChannelType || '').trim()
     if (channelType) return channelTypeLabel(channelType)

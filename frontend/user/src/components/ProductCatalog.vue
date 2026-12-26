@@ -2,7 +2,7 @@
   <div ref="rootRef">
     <div class="container mx-auto px-4">
       <!-- 工具栏：大屏分类胶囊在左、轻量搜索在右并吸顶；小屏分类吸顶 -->
-      <div class="catalog-toolbar contents lg:sticky lg:top-16 lg:z-20 lg:flex lg:items-center lg:gap-6 lg:bg-background/92 lg:py-3 lg:backdrop-blur-md">
+      <div class="catalog-toolbar lg:sticky lg:top-16 lg:z-20 lg:flex lg:items-center lg:gap-6 lg:bg-background/92 lg:py-3 lg:backdrop-blur-md" :class="showFilters ? 'contents' : 'hidden'">
         <div class="relative lg:order-2 lg:ml-auto lg:w-64 lg:shrink-0">
           <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
@@ -182,6 +182,7 @@
       :product="quickBuyProduct"
       :initial-sku-id="quickBuyInitialSkuId"
       :visible="quickBuyVisible"
+      direct
       @update:visible="quickBuyVisible = $event"
     />
   </div>
@@ -244,6 +245,12 @@ const {
 })
 
 const groups = useProductListGroups(products, categoryMap)
+
+// 小屏上商品少、又只有一个分类时，搜索和分类没有用处，收起来让商品直接出现在首屏
+const showFilters = computed(() =>
+  Boolean(searchQuery.value) || selectedCategory.value !== null
+  || categoryGroups.value.length > 1 || totalPages.value > 1 || products.value.length > 8
+)
 
 const isList = computed(() => props.layout === 'list')
 // 精选核心款（<=12 款）采用两列旗舰套餐大卡，充分展示规格价格对比；商品很多时自动扩展为三列

@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 import DOMPurify from 'dompurify'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../i18n/money'
 import { useAppStore } from '../stores/app'
 import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '../utils/fulfillment'
@@ -132,7 +133,7 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
     if (currency === null || currency === undefined || currency === '') {
       return String(amount)
     }
-    return `${amount} ${currency}`
+    return formatMoneyText(amount, currency)
   }
 
   const formatDiscountMoney = (amount?: string, currency?: string) => {
