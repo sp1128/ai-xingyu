@@ -63,6 +63,10 @@ func TestParseXingyuTicketRejects(t *testing.T) {
 	if _, err := parseXingyuTicket(wrongAud, good); err == nil {
 		t.Fatal("wrong audience accepted")
 	}
+	longLived := signAsPeer(t, c, "a@b.com", 1, time.Now().Add(time.Hour))
+	if _, err := parseXingyuTicket(c, longLived); err == nil {
+		t.Fatal("long-lived ticket accepted")
+	}
 	if _, err := parseXingyuTicket(c, good+"x"); err == nil {
 		t.Fatal("tampered ticket accepted")
 	}
@@ -71,7 +75,7 @@ func TestParseXingyuTicketRejects(t *testing.T) {
 func TestSignXingyuTicketRoundTripAsPeer(t *testing.T) {
 	// 本站签票 → 以主商城视角（iss/aud 互换）验票
 	c := testXingyuPeerConfig()
-	ticket, err := signXingyuTicket(c, "a@b.com", 7, time.Now())
+	ticket, err := signXingyuTicket(c, "a@b.com", 7, 42, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1142,6 +1142,13 @@
     "xingyuCallback": {
       "processing": "Completing Xingyu sign-in…",
       "failed": "Xingyu sign-in failed or ticket expired, please retry",
+      "linkTitle": "Link your existing account",
+      "linkDesc": "{email} already has a Xingyu AI account. To keep it safe, enter the code we send to this email the first time. After that you will be signed in directly.",
+      "codePlaceholder": "Email code",
+      "sendCode": "Send code",
+      "resendIn": "Resend in {seconds}s",
+      "confirm": "Confirm and sign in",
+      "skip": "Not now, keep browsing",
       "back": "Back to sign in"
     },
     "googleCallback": {

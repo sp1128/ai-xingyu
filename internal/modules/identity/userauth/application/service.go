@@ -158,6 +158,10 @@ type UserLoginResult struct {
 	// InviteRequired 表示第三方身份已验证但需补填邀请码才能建号，InviteTicket 用于提交补全。
 	InviteRequired bool
 	InviteTicket   string
+	// XingyuLinkRequired 表示主商城身份已验证，但同邮箱账号需要邮箱验证码确认后才能关联。
+	XingyuLinkRequired bool
+	XingyuLinkTicket   string
+	XingyuLinkEmail    string
 }
 
 const (

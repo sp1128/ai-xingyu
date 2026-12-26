@@ -16,6 +16,9 @@ export const userAuthAPI = {
         userApi.post('/auth/telegram/oidc/callback', data),
     googleLogin: (data: GoogleCredentialPayload) => userApi.post('/auth/google/login', data),
     xingyuLogin: (data: { ticket: string }) => userApi.post('/auth/xingyu/callback', data),
+    xingyuLinkCode: (data: { link_ticket: string }) => userApi.post('/auth/xingyu/link/code', data),
+    xingyuLinkConfirm: (data: { link_ticket: string; code: string }) =>
+        userApi.post('/auth/xingyu/link/confirm', data),
     xingyuTicket: () => userApi.post('/me/xingyu/ticket', {}),
     googleRedirectIntent: () =>
         userApi.post(GOOGLE_REDIRECT_API_PATHS.loginIntent, {}, { credentials: 'include' }),

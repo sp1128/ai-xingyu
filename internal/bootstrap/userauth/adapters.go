@@ -148,6 +148,18 @@ func (a userXingyuTransportAdapter) LoginWithXingyuTicket(ctx context.Context, t
 	return toUserAuthTransportLoginResult(ctx, a.auth, result)
 }
 
+func (a userXingyuTransportAdapter) SendXingyuLinkCode(ctx context.Context, linkTicket, locale string) error {
+	return mapUserAuthTransportError(a.auth.SendXingyuLinkCode(ctx, linkTicket, locale))
+}
+
+func (a userXingyuTransportAdapter) ConfirmXingyuLink(ctx context.Context, linkTicket, code string) (*userauthtransport.AuthLoginResult, error) {
+	result, err := a.auth.ConfirmXingyuLink(ctx, linkTicket, code)
+	if err != nil {
+		return nil, mapUserAuthTransportError(err)
+	}
+	return toUserAuthTransportLoginResult(ctx, a.auth, result)
+}
+
 func (a userXingyuTransportAdapter) IssueXingyuTicket(userID uint) (string, error) {
 	url, err := a.auth.IssueXingyuTicket(userID)
 	return url, mapUserAuthTransportError(err)
@@ -290,6 +302,9 @@ func toUserAuthTransportLoginResult(ctx context.Context, auth *userauthapp.Servi
 		ChallengeExpiresAt: result.ChallengeExpiresAt,
 		InviteRequired:     result.InviteRequired,
 		InviteTicket:       result.InviteTicket,
+		XingyuLinkRequired: result.XingyuLinkRequired,
+		XingyuLinkTicket:   result.XingyuLinkTicket,
+		XingyuLinkEmail:    result.XingyuLinkEmail,
 	}, nil
 }
 
@@ -670,6 +685,7 @@ func mapUserAuthTransportError(err error) error {
 		{userauthapp.ErrXingyuAuthDisabled, userauthtransport.ErrXingyuAuthDisabled},
 		{userauthapp.ErrXingyuTicketInvalid, userauthtransport.ErrXingyuTicketInvalid},
 		{userauthapp.ErrXingyuTicketReplay, userauthtransport.ErrXingyuTicketReplay},
+		{userauthapp.ErrXingyuLinkTicketInvalid, userauthtransport.ErrXingyuLinkTicketInvalid},
 		{userauthapp.ErrGoogleUnbindLocked, userauthtransport.ErrGoogleUnbindLocked},
 		{userauthapp.ErrGoogleRedirectUnavailable, userauthtransport.ErrGoogleRedirectUnavailable},
 		{userauthapp.ErrGoogleRedirectSessionExpired, userauthtransport.ErrGoogleRedirectSessionExpired},
