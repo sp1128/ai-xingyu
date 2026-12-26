@@ -199,8 +199,7 @@ const router = createRouter({
         {
             path: '/me/wallet',
             name: 'personal-center-wallet',
-            component: templateView('PersonalCenter', () => import('../views/PersonalCenter.vue')),
-            props: { section: 'wallet' },
+            redirect: '/me',
             meta: { requiresUserAuth: true }
         },
         {
@@ -213,8 +212,7 @@ const router = createRouter({
         {
             path: '/me/api',
             name: 'personal-center-api',
-            component: templateView('PersonalCenter', () => import('../views/PersonalCenter.vue')),
-            props: { section: 'api' },
+            redirect: '/me',
             meta: { requiresUserAuth: true }
         },
         {
@@ -227,7 +225,7 @@ const router = createRouter({
         {
             path: '/me/reseller',
             name: 'personal-center-reseller',
-            redirect: '/reseller',
+            redirect: '/me',
             meta: { requiresUserAuth: true, resellerConsole: true }
         },
         {

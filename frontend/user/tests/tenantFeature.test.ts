@@ -10,12 +10,12 @@ const sections = [
   { key: 'wallet' },
 ]
 
-test('main site exposes affiliate entry and reseller console for reseller owners', () => {
+test('main site exposes affiliate entry and hides reseller/api/wallet entries', () => {
   const visible = filterVisiblePersonalSections(sections, {
     isResellerTenant: false,
     canAccessResellerConsole: true,
   })
-  assert.deepEqual(visible.map((item) => item.key), ['overview', 'orders', 'affiliate', 'reseller', 'wallet'])
+  assert.deepEqual(visible.map((item) => item.key), ['overview', 'orders', 'affiliate'])
 })
 
 test('reseller subsite hides affiliate entry', () => {
@@ -23,7 +23,7 @@ test('reseller subsite hides affiliate entry', () => {
     isResellerTenant: true,
     canAccessResellerConsole: false,
   })
-  assert.deepEqual(visible.map((item) => item.key), ['overview', 'orders', 'wallet'])
+  assert.deepEqual(visible.map((item) => item.key), ['overview', 'orders'])
 })
 
 test('non-reseller users never see the reseller console entry', () => {

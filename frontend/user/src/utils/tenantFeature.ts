@@ -14,7 +14,8 @@ export function filterVisiblePersonalSections<T extends { key: string }>(
   options: { isResellerTenant: boolean; canAccessResellerConsole: boolean },
 ): T[] {
   return items.filter((item) => {
-    if (item.key === 'reseller') return options.canAccessResellerConsole
+    // 本站不开放分销、API 对接与钱包充值，个人中心不展示这三个入口。
+    if (item.key === 'reseller' || item.key === 'api' || item.key === 'wallet') return false
     if (item.key === 'affiliate') return isAffiliateAvailableOnSite(options.isResellerTenant)
     return true
   })
