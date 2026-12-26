@@ -25,6 +25,17 @@
 
       <!-- Right Side Actions -->
       <div class="ml-auto flex shrink-0 items-center gap-1.5">
+        <!-- 星屿机场入口：访客和手机端也始终可见 -->
+        <button
+          v-if="showXingyuStore"
+          type="button"
+          class="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1d4ed8] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#1e40af] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          @click="goXingyuStore"
+        >
+          <Globe class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{{ t('navbar.xingyuStore') }}</span>
+        </button>
+
         <!-- 查单 / 进度（核心高频回访动作，提升为带状态点的主胶囊） -->
         <router-link
           :to="orderLookupPath"
@@ -113,7 +124,6 @@
           </Button>
         </template>
         <template v-else>
-          <Button v-if="showXingyuStore" variant="ghost" :class="actionLink" @click="goXingyuStore">{{ t('navbar.xingyuStore') }}</Button>
           <Button as-child variant="ghost" :class="actionLink">
             <router-link to="/me">{{ t('navbar.personalCenter') }}</router-link>
           </Button>
@@ -212,13 +222,6 @@
             </Button>
           </template>
 
-          <Button v-if="userAuthStore.isAuthenticated && showXingyuStore" variant="ghost"
-            class="w-full justify-start gap-3 h-auto py-3 rounded-xl text-sm text-muted-foreground [&_svg]:size-5"
-            @click="goXingyuStore">
-            <ExternalLink class="shrink-0 opacity-60" />
-            {{ t('navbar.xingyuStore') }}
-          </Button>
-
           <!-- Logout (login/me already in bottom nav) -->
           <Button v-if="userAuthStore.isAuthenticated" variant="ghost"
             class="w-full justify-start gap-3 h-auto py-3 rounded-xl text-sm text-destructive hover:text-destructive hover:bg-destructive/10 [&_svg]:size-5"
@@ -259,9 +262,9 @@ import { useTheme } from '../utils/theme'
 import { getImageUrl } from '../utils/image'
 import { loadGuestOrderAuth } from '../utils/guestOrderAuth'
 import { useNavConfig } from '../composables/useNavConfig'
-import { userAuthAPI } from '../api/auth'
+import { useXingyuStore } from '../composables/useXingyuStore'
 import {
-  Check, ClipboardList, ExternalLink, Headphones, Languages, LogOut, Mail, Menu, Moon, ShoppingCart, Sun, X,
+  Check, ClipboardList, ExternalLink, Globe, Headphones, Languages, LogOut, Mail, Menu, Moon, ShoppingCart, Sun, X,
 } from 'lucide-vue-next'
 import BrandMark from './BrandMark.vue'
 import { Button } from '@/components/ui/button'
@@ -308,14 +311,7 @@ watch(
 )
 const hasOrderHintDot = computed(() => userAuthStore.isAuthenticated || hasSavedGuestOrder.value)
 
-const showXingyuStore = computed(() => Boolean((appStore.config as any)?.xingyu_auth?.peer_enabled))
-const goXingyuStore = async () => {
-  try {
-    const res: any = await userAuthAPI.xingyuTicket()
-    const url = String(res?.data?.redirect_url || res?.redirect_url || '').trim()
-    if (url) window.location.href = url
-  } catch { /* 票据签发失败时留在本页 */ }
-}
+const { showXingyuStore, goXingyuStore } = useXingyuStore()
 
 const contactConfig = computed(() => appStore.config?.contact)
 const hasContact = computed(() => {

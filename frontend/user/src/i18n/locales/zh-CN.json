@@ -1004,6 +1004,15 @@
       "cancel": "取消"
     }
   },
+  "xingyuStore": {
+    "title": "星屿机场",
+    "desc": "用同一个账号，点一下直接登录，不用再注册",
+    "action": "去看看",
+    "jumping": "正在前往星屿机场…",
+    "jumpingShort": "跳转中",
+    "failed": "暂时无法跳转到星屿机场，请稍后重试",
+    "backHome": "返回首页"
+  },
   "auth": {
     "common": {
       "sendCode": "发送验证码",
@@ -1045,8 +1054,8 @@
       "telegramOidcHint": "将跳转到 Telegram 完成授权后返回",
       "googleLoading": "正在加载 Google 登录",
       "googleHint": "通过 Google 官方授权完成安全登录",
-      "xingyuButton": "用星屿账号登录",
-      "xingyuHint": "星屿商城账号免注册直接登录",
+      "xingyuButton": "用星屿机场账号登录",
+      "xingyuHint": "已有星屿机场账号，免注册直接登录",
       "googleLoginFailed": "Google 登录失败，请稍后重试",
       "googleWidgetLoadFailed": "Google 登录组件加载失败，请刷新后重试",
       "googleInvalidCredential": "Google 返回的登录凭据无效，请重试",

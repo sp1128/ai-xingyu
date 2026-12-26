@@ -1059,6 +1059,15 @@
       "cancel": "取消"
     }
   },
+  "xingyuStore": {
+    "title": "星嶼機場",
+    "desc": "用同一個帳號，點一下直接登入，不用再註冊",
+    "action": "去看看",
+    "jumping": "正在前往星嶼機場…",
+    "jumpingShort": "跳轉中",
+    "failed": "暫時無法跳轉到星嶼機場，請稍後重試",
+    "backHome": "返回首頁"
+  },
   "auth": {
     "common": {
       "sendCode": "發送驗證碼",
@@ -1100,8 +1109,8 @@
       "telegramOidcHint": "將跳轉到 Telegram 完成授權後返回",
       "googleLoading": "正在載入 Google 登入",
       "googleHint": "透過 Google 官方授權完成安全登入",
-      "xingyuButton": "用星嶼帳號登入",
-      "xingyuHint": "星嶼商城帳號免註冊直接登入",
+      "xingyuButton": "用星嶼機場帳號登入",
+      "xingyuHint": "已有星嶼機場帳號，免註冊直接登入",
       "googleLoginFailed": "Google 登入失敗，請稍後重試",
       "googleWidgetLoadFailed": "Google 登入元件載入失敗，請重新整理後重試",
       "googleInvalidCredential": "Google 回傳的登入憑據無效，請重試",

@@ -20,6 +20,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserAuthStore } from '../../stores/userAuth'
+import { safeReturnPath } from '../../utils/xingyuBridge'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -30,6 +31,7 @@ const errMsg = ref('')
 
 onMounted(async () => {
   const ticket = typeof route.query.ticket === 'string' ? route.query.ticket.trim() : ''
+  const returnPath = safeReturnPath(route.query.redirect, '/me/orders')
   // 票据只用一次，立即从地址栏抹掉，避免留在历史记录里
   window.history.replaceState(null, '', route.path)
   if (!ticket) {
@@ -40,10 +42,10 @@ onMounted(async () => {
   try {
     const result = await userAuthStore.xingyuLogin(ticket)
     if (result.requiresTotp) {
-      await router.replace({ path: '/auth/login', query: { xingyu2fa: '1' } })
+      await router.replace({ path: '/auth/login', query: { xingyu2fa: '1', redirect: returnPath } })
       return
     }
-    await router.replace('/me/orders')
+    await router.replace(returnPath)
   } catch (error: any) {
     errMsg.value = error?.message || t('auth.xingyuCallback.failed')
     loading.value = false

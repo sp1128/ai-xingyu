@@ -114,6 +114,8 @@
       </template>
     </HomeIntro>
 
+    <div class="container mx-auto px-4 pt-3 empty:hidden sm:pt-4"><XingyuStoreBanner /></div>
+
     <ProductCatalog
       class="pb-14 pt-3 sm:pt-5 lg:pt-6"
       :layout="isListMode ? 'list' : 'grid'"
@@ -178,6 +180,7 @@ import { usePageSeo } from '../composables/usePageSeo'
 import { useAppStore } from '../stores/app'
 import ProductCatalog from '../components/ProductCatalog.vue'
 import HomeIntro from '../components/HomeIntro.vue'
+import XingyuStoreBanner from '../components/XingyuStoreBanner.vue'
 import AnnouncementModal from '../components/AnnouncementModal.vue'
 import { useAnnouncement, type HomeAnnouncement } from '../composables/useAnnouncement'
 

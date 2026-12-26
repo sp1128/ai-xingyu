@@ -21,6 +21,7 @@ import {
   storeGoogleRedirectIntent,
   tryBuildGoogleRedirectCredentialCallbackURL,
 } from '../utils/googleRedirect'
+import { buildPeerBridgeURL, safeReturnPath } from '../utils/xingyuBridge'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useFormValidation } from './useFormValidation'
@@ -86,7 +87,10 @@ export function useLogin() {
   const xingyuConfig = computed(() => appStore.config?.xingyu_auth || null)
   const xingyuLoginURL = computed(() => String(xingyuConfig.value?.login_url || '').trim())
   const showXingyuLogin = computed(() => !!xingyuConfig.value?.enabled && xingyuLoginURL.value !== '')
-  const startXingyuLogin = () => { window.location.href = xingyuLoginURL.value }
+  const startXingyuLogin = () => {
+    const target = buildPeerBridgeURL(xingyuLoginURL.value, safeReturnPath(route.query.redirect, '/me/orders'))
+    if (target) window.location.href = target
+  }
   const googleClientID = computed(() => String(googleConfig.value?.client_id || '').trim())
   const googleEnabled = computed(() => !!googleConfig.value?.enabled && googleClientID.value !== '')
   const googleButtonLocale = computed(() => String(appStore.locale || '').trim())

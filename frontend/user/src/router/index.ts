@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
@@ -6,6 +6,7 @@ import { captureAffiliateFromRoute } from '../utils/affiliate'
 import { templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
+import { tryXingyuAutoLogin } from '../utils/xingyuAutoLogin'
 
 type RouteComponentLoader = () => Promise<unknown>
 
@@ -329,6 +330,11 @@ const router = createRouter({
             component: templateView('auth/XingyuCallback', () => import('../views/auth/XingyuCallback.vue')),
         },
         {
+            path: '/auth/xingyu/start',
+            name: 'user-xingyu-start',
+            component: templateView('auth/XingyuStart', () => import('../views/auth/XingyuStart.vue')),
+        },
+        {
             path: GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH,
             name: 'user-google-callback',
             component: templateView('auth/GoogleCallback', () => import('../views/auth/GoogleCallback.vue')),
@@ -389,7 +395,7 @@ const resolvePaymentReturnTarget = (query: Record<string, unknown>): string => {
 }
 
 // Navigation Guard
-router.beforeEach(async (to, _from, next) => {
+router.beforeEach(async (to, from, next) => {
     const userAuthStore = useUserAuthStore()
     const appStore = useAppStore()
     void captureAffiliateFromRoute(to)
@@ -403,6 +409,12 @@ router.beforeEach(async (to, _from, next) => {
     // Ensure config is loaded before checking template mode
     if (!appStore.config) {
         await appStore.loadConfig()
+    }
+
+    // 首次打开页面时，机场那边已登录就自动登录本站；页面即将离开，不再继续导航
+    if (from === START_LOCATION && !userAuthStore.isAuthenticated && !useTelegramMiniAppStore().isMiniApp
+        && tryXingyuAutoLogin(appStore.config?.xingyu_auth, to)) {
+        return
     }
 
     if (to.meta.requiresUserAuth) {
