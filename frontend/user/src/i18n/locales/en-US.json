@@ -323,7 +323,7 @@
     "cart": "Cart",
     "login": "Login",
     "personalCenter": "Personal Center",
-    "xingyuStore": "Xingyu Store",
+    "xingyuStore": "Xingyu Network",
     "guestOrders": "Guest Lookup",
     "logout": "Logout",
     "selectLanguage": "Select Language",
@@ -1059,6 +1059,15 @@
       "cancel": "Cancel"
     }
   },
+  "xingyuStore": {
+    "title": "Xingyu Network",
+    "desc": "Use the same account. One tap signs you in, no registration needed.",
+    "action": "Visit",
+    "jumping": "Taking you to Xingyu Network…",
+    "jumpingShort": "Opening",
+    "failed": "Unable to open Xingyu Network right now. Please try again later.",
+    "backHome": "Back to home"
+  },
   "auth": {
     "common": {
       "sendCode": "Send code",
@@ -1101,7 +1110,7 @@
       "googleLoading": "Loading Google sign-in",
       "googleHint": "Sign in securely with official Google authorization",
       "xingyuButton": "Sign in with Xingyu account",
-      "xingyuHint": "Use your Xingyu store account, no registration needed",
+      "xingyuHint": "Use your Xingyu Network account, no registration needed",
       "googleLoginFailed": "Google sign-in failed, please try again later",
       "googleWidgetLoadFailed": "Failed to load Google sign-in, please refresh and retry",
       "googleInvalidCredential": "Google returned an invalid credential, please try again",

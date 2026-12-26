@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { userAuthAPI } from '../api'
+import { setXingyuAutoLoginOff } from '../utils/xingyuAutoLogin'
 
 export const useUserAuthStore = defineStore('user-auth', () => {
     const router = useRouter()
@@ -31,6 +32,7 @@ export const useUserAuthStore = defineStore('user-auth', () => {
     const setToken = (newToken: string) => {
         token.value = newToken
         localStorage.setItem('user_token', newToken)
+        setXingyuAutoLoginOff(false)
     }
 
     const setUser = (newUser: any) => {
@@ -228,6 +230,8 @@ export const useUserAuthStore = defineStore('user-auth', () => {
 
     const logout = (redirect = '/auth/login') => {
         clearAuth()
+        // 主动退出后不再借机场登录态自动登录，否则退出等于没退
+        setXingyuAutoLoginOff(true)
         router.push(redirect)
     }
 

@@ -61,6 +61,8 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import BackToTop from './components/BackToTop.vue'
 import MobileBottomNav from './components/MobileBottomNav.vue'
+import { useUserAuthStore } from './stores/userAuth'
+import { syncOwnLoginHint } from './utils/xingyuAutoLogin'
 
 // 独立模板外壳按需加载，classic 用户不会拉取其 chunk/样式
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
@@ -81,6 +83,14 @@ if (!shellReady.value) {
   watch(() => appStore.config, (config) => { if (config) shellReady.value = true }, { immediate: true })
   void useRouter().isReady().catch(() => {}).finally(() => { shellReady.value = true })
 }
+
+// 登录状态变化时同步标记 cookie，机场据此自动登录
+const userAuthStore = useUserAuthStore()
+watch(
+  [() => appStore.config?.xingyu_auth, () => userAuthStore.isAuthenticated],
+  ([config, loggedIn]) => syncOwnLoginHint(config, loggedIn),
+  { immediate: true },
+)
 watch(() => appStore.config?.storefront_template, (value) => rememberTemplate(value), { immediate: true })
 </script>
 

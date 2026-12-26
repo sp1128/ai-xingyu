@@ -82,7 +82,7 @@ xingyu_auth:
   peer_issuer: "xingyu350.com"
   audience: "ai.xingyu350.com"
   peer_audience: "xingyu350.com"
-  peer_login_url: ""     # 主商城签票入口，为空时登录页隐藏按钮
+  peer_login_url: ""     # 主商城首页地址（登录与引流入口），为空时隐藏所有入口
   peer_callback_url: ""  # 主商城验票回调
 
 redis:
