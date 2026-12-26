@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useCartStore, type CartItem } from '../stores/cart'
@@ -7,6 +7,11 @@ import { useAppStore } from '../stores/app'
 import { useUserAuthStore } from '../stores/userAuth'
 import { guestOrderAPI, userOrderAPI, walletAPI, type CaptchaPayload } from '../api'
 import { resolveCheckoutChannel } from '../utils/checkoutChannel'
+import { pickFallbackChannelId, withPublicChannelNames } from '../utils/paymentChannels'
+import { closePaymentWindow, markPaymentOpened, navigatePaymentWindow, reservePaymentWindow } from '../utils/paymentWindow'
+import { isCustomerSurchargePayment, isRedirectPaymentInteractionMode, shouldAutoOpenPaymentLink } from '../utils/paymentResumePolicy'
+import { createGuestLookupCode } from '../utils/guestLookupCode'
+import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
 import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
@@ -42,11 +47,20 @@ interface ManualFormProduct {
   skuCount: number
 }
 
+interface UseCheckoutOptions {
+  /** 直接购买面板：结算这一件商品，不经过购物车和结算页 */
+  directItem?: Ref<CartItem | null>
+  /** 直接购买面板里已填写的订单信息 */
+  directManualValues?: Ref<Record<string, any>>
+  /** 简化下单：自动生成游客查单码，并预选支付方式 */
+  express?: boolean
+}
+
 /**
  * 结算页共享逻辑（classic + vault 双模板共用）。
  * 完整保留原 views/Checkout.vue 的行为，仅抽离为 composable。
  */
-export function useCheckout() {
+export function useCheckout(options: UseCheckoutOptions = {}) {
   const router = useRouter()
   const route = useRoute()
   const cartStore = useCartStore()
@@ -58,8 +72,12 @@ export function useCheckout() {
   const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
   const { resolveWholesalePriceAmount } = useProductLabels()
 
-  const isBuyNowMode = computed(() => route.query.mode === 'buynow')
+  const telegramMiniAppStore = useTelegramMiniAppStore()
+
+  const isDirect = options.directItem !== undefined
+  const isBuyNowMode = computed(() => isDirect || route.query.mode === 'buynow')
   const cartItems = computed<CartItem[]>(() => {
+    if (options.directItem) return options.directItem.value ? [options.directItem.value] : []
     if (isBuyNowMode.value) {
       return buyNowStore.item ? [buyNowStore.item] : []
     }
@@ -122,7 +140,10 @@ export function useCheckout() {
         filtered = []
       }
     }
-    return filtered.filter((ch: any) => !isChannelHiddenForAmount(ch))
+    return withPublicChannelNames(
+      filtered.filter((ch: any) => !isChannelHiddenForAmount(ch)),
+      (name, index) => t('payment.backupChannelName', { name, index: index > 1 ? index : '' }),
+    )
   })
 
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
@@ -249,6 +270,7 @@ export function useCheckout() {
 
   const totalCurrency = computed(() => siteCurrency.value || 'CNY')
 
+  const hasPreview = computed(() => preview.value !== null)
   const previewCurrency = computed(() => preview.value?.currency || totalCurrency.value)
   const previewOriginal = computed(() => preview.value?.original_amount ?? totalAmount.value)
   const previewCoupon = computed(() => preview.value?.discount_amount ?? '0')
@@ -412,6 +434,7 @@ export function useCheckout() {
     products.forEach((product) => {
       const key = product.itemKey
       const prefilledSeed =
+        !isDirect &&
         isBuyNowMode.value &&
         buyNowStore.item &&
         buyNowStore.manualFormValues &&
@@ -436,6 +459,13 @@ export function useCheckout() {
     manualFormData.value = nextData
   }, { immediate: true, deep: true })
 
+  if (options.directManualValues) {
+    watch(options.directManualValues, (values) => {
+      const key = manualFormProducts.value[0]?.itemKey
+      if (key) manualFormData.value = { [key]: { ...values } }
+    }, { immediate: true, deep: true })
+  }
+
   const detectedManualEmail = computed(() => {
     for (const product of manualFormProducts.value) {
       const found = extractEmailFromManualValues(product.fields, manualFormData.value[product.itemKey])
@@ -452,6 +482,9 @@ export function useCheckout() {
     }
     if (!detectedManualEmail.value && savedGuest.email && !guestEmail.value) {
       guestEmail.value = savedGuest.email
+    }
+    if (options.express && !guestPassword.value) {
+      guestPassword.value = createGuestLookupCode()
     }
   }
 
@@ -772,7 +805,10 @@ export function useCheckout() {
       couponRefreshing.value = false
       return
     }
-    if (isGuestCheckout.value && (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value)) {
+    if (
+      (isGuestCheckout.value && (!guestEmail.value.trim() || !guestPassword.value.trim() || !guestEmailValid.value))
+      || (isDirect && !manualFormValidation.value.valid)
+    ) {
       preview.value = null
       orderPaymentChannels.value = []
       previewError.value = ''
@@ -842,11 +878,20 @@ export function useCheckout() {
   }
 
   const clearSourceStore = () => {
+    if (isDirect) return
     if (isBuyNowMode.value) {
       buyNowStore.clear()
     } else {
       cartStore.clear()
     }
+  }
+
+  /** 选中的是跳转付款的渠道时，要在点击的同一时刻打开付款标签页 */
+  const shouldReservePaymentWindow = () => {
+    if (!requiresOnlineChannel.value) return false
+    if (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) return false
+    const channel = paymentChannels.value.find((item: any) => Number(item?.id) === Number(selectedChannelId.value))
+    return isRedirectPaymentInteractionMode(channel?.interaction_mode) && !isCustomerSurchargePayment(channel)
   }
 
   const handleSubmit = async () => {
@@ -859,6 +904,11 @@ export function useCheckout() {
     }
 
     submitting.value = true
+    if (!userAuthStore.isAuthenticated) {
+      // 必须早于打开付款标签页：新标签页打开时会复制一份 sessionStorage，付完跳回商城要靠它查单
+      saveGuestOrderAuth({ email: guestEmail.value.trim(), order_password: guestPassword.value })
+    }
+    if (shouldReservePaymentWindow()) reservePaymentWindow(t('payment.openingPage'))
     try {
       await loadPreviewNow()
       if (previewError.value) {
@@ -884,15 +934,15 @@ export function useCheckout() {
           order_password: guestPassword.value,
           captcha_payload: getGuestCaptchaPayload(),
         })
-        saveGuestOrderAuth({
-          email: guestEmail.value.trim(),
-          order_password: guestPassword.value,
-        })
         responseData = response.data.data
       }
 
       if (!responseData?.order_no) {
         throw new Error(t('checkout.errors.submitFailed'))
+      }
+
+      if (shouldAutoOpenPaymentLink(responseData) && navigatePaymentWindow(String(responseData.pay_url).trim())) {
+        markPaymentOpened(String(responseData.order_no))
       }
 
       clearSourceStore()
@@ -912,6 +962,7 @@ export function useCheckout() {
         guestTurnstileToken.value = ''
       }
     } finally {
+      closePaymentWindow()
       submitting.value = false
     }
   }
@@ -952,7 +1003,8 @@ export function useCheckout() {
         channels: paymentChannels.value,
         current: selectedChannelId.value,
         manual: manuallySelected.value,
-        defaultId: appStore.config?.default_payment_channel_id,
+        defaultId: appStore.config?.default_payment_channel_id
+          || (options.express ? pickFallbackChannelId(paymentChannels.value, isChannelDisabledForAmount) : undefined),
         online: requiresOnlineChannel.value && !walletOnlyPayment.value && expectedOnlinePayCents.value > 0,
         disabled: isChannelDisabledForAmount,
       })
@@ -1199,6 +1251,7 @@ export function useCheckout() {
     guestTurnstileRef,
     handleGuestCaptchaConfigStale,
     // preview amounts
+    hasPreview,
     previewCurrency,
     previewOriginal,
     previewCoupon,

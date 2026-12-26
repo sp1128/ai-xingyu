@@ -91,6 +91,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../../i18n/money'
 import { giftCardAPI, type CaptchaPayload, type GiftCardRedeemResult } from '../../api'
 import { useAppStore } from '../../stores/app'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
@@ -130,14 +131,14 @@ const redeemedAmountText = computed(() => {
   const rawAmount = String(lastRedeem.value?.wallet_delta || lastRedeem.value?.gift_card?.amount || '').trim()
   const currency = String(lastRedeem.value?.gift_card?.currency || appStore.config?.currency || 'CNY').trim()
   if (!rawAmount) return '-'
-  return `${rawAmount} ${currency}`
+  return formatMoneyText(rawAmount, currency)
 })
 
 const currentBalanceText = computed(() => {
   const balance = String(lastRedeem.value?.wallet?.balance || '').trim()
   const currency = String(lastRedeem.value?.gift_card?.currency || appStore.config?.currency || 'CNY').trim()
   if (!balance) return '-'
-  return `${balance} ${currency}`
+  return formatMoneyText(balance, currency)
 })
 
 const getCaptchaPayload = (): CaptchaPayload | undefined => {

@@ -243,6 +243,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../../i18n/money'
 import { ShoppingBag, Layers, Clock, CheckCircle2, Wallet } from 'lucide-vue-next'
 import { userOrderAPI } from '../../api'
 import { walletAPI } from '../../api/wallet'
@@ -465,7 +466,7 @@ const rechargeStatusVariant = (status?: string): BadgeTone => {
 const formatMoney = (amount?: string, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
   if (currency === null || currency === undefined || currency === '') return String(amount)
-  return `${amount} ${currency}`
+  return formatMoneyText(amount, currency)
 }
 
 const formatDiscountMoney = (amount?: string, currency?: string) => {

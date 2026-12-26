@@ -116,7 +116,7 @@
           <div class="mt-4 flex items-baseline justify-between border-t pt-4">
             <span class="text-sm text-muted-foreground">{{ t('cart.totalLabel') }}</span>
             <span class="text-[32px] font-bold leading-none tracking-tight tabular-nums">
-              {{ formatPrice(totalAmount, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ totalCurrency }}</span>
+              {{ formatPrice(totalAmount, totalCurrency) }}
             </span>
           </div>
 

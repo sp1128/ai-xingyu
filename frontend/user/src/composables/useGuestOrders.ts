@@ -1,5 +1,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../i18n/money'
 import { guestOrderAPI } from '../api'
 import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { debounceAsync } from '../utils/debounce'
@@ -127,7 +128,7 @@ export function useGuestOrders() {
     if (currency === null || currency === undefined || currency === '') {
       return String(amount)
     }
-    return `${amount} ${currency}`
+    return formatMoneyText(amount, currency)
   }
 
   const formatDiscountMoney = (amount?: string, currency?: string) => {

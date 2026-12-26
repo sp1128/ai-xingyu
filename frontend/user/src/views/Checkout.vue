@@ -53,10 +53,10 @@
                     class="whitespace-nowrap text-[17px] font-bold leading-tight tracking-tight tabular-nums"
                     :class="checkoutItemHasPriceDiscount(item) && 'text-rose-600 dark:text-rose-300'"
                   >
-                    {{ checkoutItemPriceParts(item).integer }}{{ checkoutItemPriceParts(item).decimal }}<span class="ml-1 text-xs font-medium text-muted-foreground">{{ checkoutItemCurrency }}</span>
+                    {{ formatPrice(`${checkoutItemPriceParts(item).integer}${checkoutItemPriceParts(item).decimal}`, checkoutItemCurrency) }}
                   </p>
                   <p v-if="checkoutItemHasPriceDiscount(item)" class="whitespace-nowrap text-xs text-muted-foreground">
-                    <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
+                    <span class="line-through">{{ formatPrice(`${checkoutItemOriginalPriceParts(item).integer}${checkoutItemOriginalPriceParts(item).decimal}`, checkoutItemCurrency) }}</span>
                     {{ t('checkout.discountedPriceLabel') }}
                   </p>
                 </div>
@@ -130,45 +130,23 @@
             </div>
 
             <template v-if="checkoutMode === 'guest'">
-              <label
-                v-if="detectedManualEmail"
-                class="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground"
-              >
-                <Checkbox
-                  :model-value="syncGuestEmailWithManual"
-                  @update:model-value="handleToggleSyncGuestEmail($event === true)"
+              <p v-if="hasManualEmail" class="mt-3 text-sm text-muted-foreground">
+                {{ t('storefront.checkout.guestEmailFromForm') }}
+              </p>
+              <div v-else class="mt-3.5">
+                <label for="checkout-guest-email" class="mb-1.5 block text-xs font-semibold text-muted-foreground">{{ t('checkout.guestEmailLabel') }}</label>
+                <Input
+                  id="checkout-guest-email"
+                  v-model="guestEmail"
+                  type="email"
+                  autocomplete="email"
+                  class="h-11 rounded-lg text-base md:text-sm"
+                  :placeholder="t('checkout.guestEmailPlaceholder')"
+                  :aria-invalid="showEmailError"
+                  aria-describedby="checkout-guest-email-error"
+                  @blur="emailTouched = true"
                 />
-                <span>{{ t('storefront.checkout.syncGuestEmail') }}</span>
-              </label>
-
-              <div class="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div>
-                  <label for="checkout-guest-email" class="mb-1.5 block text-xs font-semibold text-muted-foreground">{{ t('checkout.guestEmailLabel') }}</label>
-                  <Input
-                    id="checkout-guest-email"
-                    :model-value="guestEmail"
-                    type="email"
-                    autocomplete="email"
-                    class="h-10 rounded-lg text-base md:text-sm"
-                    :placeholder="t('checkout.guestEmailPlaceholder')"
-                    :aria-invalid="showEmailError"
-                    aria-describedby="checkout-guest-email-error"
-                    @update:model-value="handleGuestEmailInput(String($event ?? ''))"
-                    @blur="emailTouched = true"
-                  />
-                  <p v-if="showEmailError" id="checkout-guest-email-error" class="mt-1.5 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
-                </div>
-                <div>
-                  <label for="checkout-guest-password" class="mb-1.5 block text-xs font-semibold text-muted-foreground">{{ t('checkout.guestPasswordLabel') }}</label>
-                  <Input
-                    id="checkout-guest-password"
-                    v-model="guestPassword"
-                    type="password"
-                    autocomplete="new-password"
-                    class="h-10 rounded-lg text-base md:text-sm"
-                    :placeholder="t('checkout.errors.guestPasswordTooShort')"
-                  />
-                </div>
+                <p v-if="showEmailError" id="checkout-guest-email-error" class="mt-1.5 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
               </div>
 
               <div v-if="guestCaptchaEnabled" class="mt-4 space-y-2">
@@ -252,7 +230,7 @@
           <div class="mt-4 flex items-baseline justify-between border-t pt-4">
             <span class="text-sm font-medium text-muted-foreground">{{ t('checkout.previewTotal') }}</span>
             <span class="text-3xl font-extrabold leading-none tracking-tight tabular-nums" :class="(previewLoading || couponRefreshing) && 'opacity-40'">
-              {{ formatPrice(previewTotal, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ previewCurrency }}</span>
+              {{ formatPrice(previewTotal, previewCurrency) }}
             </span>
           </div>
           <p v-if="previewLoading || couponRefreshing" class="mt-1.5 text-right text-xs text-muted-foreground">{{ previewStatusText }}</p>
@@ -299,34 +277,18 @@
 
             <!-- Channel Grid -->
             <template v-if="!walletOnlyPayment">
-              <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
-                <button
-                  v-for="channel in paymentChannels"
-                  :key="channel.id"
-                  type="button"
-                  :disabled="isChannelDisabledForAmount(channel)"
-                  :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
-                  :aria-pressed="selectedChannelId === channel.id"
-                  class="min-h-[46px] rounded-xl border px-3 py-2 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'border-primary bg-primary-soft ring-1 ring-primary/20' : 'bg-secondary/60 hover:border-hairline-strong hover:bg-secondary'"
-                  @click="handleSelectChannel(channel)"
-                >
-                  <div class="flex items-center gap-2">
-                    <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
-                    <div class="truncate text-[13.5px] font-semibold">{{ channel.name }}</div>
-                  </div>
-                  <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-xs text-warning">
-                    <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
-                    <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
-                  </div>
-                  <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-xs text-warning">
-                    {{ channelAmountLimitHint(channel) }}
-                  </div>
-                </button>
-              </div>
-              <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
-                {{ t('checkout.noPaymentChannels') }}
-              </div>
+              <CheckoutChannelGrid
+                v-if="requiresOnlineChannel"
+                role="radiogroup"
+                :aria-label="t('checkout.paymentMethod')"
+                :channels="paymentChannels"
+                :selected-id="selectedChannelId"
+                :is-disabled="isChannelDisabledForAmount"
+                :limit-hint="channelAmountLimitHint"
+                :fee-rate="formatChannelFeeRate"
+                :fixed-fee="formatChannelFixedFee"
+                @select="handleSelectChannel"
+              />
             </template>
             <div v-if="!requiresOnlineChannel" class="text-xs text-success">
               {{ t('checkout.walletCoversAll') }}
@@ -370,6 +332,7 @@ import { useBuyNowStore } from '../stores/buyNow'
 import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
+import CheckoutChannelGrid from '../components/checkout/CheckoutChannelGrid.vue'
 import CheckoutManualForm from '../components/checkout/CheckoutManualForm.vue'
 import AfterSalesNotice from '../components/AfterSalesNotice.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -388,14 +351,14 @@ const panel = 'theme-float rounded-2xl bg-card p-5 md:p-6'
 const panelTitle = 'text-base font-bold'
 
 const {
-  userAuthStore, getLocalizedText, formatPrice, getImageUrl,
+  userAuthStore, getLocalizedText, formatPrice,
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
   checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
-  manualFormProducts, manualFormData, manualFormValid, detectedManualEmail, syncGuestEmailWithManual,
+  manualFormProducts, manualFormData, manualFormValid,
   submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
   couponCode, isResellerTenant,
-  checkoutMode, guestEmail, guestPassword, guestEmailValid,
+  checkoutMode, guestEmail, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,
@@ -405,7 +368,7 @@ const {
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
   handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
   submitting, handleSubmit,
-} = useCheckout()
+} = useCheckout({ express: true })
 
 const hasPrefilledBuyNow = computed(() => isBuyNowMode.value && Boolean(buyNowStore.manualFormValues))
 const editingManualInfo = ref(false)
@@ -436,20 +399,8 @@ const prefilledSummaryRows = computed(() => {
   return rows
 })
 
-const handleToggleSyncGuestEmail = (checked: boolean) => {
-  syncGuestEmailWithManual.value = checked
-  if (checked && detectedManualEmail.value) {
-    guestEmail.value = detectedManualEmail.value
-  }
-}
-
-const handleGuestEmailInput = (val: string) => {
-  guestEmail.value = val
-  if (detectedManualEmail.value) {
-    syncGuestEmailWithManual.value = val.trim() === detectedManualEmail.value
-  }
-}
-
+// 商品信息里已经要填收货邮箱时，直接用那一个，不再问第二遍
+const hasManualEmail = computed(() => manualFormProducts.value.some((product) => product.fields.some((field) => field.type === 'email' && field.required)))
 const emailTouched = ref(false)
 const showEmailError = computed(() => (emailTouched.value || submitAttempted.value) && !!guestEmail.value && !guestEmailValid.value)
 

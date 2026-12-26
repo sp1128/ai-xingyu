@@ -56,8 +56,7 @@
         {{ formatPrice(product.price_amount, siteCurrency) }}
       </span>
       <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
-        <b class="text-[18px] font-bold leading-tight tracking-tight">{{ formatPrice(price.amount, '') }}</b>
-        <span v-if="siteCurrency" class="text-[11px] font-medium text-muted-foreground">{{ siteCurrency }}</span>
+        <b class="text-[18px] font-bold leading-tight tracking-tight">{{ formatPrice(price.amount, siteCurrency) }}</b>
       </span>
     </div>
 
@@ -77,19 +76,19 @@
   <!-- 极简纯白旗舰套餐大卡：品牌图标 + 标题/交付标签 + 一句话简介 + 直露多规格价格胶囊 + 单一主行动按钮 -->
   <article
     v-else
-    class="pcard theme-float relative flex h-full cursor-pointer flex-col justify-between rounded-2xl bg-card p-5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
+    class="pcard theme-float relative flex h-full cursor-pointer flex-col justify-between rounded-2xl bg-card p-5 text-card-foreground max-sm:flex-row max-sm:items-center max-sm:gap-3 max-sm:p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
     :class="soldOut && 'pcard-soldout'"
     role="link"
     tabindex="0"
     @click="$emit('click', product.slug)"
     @keydown.enter="$emit('click', product.slug)"
   >
-    <div class="space-y-3.5">
+    <div class="min-w-0 space-y-3.5 max-sm:flex-1">
       <!-- 顶栏：图标 + 套餐主名称 + 交付方式与库存状态 -->
       <div class="flex items-start gap-3.5">
         <div
           class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border bg-secondary sm:h-13 sm:w-13"
-          :class="soldOut && 'grayscale'"
+          :class="[soldOut && 'grayscale', !hasImage && 'max-sm:hidden']"
         >
           <img
             v-if="hasImage"
@@ -135,12 +134,12 @@
       </div>
 
       <!-- 简介摘要 -->
-      <p v-if="description" class="line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
+      <p v-if="description" class="line-clamp-2 max-sm:hidden text-[13.5px] leading-relaxed text-muted-foreground">
         {{ description }}
       </p>
 
       <!-- 核心升级：多规格商品在卡片上直露各规格名称与单价，点击即带入该规格打开直购面板 -->
-      <div v-if="previewSkus.length > 1" class="space-y-1.5 pt-0.5">
+      <div v-if="previewSkus.length > 1" class="space-y-1.5 pt-0.5 max-sm:hidden">
         <div class="text-xs font-medium text-muted-foreground">{{ t('storefront.card.skuPreviewLabel') }}</div>
         <div class="flex flex-wrap gap-1.5">
           <button
@@ -168,15 +167,14 @@
     </div>
 
     <!-- 底栏：起始价格 + 单一高对比主行动按钮 -->
-    <div class="mt-5 flex items-end justify-between gap-3 border-t pt-4">
-      <div class="flex flex-col tabular-nums">
+    <div class="mt-5 flex items-end justify-between gap-3 border-t pt-4 max-sm:mt-0 max-sm:shrink-0 max-sm:flex-col max-sm:gap-2 max-sm:border-0 max-sm:pt-0">
+      <div class="flex flex-col tabular-nums max-sm:items-end">
         <span v-if="price.discounted" class="theme-price-original text-xs leading-tight"
           :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
           {{ formatPrice(product.price_amount, siteCurrency) }}
         </span>
         <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
-          <b class="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{{ formatPrice(price.amount, '') }}</b>
-          <span v-if="siteCurrency" class="text-xs font-medium text-muted-foreground">{{ siteCurrency }}</span>
+          <b class="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{{ formatPrice(price.amount, siteCurrency) }}</b>
           <span v-if="hasMultipleSkuPrices" class="ml-0.5 text-xs font-medium text-muted-foreground">{{ t('storefront.card.priceFrom') }}</span>
         </span>
       </div>
@@ -190,7 +188,7 @@
         @keydown.enter.stop
       >
         <span>{{ soldOut ? t('quickBuy.soldOut') : t('storefront.card.selectPlan') }}</span>
-        <ArrowRight v-if="!soldOut" class="h-3.5 w-3.5" aria-hidden="true" />
+        <ArrowRight v-if="!soldOut" class="h-3.5 w-3.5 max-sm:hidden" aria-hidden="true" />
       </button>
     </div>
   </article>

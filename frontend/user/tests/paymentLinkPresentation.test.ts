@@ -35,7 +35,7 @@ test('payment views keep pay URLs behind actions instead of rendering the raw li
     const viewName = relative(userSourceRoot, path) || basename(path)
 
     assert.ok(template, `${viewName} should contain a template`)
-    assert.match(template, /payment\.openPayLink/, `${viewName} should retain the open payment link action`)
+    assert.match(template, /payment\.open(?:PayLink)?'/, `${viewName} should retain the open payment link action`)
     assert.doesNotMatch(
       template,
       /\{\{\s*(?:paymentResult\.pay_url|payLink)\s*\}\}/,

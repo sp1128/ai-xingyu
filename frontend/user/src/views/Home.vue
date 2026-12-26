@@ -115,7 +115,7 @@
     </HomeIntro>
 
     <ProductCatalog
-      class="pb-14 pt-5 lg:pt-6"
+      class="pb-14 pt-3 sm:pt-5 lg:pt-6"
       :layout="isListMode ? 'list' : 'grid'"
       @category-name="seoCategoryName = $event"
     />

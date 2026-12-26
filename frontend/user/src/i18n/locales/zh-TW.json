@@ -178,7 +178,8 @@
         "payDesc": "可用的付款方式會在結算頁列出",
         "track": "信箱收卡密，自助儲值",
         "trackDesc": "通常24小時內把卡密和自助儲值地址發到收貨信箱，依郵件說明自助儲值"
-      }
+      },
+      "ledeShort": "付款後通常 24 小時內發到信箱，自行儲值"
     }
   },
   "products": {
@@ -1399,7 +1400,9 @@
       "failed": "失敗",
       "expired": "已過期"
     },
-    "redirectBlockedTip": "瀏覽器攔截了支付頁面開啟，請點擊下方「開啟支付連結」在新分頁完成支付。"
+    "redirectBlockedTip": "付款頁面沒有自動開啟，請再點一次付款按鈕。",
+    "openingPage": "正在開啟付款頁面…",
+    "backupChannelName": "{name}（備用{index}）"
   },
   "resellerConsole": {
     "title": "分銷中心",
@@ -1780,13 +1783,13 @@
   },
   "guestOrders": {
     "title": "遊客訂單查詢",
-    "subtitle": "輸入信箱與訂單密碼查看歷史訂單",
+    "subtitle": "輸入收貨信箱和查單碼（以前自己設的訂單密碼也可以）",
     "emailPlaceholder": "信箱",
-    "passwordPlaceholder": "訂單密碼",
+    "passwordPlaceholder": "查單碼 / 訂單密碼",
     "orderNoPlaceholder": "訂單號（可選）",
     "savedHint": "已保存信箱：{email}",
     "clearSaved": "清除已保存資訊",
-    "tip": "請輸入下單時的信箱與訂單密碼",
+    "tip": "沒有查單碼？卡密會直接發到收貨信箱，也可以聯絡客服查詢。",
     "search": "查詢訂單",
     "searching": "查詢中...",
     "empty": "暫無訂單紀錄",
@@ -1837,7 +1840,7 @@
     "card": {
       "skuPreviewLabel": "可選規格（點擊直達選購）",
       "priceFrom": "起",
-      "selectPlan": "立即選購",
+      "selectPlan": "購買",
       "moreSkus": "+{count} 個規格"
     },
     "directBuy": {
@@ -1848,24 +1851,31 @@
       "proceedToPayWithAmount": "立即前往支付 · {amount}",
       "addToCartHint": "加入購物車（多件合買）",
       "guestFriendlyHint": "支援免註冊直接下單 · 下一步選擇支付方式",
-      "assuranceTitle": "購買須知"
+      "assuranceTitle": "購買須知",
+      "pay": "支付 {amount}",
+      "couponAfterEmail": "填好收貨信箱後會自動計算優惠"
     },
     "checkout": {
       "prefilledSummaryTitle": "核對訂單資訊",
       "prefilledSummaryHint": "請仔細核對，我們會按下方資訊處理訂單",
       "editManualInfo": "修改資訊",
       "doneEditingManualInfo": "完成核對",
-      "syncGuestEmail": "收貨信箱與上方填寫的信箱相同",
-      "guestCredentialTitle": "收貨信箱與查單密碼（免註冊下單）",
-      "guestAutoSaveHint": "請記住訂單密碼：關閉本頁面後，需要用信箱和訂單密碼查單。",
+      "guestCredentialTitle": "收貨信箱（免註冊下單）",
+      "guestAutoSaveHint": "不用設定密碼。下單後會顯示查單碼，換裝置時用信箱和查單碼查訂單。",
       "toggleCouponOpen": "有優惠碼？點擊輸入",
       "toggleCouponClose": "收起優惠碼",
-      "couponAppliedBadge": "已填優惠碼：{code}"
+      "couponAppliedBadge": "已填優惠碼：{code}",
+      "guestEmailFromForm": "卡密會發到上方填寫的信箱。"
     },
     "payment": {
-      "guestSavedBanner": "請保存單號 #{orderNo}，關閉本頁面後可用信箱和訂單密碼查單",
-      "copyOrderBackup": "複製單號備份",
-      "orderNoCopied": "訂單號已複製：{orderNo}"
+      "orderNoCopied": "訂單號已複製：{orderNo}",
+      "waiting": "等待付款",
+      "open": "開啟{name}付款",
+      "reopen": "重新開啟{name}付款",
+      "openHint": "付款頁會在新分頁開啟。付完回到這裡，頁面會自動更新。",
+      "openedHint": "付款頁已在新分頁開啟。付完回到這裡，頁面會自動更新。",
+      "paidRefresh": "我已付款，重新整理",
+      "copyOrderNo": "複製"
     },
     "timeline": {
       "step1": "提交訂單",
@@ -1884,7 +1894,7 @@
       "headlineProcessingAuto": "已收到您的付款，系統正在為您準備交付內容",
       "descProcessingAuto": "請稍候或重新整理頁面查看下方交付內容。",
       "headlineDone": "卡密已出貨，請自助儲值",
-      "descDone": "請在下方或收貨信箱查看交付內容，並按說明自助儲值。如需協助，請複製單號聯絡客服。",
+      "descDone": "請在本頁或收貨信箱查看交付內容，並按說明自助儲值。如需協助，請複製單號聯絡客服。",
       "headlineClosed": "訂單已關閉",
       "descClosed": "如需購買，可返回首頁重新下單。",
       "copyAndContact": "複製單號聯絡客服",
@@ -1908,6 +1918,17 @@
       "warrantyLabel": "質保 {days} 天：",
       "warrantyLabelPartial": "質保 {days} 天（僅限標有質保的商品）：",
       "warrantyBody": "質保期內會員掉訂閱可免費補。帳號被封不在質保範圍內。質保只補不退款。"
+    },
+    "guestCode": {
+      "label": "查單碼",
+      "copy": "複製查單資訊",
+      "hint": "關閉頁面或換裝置後，用收貨信箱和查單碼就能查到訂單，建議先複製保存。",
+      "copyText": "訂單號：{orderNo}\n收貨信箱：{email}\n查單碼：{code}"
+    },
+    "receipt": {
+      "title": "卡密和儲值地址",
+      "copy": "複製卡密",
+      "openLink": "開啟儲值地址"
     }
   }
 }

@@ -63,14 +63,14 @@
                 <Badge v-for="note in titleParts.notes" :key="note" variant="neutral">{{ note }}</Badge>
                 <Badge v-for="(tag, index) in product.tags || []" :key="index" variant="neutral">{{ tag }}</Badge>
               </div>
-              <p v-if="getLocalizedText(product.description)" class="mt-4 max-w-[65ch] text-[15px] leading-relaxed text-ink-secondary">
+              <p v-if="getLocalizedText(product.description)" class="mt-4 max-w-[65ch] text-[15px] leading-relaxed whitespace-pre-line text-ink-secondary">
                 {{ getLocalizedText(product.description) }}
               </p>
 
               <!-- 人工交付商品常驻三项保障卡 -->
               <div
                 v-if="product.fulfillment_type !== 'auto'"
-                class="mt-5 grid grid-cols-1 gap-2.5"
+                class="mt-5 grid grid-cols-1 gap-2.5 max-sm:hidden"
                 :class="product.purchase_type === 'member' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'"
               >
                 <div class="rounded-xl border bg-card px-3.5 py-3">
@@ -99,14 +99,13 @@
           </div>
 
           <div
-            ref="buyPanelRef"
             class="buy-panel theme-float rounded-2xl bg-card p-5 md:p-7 lg:sticky lg:top-22 lg:col-span-5 lg:row-span-2 lg:self-start lg:overflow-y-auto"
           >
             <!-- 价格头部 -->
             <div :class="price.tone">
               <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <span class="text-4xl font-extrabold leading-none tracking-tight tabular-nums" :class="!price.tone && 'text-foreground'">
-                  {{ formatPrice(price.final, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ siteCurrency }}</span>
+                  {{ formatPrice(price.final, siteCurrency) }}
                 </span>
                 <span v-if="price.original" class="theme-price-original text-sm">{{ formatPrice(price.original, siteCurrency) }}</span>
                 <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger">
@@ -179,57 +178,6 @@
               <p v-if="requiresSKUSelection" class="mt-2 text-xs text-amber-600">{{ t('productDetail.skuRequired') }}</p>
             </div>
 
-            <!-- 前置订单信息填写与安全提示 -->
-            <div v-if="manualFields.length > 0" ref="manualSectionRef" class="mt-5">
-              <ProductDirectManualFields
-                v-model="manualFormValues"
-                :fields="manualFields"
-                :errors="manualValidation.errors"
-                :show-errors="manualSubmitAttempted"
-              />
-            </div>
-            <div
-              v-else-if="product.fulfillment_type === 'auto'"
-              class="mt-5 flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs leading-relaxed text-success"
-            >
-              <Zap class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{{ t('storefront.directBuy.autoDeliveryHint') }}</span>
-            </div>
-
-            <!-- 数量（紧凑同行） -->
-            <div class="mt-5 flex items-center justify-between gap-4">
-              <h2 class="text-xs font-semibold text-muted-foreground">{{ t('productDetail.quantity') }}</h2>
-              <div class="flex items-center overflow-hidden rounded-lg border bg-card">
-                <button
-                  type="button"
-                  class="flex h-8 w-8 items-center justify-center text-foreground transition-colors hover:bg-secondary disabled:opacity-30"
-                  :aria-label="t('productDetail.decrease')"
-                  :disabled="quantity <= quantityEffectiveMin"
-                  @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
-                >
-                  <Minus class="h-3.5 w-3.5" :stroke-width="2.5" />
-                </button>
-                <input
-                  type="text"
-                  inputmode="numeric"
-                  class="h-8 w-11 border-x bg-transparent text-center text-sm font-semibold tabular-nums text-foreground outline-none"
-                  :aria-label="t('productDetail.quantity')"
-                  :value="quantity"
-                  @change="handleQuantityInput($event)"
-                  @keydown.enter.prevent="($event.target as HTMLInputElement)?.blur()"
-                />
-                <button
-                  type="button"
-                  class="flex h-8 w-8 items-center justify-center text-foreground transition-colors hover:bg-secondary disabled:opacity-30"
-                  :aria-label="t('productDetail.increase')"
-                  :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
-                  @click="quantity = quantity + 1"
-                >
-                  <Plus class="h-3.5 w-3.5" :stroke-width="2.5" />
-                </button>
-              </div>
-            </div>
-
             <!-- 行动按钮：极速直购主按钮占 85%，加购退为右侧小图标 -->
             <div ref="purchaseActionsRef" class="mt-5 space-y-2.5 border-t pt-5">
               <Alert v-if="cannotPurchaseReason" variant="destructive">
@@ -243,8 +191,8 @@
                 {{ t('productDetail.loginToBuy') }}
               </Button>
               <div v-else class="flex items-center gap-2.5">
-                <Button :class="[buyButton, 'flex-1 gap-1.5']" :disabled="!canPurchase" @click="handleDirectBuy">
-                  <span>{{ directPayButtonLabel }}</span>
+                <Button :class="[buyButton, 'flex-1 gap-1.5']" :disabled="!canPurchase" @click="openPurchase">
+                  <span>{{ t('productDetail.buyNow') }}</span>
                   <ArrowRight class="h-4 w-4" />
                 </Button>
                 <Button
@@ -333,8 +281,16 @@
           :product-promotion-price-display="mobileBarProductPromotionPriceDisplay"
           :product-price-display="mobileBarProductPriceDisplay"
           @add-to-cart="addToCart"
-          @buy-now="handleMobileBuyNow"
+          @buy-now="openPurchase"
           @go-login="goLogin"
+        />
+
+        <ProductQuickBuy
+          :product="product"
+          :initial-sku-id="selectedSkuId"
+          :visible="purchaseOpen"
+          direct
+          @update:visible="purchaseOpen = $event"
         />
       </div>
 
@@ -362,13 +318,12 @@
 <script setup lang="ts">
 import { computed, ref, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, ArrowRight, Check, Clock, Link2, Lock, Minus, Plus, RotateCw, ShieldCheck, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Check, Clock, Link2, Lock, RotateCw, ShieldCheck, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
 import { getImageUrl } from '../utils/image'
 import { processHtmlForDisplay } from '../utils/content'
 import { useProductDetail } from '../composables/useProductDetail'
 import ProductStage from '../components/product/ProductStage.vue'
-import ProductDirectManualFields from '../components/product/ProductDirectManualFields.vue'
-import { amountToCents, centsToAmount } from '../utils/money'
+import ProductQuickBuy from '../components/ProductQuickBuy.vue'
 import { splitProductTitle } from '../utils/productTitle'
 import { resolveDetailPrice } from '../utils/detailPrice'
 import ProductMobileBar from '../components/product/ProductMobileBar.vue'
@@ -382,8 +337,6 @@ import { Button } from '@/components/ui/button'
 const { t } = useI18n()
 
 const purchaseActionsRef = ref<HTMLElement | null>(null)
-const buyPanelRef = ref<HTMLElement | null>(null)
-const manualSectionRef = ref<HTMLElement | null>(null)
 const showMobileBar = ref(false)
 let observer: IntersectionObserver | null = null
 
@@ -409,7 +362,7 @@ const {
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
   hasPromotionRules, getPromotionRules,
   formatPromotionRule, formatWholesaleTier, formatRelatedPostDate, normalizeSkuId,
-  loading, product, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
+  loading, product, relatedPosts, currentImage, selectedSkuId, purchaseWarning,
   activeSkus, selectedSku,
   selectedSkuMemberPrice, hasMemberPrice,
   hasSelectedSkuWholesalePrice, selectedSkuWholesaleFinalIsMember, selectedSkuWholesaleFinalPrice,
@@ -418,12 +371,10 @@ const {
   showSelectedSkuMemberBadge,
   isSkuPurchasable, skuDisplayText, skuStockText,
   skuOptionFinalPrice, skuOptionHasDiscount,
-  manualFields, manualFormValues, manualSubmitAttempted, manualValidation,
-  quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
   backToListTo,
-  addToCart, buyNow, goLogin, loadProduct,
+  addToCart, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
   mobileBarShowMemberPrice, mobileBarMemberPriceDisplay,
   mobileBarShowSkuPromotionPrice, mobileBarSkuPromotionPriceDisplay,
@@ -431,7 +382,6 @@ const {
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
 } = useProductDetail({
   onLoaded: () => setupMobileBarObserver(),
-  validateInlineManualForm: true,
 })
 
 const buyButton = 'h-12 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary-hover'
@@ -477,23 +427,9 @@ const price = computed(() => {
   }
 })
 
-const directPayButtonLabel = computed(() => {
-  const cents = amountToCents(price.value.final)
-  if (cents === null) return t('storefront.directBuy.proceedToPay')
-  const totalDisplay = formatPrice(centsToAmount(cents * quantity.value), siteCurrency.value)
-  return t('storefront.directBuy.proceedToPayWithAmount', { amount: totalDisplay })
-})
-
-const handleDirectBuy = () => {
-  buyNow()
-}
-
-const handleMobileBuyNow = () => {
-  const ok = buyNow()
-  if (!ok && manualFields.value.length > 0 && !manualValidation.value.valid) {
-    const target = manualSectionRef.value ?? buyPanelRef.value
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
+const purchaseOpen = ref(false)
+const openPurchase = () => {
+  purchaseOpen.value = true
 }
 
 onUnmounted(() => {

@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../../i18n/money'
 import { ReceiptText } from 'lucide-vue-next'
 import PanelHeading from '../shared/PanelHeading.vue'
 import { Badge } from '@/components/ui/badge'
@@ -97,7 +98,7 @@ const formatMoney = (amount?: string, currency?: string) => {
   if (currency === null || currency === undefined || currency === '') {
     return String(amount)
   }
-  return `${amount} ${currency}`
+  return formatMoneyText(amount, currency)
 }
 
 const formatDate = (raw?: string) => {

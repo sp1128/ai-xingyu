@@ -1,6 +1,7 @@
 import { computed, onMounted, ref, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../i18n/money'
 import { Banknote, Home, ShoppingBag, Wallet, Gift, ShieldCheck, UserCircle, Megaphone, Key } from 'lucide-vue-next'
 import { orderStatusLabel, orderStatusVariant } from '../utils/status'
 import type { PageAlert } from '../utils/alerts'
@@ -97,7 +98,7 @@ export function usePersonalCenter(sectionGetter: () => PersonalSection) {
   const formatMoney = (amount?: string, currency?: string) => {
     if (!amount) return '-'
     if (!currency) return amount
-    return `${amount} ${currency}`
+    return formatMoneyText(amount, currency)
   }
 
   const formatDate = (raw?: string) => {

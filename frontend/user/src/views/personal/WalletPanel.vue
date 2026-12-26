@@ -41,6 +41,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { formatMoneyText } from '../../i18n/money'
 import { walletAPI } from '../../api'
 import { useAppStore } from '../../stores/app'
 import type { PageAlert } from '../../utils/alerts'
@@ -251,7 +252,7 @@ const formatMoney = (amount?: string, currency?: string) => {
   if (currency === null || currency === undefined || currency === '') {
     return String(amount)
   }
-  return `${amount} ${currency}`
+  return formatMoneyText(amount, currency)
 }
 
 const selectedChannelCurrency = computed(() => String(appStore.config?.currency || 'CNY'))
