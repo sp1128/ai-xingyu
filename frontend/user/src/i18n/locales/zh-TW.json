@@ -1142,6 +1142,13 @@
     "xingyuCallback": {
       "processing": "正在完成星嶼帳號登入…",
       "failed": "星嶼帳號登入失敗或票據已過期，請重試",
+      "linkTitle": "確認關聯已有帳號",
+      "linkDesc": "{email} 在星嶼AI 已有帳號。為保護帳號安全，第一次關聯需要填寫寄到這個信箱的驗證碼，之後就能直接登入。",
+      "codePlaceholder": "信箱驗證碼",
+      "sendCode": "發送驗證碼",
+      "resendIn": "{seconds} 秒後重發",
+      "confirm": "確認並登入",
+      "skip": "暫不關聯，繼續瀏覽",
       "back": "返回登入"
     },
     "googleCallback": {

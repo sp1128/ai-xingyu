@@ -1,6 +1,9 @@
 package httpserver
 
 import (
+	"net/http"
+	"net/url"
+
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver/middleware"
 	affiliatebootstrap "github.com/dujiao-next/internal/bootstrap/affiliate"
@@ -124,7 +127,7 @@ func registerStorefrontRoutes(
 		userauthtransport.RegisterUserTelegramOIDCAuthRoutes(auth, userTelegramOIDCHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserGoogleAuthRoutes(auth, userGoogleHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
 		userauthtransport.RegisterUserInviteAuthRoutes(auth, userInviteHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
-		userauthtransport.RegisterUserXingyuAuthRoutes(auth, userXingyuHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP))
+		userauthtransport.RegisterUserXingyuAuthRoutes(auth, userXingyuHandler, middleware.RateLimitMiddleware(redisClient, loginRule, middleware.KeyByIP), authRateLimit)
 		userauthtransport.RegisterUserPasswordAuthRoutes(auth, userPasswordHandler, authRateLimit)
 	}
 
@@ -182,4 +185,26 @@ func registerPaymentCallbackRoutes(apiV1 *gin.RouterGroup, callbackHandler *paym
 	paymentcallbacktransport.RegisterRoutes(callbacks, callbackHandler)
 	paymenttransport.RegisterWebhookRoutes(callbacks, webhookHandler)
 	paymenttransport.RegisterEpayRedirectRoute(callbacks, epayRedirectHandler)
+}
+
+// registerXingyuPingRoute 注册 GET /auth/xingyu/ping，只允许主商城跨域读取，返回 204。
+func registerXingyuPingRoute(r gin.IRoutes, cfg config.XingyuAuthConfig) {
+	peerOrigin := ""
+	if peer, err := url.Parse(cfg.PeerLoginURL); err == nil && peer.Host != "" {
+		peerOrigin = peer.Scheme + "://" + peer.Host
+	}
+	r.GET("/auth/xingyu/ping", func(c *gin.Context) {
+		// 覆盖全局 CORS 的宽松默认值：这里不需要凭证，也只服务主商城。
+		c.Writer.Header().Del("Access-Control-Allow-Credentials")
+		c.Writer.Header().Del("Access-Control-Allow-Origin")
+		if peerOrigin != "" {
+			c.Header("Access-Control-Allow-Origin", peerOrigin)
+		}
+		c.Header("Cache-Control", "no-store")
+		if !cfg.Enabled || cfg.Secret == "" {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		c.Status(http.StatusNoContent)
+	})
 }

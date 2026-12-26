@@ -41,6 +41,9 @@ type AuthLoginResult struct {
 	ChallengeExpiresAt time.Time
 	InviteRequired     bool
 	InviteTicket       string
+	XingyuLinkRequired bool
+	XingyuLinkTicket   string
+	XingyuLinkEmail    string
 }
 
 // LoginRecorder 记录用户登录审计日志。

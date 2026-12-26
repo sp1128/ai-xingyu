@@ -150,11 +150,13 @@ func RegisterUserGoogleRoutes(user gin.IRoutes, handler *UserGoogleHandler, bind
 }
 
 // RegisterUserXingyuAuthRoutes 注册公开星屿账号互通验票端点。
-func RegisterUserXingyuAuthRoutes(auth gin.IRoutes, handler *UserXingyuHandler, rateLimit gin.HandlerFunc) {
-	if auth == nil || handler == nil || rateLimit == nil {
+func RegisterUserXingyuAuthRoutes(auth gin.IRoutes, handler *UserXingyuHandler, rateLimit, linkRateLimit gin.HandlerFunc) {
+	if auth == nil || handler == nil || rateLimit == nil || linkRateLimit == nil {
 		panic("user xingyu auth routes: required dependency is nil")
 	}
 	auth.POST("/xingyu/callback", rateLimit, handler.XingyuLoginCallback)
+	auth.POST("/xingyu/link/code", linkRateLimit, handler.SendXingyuLinkCode)
+	auth.POST("/xingyu/link/confirm", linkRateLimit, handler.ConfirmXingyuLink)
 }
 
 // RegisterUserXingyuRoutes 注册登录态星屿账号互通签票端点。

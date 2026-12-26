@@ -181,10 +181,20 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         loading.value = true
         try {
             const response = await userAuthAPI.xingyuLogin({ ticket })
-            return handleLoginResponse(response.data.data)
+            const data = response.data.data
+            // 同邮箱已有账号，要先用邮箱验证码确认关联
+            const link = data?.link_required
+                ? { ticket: String(data.link_ticket || ''), email: String(data.link_email || '') }
+                : null
+            return link ? { requiresTotp: false, link } : { ...handleLoginResponse(data), link }
         } finally {
             loading.value = false
         }
+    }
+
+    const xingyuLinkConfirm = async (linkTicket: string, code: string) => {
+        const response = await userAuthAPI.xingyuLinkConfirm({ link_ticket: linkTicket, code })
+        return handleLoginResponse(response.data.data)
     }
 
     const clearInviteTicket = () => {
@@ -254,6 +264,7 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         googleLogin,
         googleRedirectLogin,
         xingyuLogin,
+        xingyuLinkConfirm,
         clearInviteTicket,
         completeInviteRegistration,
         forgotPassword,
