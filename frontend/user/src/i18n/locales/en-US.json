@@ -1298,7 +1298,7 @@
     "stockSyncing": "Syncing latest stock, please wait...",
     "previewFailed": "Failed to preview price",
     "paymentMethod": "Payment Method",
-    "noPaymentChannels": "No payment methods available",
+    "noPaymentChannels": "Amount exceeds online payment limits. Please contact support via the button at the bottom right.",
     "channelAmountLimitHint": "This channel requires amount greater than {min} or less than {max}",
     "channelAmountMinHint": "This channel requires amount greater than {min}",
     "channelAmountMaxHint": "This channel requires amount less than {max}",

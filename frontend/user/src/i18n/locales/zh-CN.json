@@ -1243,7 +1243,7 @@
     "stockSyncing": "正在同步最新库存，请稍候...",
     "previewFailed": "价格预览失败",
     "paymentMethod": "支付方式",
-    "noPaymentChannels": "暂无可用的支付方式",
+    "noPaymentChannels": "金额超过在线支付限额，请点击右下角联系客服购买",
     "channelAmountLimitHint": "该渠道需满足金额大于{min} 或小于{max}",
     "channelAmountMinHint": "该渠道需满足金额大于{min}",
     "channelAmountMaxHint": "该渠道需满足金额小于{max}",

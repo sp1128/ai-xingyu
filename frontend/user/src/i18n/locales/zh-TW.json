@@ -1298,7 +1298,7 @@
     "stockSyncing": "正在同步最新庫存，請稍候...",
     "previewFailed": "價格預覽失敗",
     "paymentMethod": "支付方式",
-    "noPaymentChannels": "暫無可用的支付方式",
+    "noPaymentChannels": "金額超過線上支付限額，請點擊右下角聯繫客服購買",
     "channelAmountLimitHint": "該渠道需滿足金額大於{min} 或小於{max}",
     "channelAmountMinHint": "該渠道需滿足金額大於{min}",
     "channelAmountMaxHint": "該渠道需滿足金額小於{max}",
