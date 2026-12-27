@@ -72,7 +72,7 @@ func (a *epusdtAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, inp
 
 	native := epusdt.CreateInput{
 		OrderNo:   input.OrderNo,
-		Amount:    input.Amount.Decimal.String(),
+		Amount:    input.Amount.String(),
 		Name:      input.Subject,
 		NotifyURL: input.NotifyURL,
 		ReturnURL: returnURL,

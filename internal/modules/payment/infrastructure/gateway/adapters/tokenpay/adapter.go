@@ -78,7 +78,7 @@ func (a *tokenpayAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, i
 	native := tokenpay.CreateInput{
 		OutOrderID:   input.OrderNo,
 		OrderUserKey: orderUserKey,
-		ActualAmount: input.Amount.Decimal.String(),
+		ActualAmount: input.Amount.String(),
 		Currency:     cfg.Currency,
 		NotifyURL:    input.NotifyURL,
 		RedirectURL:  redirectURL,

@@ -113,7 +113,7 @@ func (a *bepusdtAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, in
 
 	native := bepusdt.CreateInput{
 		OrderNo:   input.OrderNo,
-		Amount:    input.Amount.Decimal.String(),
+		Amount:    input.Amount.String(),
 		Name:      input.Subject,
 		NotifyURL: input.NotifyURL,
 		ReturnURL: returnURL,

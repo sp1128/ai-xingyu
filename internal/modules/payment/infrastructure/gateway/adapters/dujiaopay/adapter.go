@@ -126,7 +126,7 @@ func (a *dujiaoPayAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, 
 
 	result, err := dujiaopay.CreatePayment(ctx, cfg, dujiaopay.CreateInput{
 		MerchantOrderID: strings.TrimSpace(input.OrderNo),
-		FiatAmount:      input.Amount.Decimal.String(),
+		FiatAmount:      input.Amount.String(),
 		SuccessURL:      successURL,
 		CancelURL:       cancelURL,
 		Metadata:        metadata,
@@ -162,7 +162,7 @@ func (a *dujiaoPayAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, 
 		RedirectURL:  result.CheckoutURL,
 		QRCodeURL:    qrCodeURL,
 		Payload:      payload,
-		AmountSent:   input.Amount.Decimal.String(),
+		AmountSent:   input.Amount.String(),
 		CurrencySent: strings.ToUpper(strings.TrimSpace(cfg.FiatCurrency)),
 	}, nil
 }

@@ -109,7 +109,7 @@ func (a *wechatpayAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, 
 	// 供运营/财务跨币种对账追溯实际收费 vs 原始金额。
 	// result.AmountSent/CurrencySent 反映实际发给网关的金额/币种，
 	// 让 service 层据此更新 payment.Amount/Currency，保持记录与实际收费一致。
-	originalAmount := input.Amount.Decimal.String()
+	originalAmount := input.Amount.String()
 	originalCurrency := input.Currency
 	payAmount := originalAmount
 	payCurrency := originalCurrency

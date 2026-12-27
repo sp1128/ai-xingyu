@@ -84,7 +84,7 @@ func (a *okpayAdapter) CreatePayment(ctx context.Context, raw jsonmap.JSON, inpu
 	// 但不在 paymentcontract.GatewayCreateResult 中暴露转换后金额。wrapper 在 native 返回后自行重新计算，
 	// 填 AmountSent/CurrencySent 供 service 层更新 payment.Amount/Currency，
 	// 保证 callback 时 USDT amount 与 payment.Amount 对齐（避免 currency mismatch）。
-	originalAmount := input.Amount.Decimal.String()
+	originalAmount := input.Amount.String()
 	originalCurrency := input.Currency
 
 	returnURL := strings.TrimSpace(input.ReturnURL)
